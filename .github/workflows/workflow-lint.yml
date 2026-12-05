@@ -82,3 +82,5 @@ jobs:
         run: .github/scripts/staged.test.sh
       - name: Test the browser install with a time limit
         run: .github/scripts/install-browsers.test.sh
+      - name: Test the install of the Maven Central mirror
+        run: .github/scripts/install-central-mirror.test.sh

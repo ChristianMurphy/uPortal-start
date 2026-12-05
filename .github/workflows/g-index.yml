@@ -164,7 +164,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            .github/gradle
           fetch-depth: 0
           filter: blob:none
           path: plan
@@ -294,6 +296,12 @@ jobs:
           # No Gradle cache for the uPortal build: it saved 0.49 GB per branch, and with
           # earlier builds reused (MOD-I342) a build is rare (MOD-I348)
           cache-disabled: true
+      # Google's mirror of Maven Central in front of Maven Central, for every Gradle build of the
+      # job (prototype only); the repository variable CENTRAL_MIRROR=off turns it off
+      - name: Use the Maven Central mirror
+        if: ${{ vars.CENTRAL_MIRROR != 'off' }}
+        shell: bash
+        run: plan/.github/scripts/install-central-mirror.sh
       - name: Build and install uPortal
         if: ${{ steps.runs.outputs.runs != '[]' && steps.earlier.outputs.reused != 'true' }}
         run: ./gradlew --no-daemon --no-parallel -PquietCompile install
@@ -389,6 +397,12 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Google's mirror of Maven Central in front of Maven Central, for every Gradle build of the
+      # job (prototype only); the repository variable CENTRAL_MIRROR=off turns it off
+      - name: Use the Maven Central mirror
+        if: ${{ vars.CENTRAL_MIRROR != 'off' }}
+        shell: bash
+        run: .github/scripts/install-central-mirror.sh
       # Topic and staging branches read the integration branch's Gradle home and save no cache
       - name: Seed the Gradle home
         uses: ./.github/actions/gradle-seed # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
