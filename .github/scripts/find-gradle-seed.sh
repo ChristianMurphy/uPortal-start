@@ -12,7 +12,8 @@
 #   * writes GRADLE_CACHE_SEEDED=true to $GITHUB_ENV, so that setup-gradle's post step saves
 #     nothing: only the integration branch writes the cache that others read;
 #   * when the Gradle home has no module cache yet, finds the newest gradle-home-seed artifact that
-#     a push run of this repository uploaded on the integration branch, for the job to download.
+#     a push run of this repository uploaded on the integration branch, from a run that passed as a
+#     whole (not one still running or failed), for the job to download.
 # On the integration branch, and on any other branch, it does nothing.
 #
 # Environment: REPOSITORY (owner/name of this repository), BRANCH (github.ref_name), GRADLE_HOME
@@ -68,12 +69,12 @@ while read -r artifact run head branch; do
         echo "Artifact $artifact (run $run) comes from branch '$branch'; not used"
         continue
     fi
-    if ! event=$(gh api "repos/$REPOSITORY/actions/runs/$run" --jq .event 2>&1); then
-        echo "Could not read run $run ($event); not used"
+    if ! run_info=$(gh api "repos/$REPOSITORY/actions/runs/$run" --jq '"\(.event) \(.conclusion)"' 2>&1); then
+        echo "Could not read run $run ($run_info); not used"
         continue
     fi
-    if [ "$event" != push ]; then
-        echo "Artifact $artifact comes from a $event run ($run); not used"
+    if [ "$run_info" != "push success" ]; then
+        echo "Artifact $artifact comes from run $run ($run_info), not a passing push run; not used"
         continue
     fi
     echo "run-id=$run" >> "$GITHUB_OUTPUT" || exit 1
