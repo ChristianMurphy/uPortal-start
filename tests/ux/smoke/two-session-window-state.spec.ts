@@ -40,6 +40,20 @@ async function windowStateLink(
   return new URL(href, page.url()).href;
 }
 
+/**
+ * Returns each of the portlets to the dashboard view in this session, so a
+ * failed round doesn't leave the next one starting minimized.
+ */
+async function restoreAll(page: Page): Promise<void> {
+  for (const title of PORTLETS) {
+    await page.goto(WELCOME);
+    await waitForPortalRequestsToSettle(page);
+    if (await minimized(page, title)) {
+      await page.goto(await windowStateLink(page, title, "show-content"));
+    }
+  }
+}
+
 async function minimized(page: Page, title: string): Promise<boolean> {
   await unhidePortletOptionsMenus(page);
   return (
@@ -120,6 +134,9 @@ test.describe("Window state of one user's portlets in two browsers", () => {
             "after the restores": afterRestore,
           },
         };
+      },
+      cleanup: async (sessions) => {
+        for (const { page } of sessions) await restoreAll(page);
       },
     });
   });
