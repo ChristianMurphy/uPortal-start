@@ -69,6 +69,12 @@ async function lateRequest(
 
 const RETRY_COOKIE = "org.apereo.portal.SESSION_REPLACED_RETRY";
 
+/*
+ * How long the portal remembers a replaced session id: the default of
+ * org.apereo.portal.url.ReplacedSessionIds.windowSeconds
+ */
+const REPLACED_ID_WINDOW_MS = 10_000;
+
 test.describe("A request with the session id from before a sign-in", () => {
   test("keeps the message of a refused sign-in", async ({ page, context }) => {
     await page.goto(`${config.url}f/welcome/normal/render.uP`);
@@ -145,7 +151,18 @@ test.describe("A request with the session id from before a sign-in", () => {
       new URL(path, config.url).pathname,
     );
     expect(late.status).toBe(302);
-    expect(late.setCookie).not.toContain("JSESSIONID");
+    // The 302 sets the marker for the window, and no session cookie
+    const setCookie = late.setCookie ?? "";
+    expect(setCookie).toContain(`${RETRY_COOKIE}=1`);
+    expect(setCookie).toMatch(
+      new RegExp(`${RETRY_COOKIE}=1;.*Max-Age=${REPLACED_ID_WINDOW_MS / 1000}`),
+    );
+    expect(setCookie).toMatch(
+      new RegExp(
+        `${RETRY_COOKIE}=1;.*Path=${new URL(config.url).pathname.replace(/\/$/, "")}(;|$)`,
+      ),
+    );
+    expect(setCookie).not.toContain("JSESSIONID=");
 
     // The redirect happens once: a page load that comes back with the old id
     // and the marker gets 409, so it can't loop
@@ -217,18 +234,33 @@ test.describe("A session id planted before a sign-in", () => {
 
     const victim = await browser.newContext();
     await plant(victim, planted, planted.value);
-    await loginViaPage(await victim.newPage(), config.users.admin);
+    const victimPage = await victim.newPage();
+    await victimPage.goto(`${config.url}f/welcome/normal/render.uP`);
+    await openLoginForm(victimPage);
+    await submitLoginForm(
+      victimPage,
+      config.users.admin.username,
+      config.users.admin.password,
+    );
+    const signedInAt = Date.now();
+    await expect(victimPage.locator("div.user-name")).toHaveText(
+      `You are signed in as ${config.users.admin.displayName}`,
+    );
     const signedIn = await sessionCookie(victim);
     expect(signedIn.value).not.toBe(planted.value);
 
-    // Right after the sign-in, and after the 10 seconds that the portal
-    // remembers the id the sign-in replaced
-    for (const wait of [0, 11_000]) {
-      await attackerPage.waitForTimeout(wait);
-      const { status, body } = await layoutAs(attacker);
-      expect([200, 409]).toContain(status);
-      expect(body).not.toContain(config.users.admin.displayName);
-    }
+    // Within the window the planted id is a replaced id: refused
+    const soon = await layoutAs(attacker);
+    expect(soon.status).toBe(409);
+    expect(soon.body).not.toContain(config.users.admin.displayName);
+
+    // After the window it is an unknown id: a new guest session
+    await attackerPage.waitForTimeout(
+      Math.max(0, signedInAt + REPLACED_ID_WINDOW_MS + 1000 - Date.now()),
+    );
+    const later = await layoutAs(attacker);
+    expect(later.status).toBe(200);
+    expect(later.body).not.toContain(config.users.admin.displayName);
     await attacker.close();
     await victim.close();
   });
