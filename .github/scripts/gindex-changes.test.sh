@@ -100,6 +100,7 @@ row "i18n messages only (uPortal)"                         false push "$TOPIC" -
 row "Playwright spec only (start)"                         false push "$TOPIC" "tests/ux/search.spec.ts" none
 row "no uPortal branch of that name, no start change"      false push "$TOPIC" -  none
 row "uPortal DAO change"                                   true  push "$TOPIC" -  "uPortal-layout/uPortal-layout-core/src/main/java/org/apereo/portal/layout/dao/jpa/JpaFoo.java"
+must_say "faults=false"
 must_say "uPortal-layout/uPortal-layout-core/src/main/java/org/apereo/portal/layout/dao/jpa/JpaFoo.java"
 must_say "::notice title=G-index change check::"
 must_say "report=run: 0 matching files in uPortal-start, 1 in uPortal (first: uPortal-layout/"
@@ -111,15 +112,21 @@ row "uPortal import and export"                            true  push "$TOPIC" -
 row "uPortal Hibernate config"                             true  push "$TOPIC" -  "uPortal-webapp/src/main/resources/properties/db/hibernate.cfg.xml"
 row "uPortal persistence Spring context"                   true  push "$TOPIC" -  "uPortal-webapp/src/main/resources/properties/contexts/persistenceContext.xml"
 row "tests/db/gindex change (start)"                       true  push "$TOPIC" "tests/db/gindex/gindex.sh" none
+must_say "faults=true"
 must_say "tests/db/gindex/gindex.sh"
 row "tests/db vendor file (start)"                         true  push "$TOPIC" "tests/db/vendors/postgres-18.properties" -
 row "data file (start)"                                    true  push "$TOPIC" "data/quickstart/portlet-definition/search.portlet-definition.xml" -
+must_say "faults=false"
 row "G-index workflow (start)"                             true  push "$TOPIC" ".github/workflows/g-index.yml" none
+must_say "faults=true"
 row "the filter script itself (start)"                     true  push "$TOPIC" ".github/scripts/gindex-changes.sh" none
+must_say "faults=true"
 row "Gradle task the script runs (start)"                  true  push "$TOPIC" "gradle/tasks/db.gradle" none
 row "web component only in uPortal, DAO in start data"     true  push "$TOPIC" "data/base/user/x.user.xml" "uPortal-webcomponents/src/a.ts"
 row "integration branch push, no change"                   true  push "$INT"   -  none
+must_say "faults=true"
 row "staging branch push, no matching change"              true  push "$INT-landing-3" "tests/ux/search.spec.ts" "uPortal-webcomponents/src/a.ts"
+must_say "faults=true"
 row "topic branch whose name only starts like staging"     false push "$INT-landing" "tests/ux/search.spec.ts" none
 row "manual run on a topic branch, no matching change"     true  workflow_dispatch "$TOPIC" - "uPortal-webcomponents/src/a.ts"
 row "nightly run"                                          true  schedule "master" - none
