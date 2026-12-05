@@ -102,19 +102,27 @@ logs one warning and changes nothing for script plugins; the root buildscript an
 still use the mirror there. If the hook can't be installed, the build logs a warning and goes on as
 before.
 
-The metaClass change lives as long as the Gradle JVM. In a reused daemon it outlives the build
-whose init script made it; the next build with the init script makes it again with its own
-settings, so within a CI job, where every build reads the same init.d, the effect is the same. A
-build without the init script in a daemon that ran one with it would still get the mirror for
-those two calls. CI jobs install the script once per job, and agents run with `--no-daemon`.
+The metaClass change lives as long as the Gradle JVM. The review found that in a reused daemon
+the second build put three copies of the mirror in front of the portal, since the first build's
+hook still ran. The hook is now made again in `beforeSettings`, before any repository is declared,
+and the move of the portal skips a handler that already has the mirror in front of it: three
+builds in one daemon each had one mirror in front of the portal. A build without the init script
+in a daemon that ran one with it still sends those two calls through the mirror; CI installs the
+file for every build of a job, and agents run with `--no-daemon`.
+
+What the hook covers: the Groovy calls `mavenCentral()` and `gradlePluginPortal()` without
+arguments, which is how both of uPortal-start's script plugins declare them. Not covered: those
+calls with a configuration block, `maven { url ... }` with Central's URL, and Kotlin script
+plugins.
 
 `.github/scripts/central-mirror-gradle.test.sh` runs Gradle offline with a file repository as the
 mirror: root buildscript with `mavenCentral()`, a script plugin with `mavenCentral()`, a script
 plugin with `gradlePluginPortal()`, and the mirror off (fails, as Central can't be reached), all on
 Gradle 9.8.1; with `GRADLE_6_HOME` set, also Gradle 6.9.4 (script plugin unchanged with the
 warning, root buildscript from the mirror). Before the hook, the script plugin rows failed with
-"Could not find test:lib:1.0 ... Required by: script 'applied.gradle'". Workflow lint runs it; the
-6.9.4 rows are skipped there, since the runner has no Gradle 6.9.4 offline.
+"Could not find test:lib:1.0 ... Required by: script 'applied.gradle'". Workflow lint runs it (about 35 s;
+the rows share one download of Gradle); the 6.9.4 rows are skipped there, since the runner has no
+Gradle 6.9.4 offline.
 
 uPortal-start's own build from an empty Gradle home with the hook,
 `./gradlew --no-daemon --refresh-dependencies --info -PdbVendor=mysql-9.7 assemble`: BUILD
