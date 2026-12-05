@@ -3,6 +3,7 @@
   Dropped into each transformed webapp by tests/jakarta/deploy-check.sh, never into a build.  XML
   syntax, so that a webapp whose web.xml turns scripting off for *.jsp still runs it.  It reports,
   as plain text:
+    * whether javax.annotation (JSR-250) is visible, which Spring needs for @Resource;
     * each servlet of the webapp, and whether Tomcat initialized it;
     * each class that portlet.xml and web.xml name, and every class in WEB-INF/classes, loaded
       through the webapp's class loader with its declared members resolved.  A LinkageError that
@@ -19,6 +20,21 @@
     ClassLoader loader = Thread.currentThread().getContextClassLoader();
     String root = application.getRealPath("/");
     out.println("webapp " + application.getContextPath());
+    // Tomcat 9 gave every webapp javax.annotation;  Spring acts on @Resource and @PostConstruct
+    // only when it sees javax.annotation.Resource
+    try {
+        Class.forName("javax.annotation.Resource", false, loader);
+        out.println("jsr250 present");
+    } catch (ClassNotFoundException e) {
+        out.println("jsr250 MISSING");
+    }
+    // And whether Spring's root context registered the processor that acts on them
+    Object springRoot = application.getAttribute("org.springframework.web.context.WebApplicationContext.ROOT");
+    if (springRoot != null) {
+        Object has = springRoot.getClass().getMethod("containsBean", String.class)
+                .invoke(springRoot, "org.springframework.context.annotation.internalCommonAnnotationProcessor");
+        out.println("spring-jsr250 " + (Boolean.TRUE.equals(has) ? "registered" : "NOT-REGISTERED"));
+    }
 
     // Servlets:  StandardWrapper.instanceInitialized, through the context facade
     Object facade = application;
