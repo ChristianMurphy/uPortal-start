@@ -6,7 +6,10 @@ MOD-D55, MOD-I306) and go before upstreaming. A push to a workstream branch runs
 `Workflow lint` only. The slow workflows (`Integration`, `G-index`, `Migration equivalence` and
 `HTTP replay`) run on a push to a staging branch (`staging/landing-<n>`) or the integration branch
 (`feat/uportal-6`), and on a workstream branch only when started by hand: the staging branch of a
-landing is the proof. A staging branch counts as the integration branch. A manual run on a
+landing is the proof (MOD-D64, which supersedes MOD-D60 for topic pushes). So a topic push no
+longer runs the query budgets or builds uPortal on its own JDK (Java 25) in uPortal-start; both
+come with a manual `Integration` run or the staging branch. SQL Server 2025 never ran on a topic
+push here. A staging branch counts as the integration branch. A manual run on a
 workstream branch runs the workstream set of `Integration` (or, with the input `full` ticked, the
 set of the integration branch) and of `Migration equivalence`, and the integration branch's set of
 the others. The nightly run is the schedule or a manual run with
@@ -44,8 +47,8 @@ does. A newer push to the branch doesn't cancel a manual run.
 
 Each workflow has one concurrency group per branch and event. A newer push to a workstream branch
 or a staging branch cancels the older push run of that branch, whose tree is out of date (this
-reverses MOD-I500 for staging branches). A run on the integration branch is never cancelled, and a
-push never cancels a manual or scheduled run. Each group has at most one running and one waiting
+reverses MOD-I500 for staging branches). A running run on the integration branch is never
+cancelled. A push doesn't cancel a manual or scheduled run, which has a group of its own. Each group has at most one running and one waiting
 run, and a newer waiting run replaces the older one. `branches.test.sh` checks the cancel rule
 and the group in every workflow.
 
