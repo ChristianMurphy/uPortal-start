@@ -170,32 +170,39 @@ test.describe("Search", () => {
     // The test has a context of its own, closed at the end: a page keeps the
     // clock installed below, and with it the navigation to the portal in
     // afterEach's sign-out sometimes got its answer but never loaded.
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    const held: Route[] = [];
-    let release = false;
-    await page.route(`${config.url}api/portletList`, async (route) => {
-      if (release) {
-        await route.continue();
-      } else {
-        held.push(route);
-      }
+    // The options of tests/uportal-pw.config.ts, which a new context doesn't take
+    const context = await browser.newContext({
+      ignoreHTTPSErrors: true,
+      viewport: { width: 1280, height: 720 },
     });
-    // The page's timers run as usual, and runFor below moves them on at once
-    await page.clock.install();
-    await loginViaUrl(page, config.users.student);
-    const { box } = headerSearch(page);
-    await expect.poll(() => held.length).toBeGreaterThan(0);
-    await box.pressSequentially("cartoo", { delay: 50 });
-    // Let the pause after typing (200 ms) end while the list is still held
-    await page.clock.runFor(1000);
+    try {
+      const page = await context.newPage();
+      const held: Route[] = [];
+      let release = false;
+      await page.route(`${config.url}api/portletList`, async (route) => {
+        if (release) {
+          await route.continue();
+        } else {
+          held.push(route);
+        }
+      });
+      // The page's timers run as usual, and runFor below moves them on at once
+      await page.clock.install();
+      await loginViaUrl(page, config.users.student);
+      const { box } = headerSearch(page);
+      await expect.poll(() => held.length).toBeGreaterThan(0);
+      await box.pressSequentially("cartoo", { delay: 50 });
+      // Let the pause after typing (200 ms) end while the list is still held
+      await page.clock.runFor(1000);
 
-    release = true;
-    await Promise.all(held.map((route) => route.continue()));
+      release = true;
+      await Promise.all(held.map((route) => route.continue()));
 
-    await expect(
-      page.getByText("Daily Business Cartoon", { exact: true }),
-    ).toBeVisible();
-    await context.close();
+      await expect(
+        page.getByText("Daily Business Cartoon", { exact: true }),
+      ).toBeVisible();
+    } finally {
+      await context.close();
+    }
   });
 });
