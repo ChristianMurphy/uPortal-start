@@ -1,0 +1,52 @@
+name: Playwright browsers
+description: >-
+  Installs the system packages and the browsers that Playwright needs, after npm ci. The browsers
+  are cached by Playwright version. Each install has its own time limit and is tried once more
+  when it fails or hits that limit: on 2026-11-10 `npx playwright install --with-deps chromium`
+  hung in apt-get update in three Integration jobs until the job time limit (40 to 58 minutes).
+  Only the install is tried again, never a test.
+inputs:
+  browsers:
+    description: The browsers to install, separated by spaces
+    required: false
+    default: chromium
+  minutes:
+    description: Time limit of each attempt of each install, in minutes
+    required: false
+    default: '5'
+runs:
+  using: composite
+  steps:
+    - name: Find the Playwright version
+      id: version
+      shell: bash
+      run: echo "version=$(npx playwright --version | sed 's/^Version //')" >> "$GITHUB_OUTPUT"
+    - name: Cache the Playwright browsers
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.version.outputs.version }}-${{ inputs.browsers }}
+        restore-keys: playwright-${{ runner.os }}-${{ steps.version.outputs.version }}-
+    - name: Install the system packages and the browsers
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+        MINUTES: ${{ inputs.minutes }}
+      run: |
+        # install <what> <command...>: runs an install with the time limit, and once more on failure
+        install() {
+          local what=$1 attempt
+          shift
+          for attempt in 1 2; do
+            if timeout --kill-after=30 "$((MINUTES * 60))" "$@"; then
+              echo "$what: installed (attempt $attempt)"
+              return 0
+            fi
+            echo "::warning title=Playwright install::$what failed or took over $MINUTES minutes (attempt $attempt of 2)"
+          done
+          echo "::error title=Playwright install::$what failed twice"
+          return 1
+        }
+        read -ra browsers <<< "$BROWSERS"
+        install "System packages for ${browsers[*]}" npx playwright install-deps "${browsers[@]}"
+        install "Browsers ${browsers[*]}" npx playwright install "${browsers[@]}"
