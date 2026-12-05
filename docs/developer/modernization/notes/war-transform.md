@@ -347,7 +347,7 @@ The section "Portlet WARs are transformed from javax to jakarta" is patch 0001 i
 
 ## Review
 
-The reviewer session reviewed 1484a87 and found the following. Each fix is a new commit.
+The reviewer session reviewed 1484a87, then 462616b (finding A), and found the following. Each fix is a new commit.
 
 | # | Finding | Done |
 | --- | --- | --- |
@@ -364,6 +364,7 @@ The reviewer session reviewed 1484a87 and found the following. Each fix is a new
 | 11 | `TOMCAT` renames all of `javax.persistence`, `ejb` and `mail`, not parts | Fixed in the docs, the javadoc and this note. Commit 52622ed's body is pushed and keeps "parts" |
 | 12 | Report wording for uPortal jars, `lib-provided` and the portlet API jar itself | Fixed |
 | 13 | A dead `failed=1` in a subshell, and inner classes counted as JSPs | Fixed |
+| A | The pin ran inside `compileJava`, which compile avoidance skips for a jar whose API didn't change | Fixed. `verifyMigrationTool` never counts as up to date, and `compileJava` depends on it |
 | 14 | No checksum step for Tomcat and Ant in the deploy check docs | Fixed in the docs. The migration tool itself is pinned by SHA-256 (42a559c) |
 
 
@@ -377,7 +378,9 @@ Google's mirror through an init script outside the repository (guide section 8).
   `jakartaee-migration-1.0.13-shaded.jar`. Before pinning it, I checked the jar against Maven
   Central's SHA-1 and its PGP signature (good, key `A9C5DF4D22E99998D9875A5110C01C5A2F6059E7`,
   Mark Thomas, in Tomcat's KEYS). A wrong value in `gradle.properties` stops `:buildSrc:compileJava`
-  with `Checksum mismatch for ...jakartaee-migration-1.0.13-shaded.jar`. A `gradle.properties`
+  with `Checksum mismatch for ...jakartaee-migration-1.0.13-shaded.jar`. The check is its own task,
+  `verifyMigrationTool`, which runs in every build: after a first build, a wrong value fails it
+  while `compileJava` would be UP-TO-DATE. A `gradle.properties`
   without the two new keys still builds, because buildSrc takes them from the example.
 * `./gradlew :buildSrc:test`: 22 tests pass (`WarTransformTest` 11, `RemovedApiScannerTest` 5,
   `SnapshotComparisonTest` 6). CI's `CI.yml` already runs `:buildSrc:test`.
