@@ -16,7 +16,7 @@ sets run by hand on 2026-11-10 on `ccr-43ba0785-hzlrj5` (uPortal-start `39ca4859
 
 - Migration equivalence run 42823124306 (15 jobs, 4 failed)
 - Integration run 42823115932 (63 jobs, 5 failed, none left queued: 57 passed, 1 skipped)
-- uPortal CI run 42823091920 (not read, see "Not done")
+- uPortal CI run 42823091920 (read by the coordinator, see section 10)
 
 This note should be on a uPortal branch of the same name. That repository couldn't be added to
 the session (the permission check refused it), so the note is here and nothing is pushed to
@@ -231,14 +231,38 @@ pair finds. Firefox could go to staging too (23 minutes) once the RTL fix lands,
 only job that sees engine differences. Whatever the choice, the nightly sets need something that
 actually starts them, because the schedule never fires (see above).
 
+## 10. uPortal CI run 42823091920: Commit messages
+
+The coordinator read the run: only "Commit messages" failed, and every build job passed. A manual
+run checks the whole history, which holds commits from before the rules. My advice is to narrow the
+range on `workflow_dispatch` rather than skip the job: check the same range a push to the branch
+checks (the commits since the branch left `master`), so a manual run still checks the branch's own
+commits. I couldn't read the workflow, so I can't give the exact change.
+
+## 11. For upstream
+
+Only the PAGS bug is in an upstream release. uPortal-db-migrate isn't published on Maven Central,
+and `up-popular-portlets` calls `/api/v6-0/`, so those two are 6.0 only.
+
+A report for uPortal-Project/uPortal could say:
+
+> **dataExport of PAGS groups fails on Oracle**
+>
+> On Oracle, `./gradlew dataExport -Dtype=pags-group` fails for "All Users (PAGS)" and
+> "Authenticated Users", which every site has: `IllegalArgumentException: Adding text to an XML
+> document must not be null` at `PersonAttributesGroupTestDefinitionImpl.toElement`. Their test
+> uses `AlwaysTrueTester` with an empty attribute name and test value. Oracle stores an empty
+> string as NULL, so the getters return null and dom4j refuses `addText(null)`. Seen in 5.17.9,
+> the latest release (checked in the jar on Maven Central). Fix: write an empty element when the
+> value is null, so the export reads back as the import wrote it.
+
 ## Not done
 
-- uPortal CI run 42823091920 ("Commit messages" on a manual run): it is in ChristianMurphy/uPortal,
-  which this session can't read. Not confirmed.
+- uPortal: the permission check refused both adding the repository and cloning it, so the three
+  product fixes (sections 1, 4 and 6), their tests and their failing-then-passing runs are not
+  made. Each section says what the fix is.
 - G-index run 47533541268 on this branch failed in Build uPortal: Maven Central answered 429 Too
   Many Requests. Infrastructure, not re-run.
-- The three product fixes (sections 1, 4 and 6) and their failing-then-passing runs: they belong in
-  uPortal.
 
 ## Proposed LOG rows
 
