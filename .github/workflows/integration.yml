@@ -697,6 +697,11 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # The nightly set has 36 pairs, about 420 runner minutes. Run at most 4 at once, so that a
+      # nightly run leaves most of the account's runners to the pushes: on 2026-11-10 run
+      # 42823115932 queued all 36 and a push run's 6 pairs took 88 minutes instead of 24. With
+      # free runners the nightly pairs take about 105 minutes instead of 25; that run took 155.
+      max-parallel: ${{ needs.uportal.outputs.set == 'nightly' && 4 || 36 }}
       matrix: ${{ fromJSON(needs.uportal.outputs.migrate) }}
     steps:
       - name: Checkout
