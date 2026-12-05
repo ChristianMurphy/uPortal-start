@@ -23,7 +23,7 @@
 #                (default .)
 #   UPORTAL_URL  where to fetch uPortal from; empty skips the uPortal check
 #
-# It writes run=true or run=false, faults=true or faults=false and a one-line report to
+# It writes run=true or run=false, full=true or full=false and a one-line report to
 # $GITHUB_OUTPUT (to standard output when
 # that is unset), and the files that matched, or "no matching changes, G-index skipped", to the job
 # summary, the log and a notice annotation. Agents can't read job summaries, but the annotations of
@@ -32,10 +32,14 @@
 #
 # Rule of thumb for the paths: when unsure, include the path. A false "run" costs an hour of a
 # runner; a false "skip" is caught by the next push to the integration branch, which always runs.
-# faults says whether the run repeats the audit with seeded faults (a dropped and a duplicated
-# index), which must fail it. That step checks the audit, not the pushed change, so a topic push
-# runs it only when it changes G-index itself (AUDIT_PATHS below); every other run, and a topic
-# push the script is unsure about, runs it.
+# full says whether G-index runs in full: the whole Playwright suite as part of the workload, then
+# the audit again with seeded faults (a dropped and a duplicated index), which must fail it. A
+# topic push that runs G-index runs it in full only when it changes G-index itself, its allowlist,
+# the schema snapshots or the files that define indexes in uPortal (FULL_START_PATHS and
+# FULL_UPORTAL_PATHS below). Otherwise it runs the light form: the driver, the analytics jobs and
+# the audit, about 15 minutes instead of 39. The staging branches, the integration branch, manual
+# and nightly runs, and a topic push the script is unsure about run it in full, and a staging
+# branch must pass the full run before a landing.
 #
 # The table test is .github/scripts/gindex-changes.test.sh.
 set -uo pipefail
@@ -48,9 +52,11 @@ BRANCH=${BRANCH:?BRANCH is not set}
 START_DIR=${START_DIR:-.}
 UPORTAL_URL=${UPORTAL_URL:-}
 LIST_LIMIT=40
-FAULTS=true
-# uPortal-start: G-index itself, whose seeded faults check the audit
-AUDIT_PATHS='^(tests/db/gindex/|\.github/workflows/g-index\.yml$|\.github/scripts/gindex-changes(\.test)?\.sh$)'
+FULL=true
+# uPortal-start: G-index itself with its allowlist, and the schema snapshots of the harness
+FULL_START_PATHS='^(tests/db/gindex/|tests/db/snapshots/|\.github/workflows/g-index\.yml$|\.github/scripts/gindex-changes(\.test)?\.sh$)'
+# uPortal: the files that define tables and indexes outside the Java entities
+FULL_UPORTAL_PATHS='(\.sql$|\.hbm\.xml$|(^|/)orm\.xml$)'
 
 # uPortal-start: the tests/db scripts and vendor files, the data files, G-index's workflow and this
 # script, the Gradle tasks that gindex.sh runs (database, Tomcat, dataInit) and the build files they
@@ -72,10 +78,10 @@ finish() {  # finish <true|false> <heading> <one-line report> [markdown lines...
     note=${text//'%'/'%25'}; note=${note//$'\r'/'%0D'}; note=${note//$'\n'/'%0A'}
     echo "::notice title=G-index change check::$note"
     if [ -n "${GITHUB_OUTPUT:-}" ]; then
-        { echo "run=$run"; echo "faults=$FAULTS"; echo "report=$report"; } >> "$GITHUB_OUTPUT"
+        { echo "run=$run"; echo "full=$FULL"; echo "report=$report"; } >> "$GITHUB_OUTPUT"
     else
         echo "run=$run"
-        echo "faults=$FAULTS"
+        echo "full=$FULL"
         echo "report=$report"
     fi
     exit 0
@@ -138,7 +144,10 @@ if [ -n "$UPORTAL_URL" ]; then
     esac
 fi
 
-if ! printf '%s\n' "$start_files" | grep -q -E -- "$AUDIT_PATHS"; then FAULTS=false; fi
+if ! printf '%s\n' "$start_files" | grep -q -E -- "$FULL_START_PATHS" &&
+    ! printf '%s\n' "${uportal_files:-}" | grep -q -E -i -- "$FULL_UPORTAL_PATHS"; then
+    FULL=false
+fi
 
 if [ -z "$start_matched" ] && [ -z "$uportal_matched" ]; then
     finish false "skipped" "skipped: no matching changes, G-index skipped" "no matching changes, G-index skipped" "" \

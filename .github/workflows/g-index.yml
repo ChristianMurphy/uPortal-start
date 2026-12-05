@@ -18,8 +18,9 @@ name: G-index
 # push job only when it changes persistence, SQL, schema, data files or G-index itself, in
 # uPortal-start or in the uPortal branch of the same name; .github/scripts/gindex-changes.sh lists
 # the paths. The integration branch, a manual run and the schedule always run it. Such a topic
-# push skips the seeded faults unless it changes G-index itself: they check the audit, not the
-# change.
+# push runs the light form (no Playwright suite in the workload, no seeded faults) unless it
+# changes G-index, its allowlist, the schema snapshots or uPortal's index definitions. A staging
+# branch always runs it in full, so nothing lands without the full run.
 #
 # The full campus (scale 1: 100,000 users, 155 million raw events) does not fit a GitHub runner;
 # docs/g-index.md describes running it on real hardware.
@@ -181,24 +182,25 @@ jobs:
           NIGHTLY: ${{ github.event_name == 'schedule' || inputs.nightly == true }}
           SCALE: ${{ inputs.scale }}
           CHANGES: ${{ steps.changes.outputs.run }}
-          # The seeded faults check the audit itself: a topic push repeats them only when it
-          # changes G-index (gindex-changes.sh), which saves about 4 minutes of the push job
-          FAULTS: ${{ steps.changes.outputs.faults }}
+          # A topic push runs the light form unless it changes G-index, its allowlist, the schema
+          # snapshots or uPortal's index definitions (gindex-changes.sh): no Playwright suite in
+          # the workload and no seeded faults, about 15 minutes instead of 39
+          FULL: ${{ steps.changes.outputs.full }}
         run: |
           if [ -n "$SCALE" ] && ! [[ "$SCALE" =~ ^(0\.[0-9]+|1(\.0+)?)$ ]]; then
             echo "Unexpected scale '$SCALE'" >&2
             exit 1
           fi
           if [ "$NIGHTLY" = true ]; then
-            runs='[{"vendor":"postgres-18","scale":"0.05","duration":"600","faults":false},{"vendor":"mariadb-12.3","scale":"0.05","duration":"600","faults":false}]'
+            runs='[{"vendor":"postgres-18","scale":"0.05","duration":"600","faults":false,"suite":true},{"vendor":"mariadb-12.3","scale":"0.05","duration":"600","faults":false,"suite":true}]'
           else
-            runs='[{"vendor":"postgres-18","scale":"0.01","duration":"240","faults":true}]'
+            runs='[{"vendor":"postgres-18","scale":"0.01","duration":"240","faults":true,"suite":true}]'
           fi
           if [ -n "$SCALE" ]; then
             runs=$(jq -c --arg s "$SCALE" 'map(.scale = $s)' <<< "$runs")
           fi
-          if [ "$FAULTS" = false ]; then
-            runs=$(jq -c 'map(.faults = false)' <<< "$runs")
+          if [ "$FULL" = false ]; then
+            runs=$(jq -c 'map(.faults = false | .suite = false)' <<< "$runs")
           fi
           if [ "$CHANGES" = false ]; then
             runs='[]'
@@ -340,7 +342,7 @@ jobs:
           echo "G-index runs: $RUNS"
 
   g-index:
-    name: "G-index: ${{ matrix.vendor }} at ${{ matrix.scale }}"
+    name: "G-index: ${{ matrix.vendor }} at ${{ matrix.scale }}${{ !matrix.suite && ', light' || '' }}"
     needs: uportal
     if: ${{ needs.uportal.outputs.runs != '[]' }}
     runs-on: ubuntu-latest
@@ -405,7 +407,15 @@ jobs:
           VENDOR: ${{ matrix.vendor }}
           SCALE: ${{ matrix.scale }}
           DURATION: ${{ matrix.duration }}
-        run: tests/db/gindex/gindex.sh --keep --scale "$SCALE" --duration "$DURATION" "$VENDOR" -- -PdbWaitSeconds=600
+          SUITE: ${{ matrix.suite }}
+        run: |
+          # The light form of a topic push leaves the Playwright suite out of the workload
+          suite=()
+          if [ "$SUITE" = false ]; then
+            suite=(--no-suite)
+            echo "::notice title=G-index light run::no Playwright suite and no seeded faults; the staging branch runs them before a landing"
+          fi
+          tests/db/gindex/gindex.sh --keep "${suite[@]}" --scale "$SCALE" --duration "$DURATION" "$VENDOR" -- -PdbWaitSeconds=600
       # The audit must fail when an index the workload uses is gone or a duplicate appears
       - name: Seeded faults must fail the audit
         if: ${{ matrix.faults }}
