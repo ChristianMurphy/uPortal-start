@@ -100,7 +100,7 @@ row "i18n messages only (uPortal)"                         false push "$TOPIC" -
 row "Playwright spec only (start)"                         false push "$TOPIC" "tests/ux/search.spec.ts" none
 row "no uPortal branch of that name, no start change"      false push "$TOPIC" -  none
 row "uPortal DAO change"                                   true  push "$TOPIC" -  "uPortal-layout/uPortal-layout-core/src/main/java/org/apereo/portal/layout/dao/jpa/JpaFoo.java"
-must_say "full=false"
+must_say "full=true"
 must_say "uPortal-layout/uPortal-layout-core/src/main/java/org/apereo/portal/layout/dao/jpa/JpaFoo.java"
 must_say "::notice title=G-index change check::"
 must_say "report=run: 0 matching files in uPortal-start, 1 in uPortal (first: uPortal-layout/"
@@ -122,7 +122,13 @@ row "schema snapshot (start)"                              true  push "$TOPIC" "
 must_say "full=true"
 row "G-index allowlist (start)"                            true  push "$TOPIC" "tests/db/gindex/allowlist.txt" none
 must_say "full=true"
-row "uPortal Hibernate config is light"                    true  push "$TOPIC" -  "uPortal-webapp/src/main/resources/properties/db/hibernate.cfg.xml"
+row "uPortal Hibernate config runs in full"                true  push "$TOPIC" -  "uPortal-webapp/src/main/resources/properties/db/hibernate.cfg.xml"
+must_say "full=true"
+row "uPortal JPA entity runs in full"                      true  push "$TOPIC" -  "uPortal-core/src/main/java/org/apereo/portal/layout/dao/jpa/StylesheetDescriptorImpl.java"
+must_say "full=true"
+row "uPortal aggregation code is light"                    true  push "$TOPIC" -  "uPortal-events/src/main/java/org/apereo/portal/events/aggr/Foo.java"
+must_say "full=false"
+row "uPortal RDBM store is light"                          true  push "$TOPIC" -  "uPortal-layout/uPortal-layout-core/src/main/java/org/apereo/portal/layout/RDBMUserLayoutStore.java"
 must_say "full=false"
 row "data file (start)"                                    true  push "$TOPIC" "data/quickstart/portlet-definition/search.portlet-definition.xml" -
 must_say "full=false"
