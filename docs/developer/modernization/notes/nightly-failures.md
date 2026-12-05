@@ -236,13 +236,20 @@ Run 42823115932 kept no images. Integration nightly run 47535788504 on this bran
   new header has a menu button, the whole title and the small search, so the change is the large
   pixel count (19 % to 33 %).
 
-The header and phone changes look intended, and the new phone header is better. The search control
-is the open question: at 24 px tall with 11 px text it is a smaller target than before and smaller
-than the 44 px usually asked of touch targets, and iOS zooms into a field with text under 16 px. I
-couldn't find which uPortal change made it, because this session can't read uPortal. I did not
-re-baseline: the owner or the search work should first say whether the small search is intended.
-If it is, `tests/visual/fetch-snapshots.sh` records the new images from the next nightly run with
-the old ones deleted (docs/browser-a11y-tests.md).
+The search change is intended. The snapshots were recorded at 02:56 UTC on 2026-10-11 (`a7e9630`),
+and `e1f63ac` (authored 06:14 that day, "render search as web component channels", MOD-D18) made the
+header search the `up-search` web component, which replaces the Search portlet in 6.0. The small
+size is the component's own style (`up-search-box` uses `--font-size-sm`, per the uPortal session).
+The new phone header is better than the baseline. I can't explain the 4 px tab shift or the footer
+underlines from this repository; they may come from the same landing.
+
+So the baselines are stale, not the page. I did not re-baseline yet: the tab shift and the
+underlines aren't explained, and the size of the search control (about 24 px tall, 11 px text, under
+the 44 px usually asked of touch targets, and iOS zooms into fields with text under 16 px) is worth
+a decision. The cheap way to re-baseline is to commit the `*-actual.png` files of job 145724689470:
+they come from the same runner image and configuration as a recording run. Otherwise
+`tests/visual/fetch-snapshots.sh` records them from the next nightly run with the old ones deleted
+(docs/browser-a11y-tests.md).
 
 ## 9. Which sets to add to staging
 
