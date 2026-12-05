@@ -206,6 +206,56 @@ row "staging branch, marker from a topic branch"              false true  push "
 row "old topic name, its own marker"                          true  false push "$INTEGRATION-topic" "11 101 42 $INTEGRATION-topic" "101=$PUSH"
 row "manual run on a topic branch"                            false false workflow_dispatch fix/topic "11 101 42 fix/topic" "101=$PUSH"
 
+# landing (land-push.sh) asks for the marker of every workflow and trusts the integration branch
+# and staging branches alone, never a topic. OWNER's uPortal is $WORK/uportal, reached through a
+# URL rewrite, with an integration branch. In an artifact line RUN stands for the run of that
+# workflow.
+git -C "$WORK/uportal" branch -q -f feat/uportal-6 HEAD
+ln -s uportal "$WORK/uPortal"
+mkdir -p "$WORK/bin-landing"
+cat > "$WORK/bin-landing/gh" <<'GH'
+#!/usr/bin/env bash
+path="$2"
+declare -A ids=([CI]=201 [integration]=202 [g-index]=203 [migration-equivalence]=204 [replay]=205)
+case "$path" in
+    repos/owner/uPortal-start) echo 42 ;;
+    repos/owner/uPortal-start/actions/artifacts\?name=staged-*)
+        name=${path#*name=staged-}
+        name=${name%%&*}
+        workflow=${name%-*}
+        sed "s/RUN/${ids[$workflow]}/" "$FAKE/artifacts" ;;
+    repos/owner/uPortal-start/actions/runs/*)
+        run=${path##*/}
+        for workflow in "${!ids[@]}"; do
+            if [ "${ids[$workflow]}" = "$run" ]; then echo "push .github/workflows/$workflow.yml"; fi
+        done ;;
+    *) echo "unexpected gh call: $*" >&2; exit 2 ;;
+esac
+GH
+chmod +x "$WORK/bin-landing/gh"
+
+# landing_row <name> <expected exit status> <artifact line with RUN, or "">
+landing_row() {
+    local name="$1" expected="$2" artifacts="$3" fake="$WORK/landing$cases" out status
+    cases=$((cases + 1))
+    mkdir -p "$fake"
+    printf '%s\n' "$artifacts" > "$fake/artifacts"
+    out=$(cd "$WORK/own" && env PATH="$WORK/bin-landing:$PATH" FAKE="$fake" OWNER=owner \
+        GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.file://$WORK/.insteadOf" \
+        GIT_CONFIG_VALUE_0="https://github.com/owner/" "$SCRIPT" landing 2>&1)
+    status=$?
+    if [ "$status" = "$expected" ]; then
+        printf 'ok    %-62s exit %s\n' "$name" "$status"
+    else
+        printf 'FAIL  %-62s expected exit %s, got %s\n%s\n' "$name" "$expected" "$status" "$out"
+        failures=$((failures + 1))
+    fi
+}
+landing_row "landing: every workflow passed on a staging branch"       0 "11 RUN 42 staging/landing-7"
+landing_row "landing: every workflow passed on the integration branch" 0 "11 RUN 42 feat/uportal-6"
+landing_row "landing: only a topic branch passed"                      1 "11 RUN 42 fix/topic"
+landing_row "landing: no marker"                                       1 ""
+
 # Outside a repository there is no key: the jobs run, and no marker is promised
 cases=$((cases + 1))
 mkdir -p "$WORK/empty" "$WORK/none"
