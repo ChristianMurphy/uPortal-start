@@ -68,6 +68,8 @@ jobs:
         run: .github/scripts/tomcat-log-summary.test.sh
       - name: Test the search for an earlier uPortal build
         run: .github/scripts/find-uportal-build.test.sh
+      - name: Test the search for the integration branch's Gradle home seed
+        run: .github/scripts/find-gradle-seed.test.sh
       - name: Check that every job downloads the uPortal build by its commit name
         run: .github/scripts/check-uportal-downloads.py
       - name: Test the check of the uPortal build downloads

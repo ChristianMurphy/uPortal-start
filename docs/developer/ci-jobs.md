@@ -87,6 +87,24 @@ reused. The build itself has no Gradle cache, and a branch's cache stores uPorta
 alone. `.github/scripts/find-uportal-build.test.sh` checks the choice with a table of examples,
 and the workflow lint job runs it.
 
+## The Gradle cache and the seed
+
+GitHub's cache is scoped to a branch: a push to a topic or staging branch restores its own
+branch's entries and the default branch's, never the integration branch's. Each new branch used to
+resolve every dependency from Maven Central again and save its own 1.2 GB Gradle home into the
+repository's 10 GB of cache. On 2026-12-05 two jobs failed before any test on a 429 from Maven
+Central.
+
+The `Playwright: postgres-18` job of `Integration` saves the integration branch's cache. When it
+passes on a push to the integration branch, it also resolves the JDBC driver of each vendor and
+uploads `~/.gradle/caches/modules-2` and `~/.gradle/wrapper/dists` as the artifact
+`gradle-home-seed`, kept for 5 days. Every Linux job that sets up Gradle then runs the local
+action `.github/actions/gradle-seed`. On a topic or staging branch it turns off the cache save of
+setup-gradle, and when the Gradle home is empty it downloads the newest seed that a push run of this
+repository uploaded on the integration branch. On the integration branch it does nothing.
+`.github/scripts/find-gradle-seed.sh` has the rules, and `find-gradle-seed.test.sh` checks them
+with a table of examples.
+
 ## G-index on a workstream push
 
 The `Build uPortal` job of `g-index.yml` compares the branch with the integration branch in
@@ -106,7 +124,7 @@ pushes, and the workflow lint job runs it.
 
 `Workflow lint` runs on a push that changes `.github`. Besides zizmor and actionlint, it runs the
 tests of the scripts in `.github/scripts`: `gindex-changes.test.sh`, `choose-uportal.test.sh`,
-`wait-for-portlets.test.sh`, `find-uportal-build.test.sh`, `check-uportal-downloads.test.sh`,
+`wait-for-portlets.test.sh`, `find-uportal-build.test.sh`, `find-gradle-seed.test.sh`, `check-uportal-downloads.test.sh`,
 `check-placeholders.test.sh` and `staged.test.sh`. It also runs `check-uportal-downloads.py` on the workflows (MOD-I371).
 That check fails when a job downloads the uPortal build under a name other than
 `needs.uportal.outputs.artifact`, or `steps.reuse.outputs.artifact` in the `uportal` job.

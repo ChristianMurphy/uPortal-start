@@ -29,10 +29,13 @@ on:
         default: false
 permissions:
   contents: read
+  actions: read # to find the integration branch's Gradle home seed (.github/actions/gradle-seed)
 env:
-  # Prototype only (MOD-D53): a topic branch saves its own Gradle cache. setup-gradle
-  # writes the cache only on the default branch by default, and none of our work branches is that
-  # one, so no job ever saved or restored a cache. Pull requests keep the action's default.
+  # Prototype only (MOD-D53): our branches may save a Gradle cache. setup-gradle writes the cache
+  # only on the default branch by default, and none of our work branches is that one, so no job
+  # ever saved or restored a cache. Pull requests keep the action's default. On a topic or staging
+  # branch, the seed step (.github/actions/gradle-seed) then turns saving off again and gives the
+  # job the integration branch's Gradle home, so the integration branch alone writes the cache.
   # A workflow's env can't run branches.sh. So one of our branches is a name with a slash
   # (fix/<topic>, feat/uportal-6, staging/landing-<n>) or the older ccr-*. The ref name of a
   # pull request has a slash too (<number>/merge).
@@ -133,7 +136,11 @@ jobs:
         with:
           cache-provider: basic
           # Read-only for the post step once a step of this job failed (see the job's last step)
-          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY == 'true' || (env.GRADLE_CACHE_READ_ONLY_SHARED == 'true' && matrix.platform == 'ubuntu-latest') || env.GRADLE_CACHE_JOB_FAILED == 'true' }}
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY == 'true' || (env.GRADLE_CACHE_READ_ONLY_SHARED == 'true' && matrix.platform == 'ubuntu-latest') || env.GRADLE_CACHE_JOB_FAILED == 'true' || env.GRADLE_CACHE_SEEDED == 'true' }}
+      # Topic and staging branches read the integration branch's Gradle home and save no cache
+      - name: Seed the Gradle home
+        if: ${{ runner.os == 'Linux' }}
+        uses: ./.github/actions/gradle-seed # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Point Gradle at the JDK 21 for its daemon
         run: |
           # setup-gradle may move GRADLE_USER_HOME (D:\a\.gradle on Windows runners)
@@ -240,6 +247,9 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Topic and staging branches read the integration branch's Gradle home and save no cache
+      - name: Seed the Gradle home
+        uses: ./.github/actions/gradle-seed # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Point Gradle at the JDK 21 for its daemon
         run: |
           # setup-gradle may move GRADLE_USER_HOME (D:\a\.gradle on Windows runners)
