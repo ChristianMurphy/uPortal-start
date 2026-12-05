@@ -1,0 +1,218 @@
+import { test, expect, BrowserContext, Cookie } from "@playwright/test";
+import { config } from "../../general-config";
+import {
+  expectLoginRefused,
+  loginViaPage,
+  openLoginForm,
+  submitLoginForm,
+} from "../utils/ux-general-utils";
+
+/*
+ * A sign-in ends the browser's session and starts a new one (MOD-I439). A
+ * request the browser sent before the answer to /Login arrived still carries
+ * the old session id. Such a request must not hand the browser a cookie of
+ * its own: the browser keeps the cookie that arrives last, and the user
+ * would end up in a session without the sign-in.
+ *
+ * The login form's page starts such requests by itself (layout.json, in
+ * Integration run 42753109471), and which answer arrives last is a matter of
+ * timing. These tests fix the order: the late request takes the session id
+ * the browser had before the sign-in, and reaches the portal once /Login has
+ * answered. It goes through the browser context's own request client, which
+ * keeps its cookies in the browser's cookie jar. A request routed from the
+ * page can't be used: Chromium sends the cookies in the jar when the route
+ * lets it go, whatever Cookie header the route sets.
+ */
+
+async function sessionCookie(context: BrowserContext): Promise<Cookie> {
+  const cookies = await context.cookies(config.url);
+  const session = cookies.find((cookie) => cookie.name === "JSESSIONID");
+  if (session === undefined) {
+    throw new Error("The browser has no portal session");
+  }
+  return session;
+}
+
+/*
+ * A request with the session id the browser had before the sign-in, as the
+ * login form's page sends it
+ */
+async function lateRequest(
+  context: BrowserContext,
+  oldId: string,
+  path: string,
+): Promise<{
+  status: number;
+  setCookie: string | undefined;
+  location: string | undefined;
+}> {
+  const response = await context.request.get<unknown>(`${config.url}${path}`, {
+    headers: { cookie: `JSESSIONID=${oldId}` },
+    maxRedirects: 0,
+  });
+  return {
+    status: response.status(),
+    setCookie: response.headers()["set-cookie"],
+    location: response.headers()["location"],
+  };
+}
+
+test.describe("A request with the session id from before a sign-in", () => {
+  test("keeps the message of a refused sign-in", async ({ page, context }) => {
+    await page.goto(`${config.url}f/welcome/normal/render.uP`);
+    await openLoginForm(page);
+    const { value: oldId } = await sessionCookie(context);
+    await submitLoginForm(
+      page,
+      config.users.student.username,
+      `${config.users.student.password}-wrong`,
+    );
+    await expectLoginRefused(page);
+
+    const late = await lateRequest(context, oldId, "api/v4-3/dlm/layout.json");
+
+    await page.reload();
+    await expectLoginRefused(page);
+    expect(late.status).toBe(409);
+    expect(late.setCookie).toBeUndefined();
+  });
+
+  test("keeps the user signed in", async ({ page, context }) => {
+    await page.goto(`${config.url}f/welcome/normal/render.uP`);
+    await openLoginForm(page);
+    const { value: oldId } = await sessionCookie(context);
+    await submitLoginForm(
+      page,
+      config.users.student.username,
+      config.users.student.password,
+    );
+    const signedIn = page.locator("div.user-name");
+    await expect(signedIn).toHaveText(
+      `You are signed in as ${config.users.student.displayName}`,
+    );
+
+    const late = await lateRequest(context, oldId, "api/v4-3/dlm/layout.json");
+
+    await page.reload();
+    await expect(signedIn).toHaveText(
+      `You are signed in as ${config.users.student.displayName}`,
+    );
+    expect(late.status).toBe(409);
+    expect(late.setCookie).toBeUndefined();
+  });
+
+  test("keeps the user signed in after a page request", async ({
+    page,
+    context,
+  }) => {
+    // A page request without a valid session is sent to /Login, which ends
+    // the session that the browser has by then: the one from the sign-in
+    await page.goto(`${config.url}f/welcome/normal/render.uP`);
+    await openLoginForm(page);
+    const { value: oldId } = await sessionCookie(context);
+    await submitLoginForm(
+      page,
+      config.users.student.username,
+      config.users.student.password,
+    );
+    const signedIn = page.locator("div.user-name");
+    await expect(signedIn).toHaveText(
+      `You are signed in as ${config.users.student.displayName}`,
+    );
+
+    const late = await lateRequest(
+      context,
+      oldId,
+      "f/welcome/normal/render.uP",
+    );
+    if (late.location !== undefined) {
+      // Follow the redirect as the browser would, with its cookies
+      await context.request.get<unknown>(
+        new URL(late.location, config.url).href,
+        { maxRedirects: 0 },
+      );
+    }
+
+    await page.reload();
+    await expect(signedIn).toHaveText(
+      `You are signed in as ${config.users.student.displayName}`,
+    );
+    expect(late.status).toBe(409);
+  });
+});
+
+/*
+ * Session fixation: whoever knows the session id a browser had before its
+ * sign-in must never get the signed-in session.
+ */
+async function plant(
+  context: BrowserContext,
+  like: Cookie,
+  value: string,
+): Promise<void> {
+  await context.addCookies([
+    {
+      name: like.name,
+      value,
+      domain: like.domain,
+      path: like.path,
+      httpOnly: like.httpOnly,
+    },
+  ]);
+}
+
+async function layoutAs(
+  context: BrowserContext,
+): Promise<{ status: number; body: string }> {
+  const response = await context.request.get<unknown>(
+    `${config.url}api/v4-3/dlm/layout.json`,
+    { maxRedirects: 0 },
+  );
+  return { status: response.status(), body: await response.text() };
+}
+
+test.describe("A session id planted before a sign-in", () => {
+  test("of a guest session doesn't get the signed-in session", async ({
+    browser,
+  }) => {
+    // The attacker opens a guest session and puts its id in the victim's
+    // browser
+    const attacker = await browser.newContext();
+    const attackerPage = await attacker.newPage();
+    await attackerPage.goto(`${config.url}f/welcome/normal/render.uP`);
+    const planted = await sessionCookie(attacker);
+
+    const victim = await browser.newContext();
+    await plant(victim, planted, planted.value);
+    await loginViaPage(await victim.newPage(), config.users.admin);
+    const signedIn = await sessionCookie(victim);
+    expect(signedIn.value).not.toBe(planted.value);
+
+    // Right after the sign-in, and after the 10 seconds that the portal
+    // remembers the id the sign-in replaced
+    for (const wait of [0, 11_000]) {
+      await attackerPage.waitForTimeout(wait);
+      const { status, body } = await layoutAs(attacker);
+      expect([200, 409]).toContain(status);
+      expect(body).not.toContain(config.users.admin.displayName);
+    }
+    await attacker.close();
+    await victim.close();
+  });
+
+  test("that the attacker made up isn't used", async ({ browser }) => {
+    const guest = await browser.newContext();
+    const guestPage = await guest.newPage();
+    await guestPage.goto(config.url);
+    const like = await sessionCookie(guest);
+    await guest.close();
+
+    const victim = await browser.newContext();
+    const planted = "0123456789ABCDEF0123456789ABCDEF";
+    await plant(victim, like, planted);
+    await loginViaPage(await victim.newPage(), config.users.admin);
+    const signedIn = await sessionCookie(victim);
+    expect(signedIn.value).not.toBe(planted);
+    await victim.close();
+  });
+});
