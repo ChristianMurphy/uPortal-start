@@ -85,4 +85,6 @@ jobs:
       - name: Test the browser install with a time limit
         run: .github/scripts/install-browsers.test.sh
       - name: Test the install of the Maven Central mirror
-        run: .github/scripts/install-central-mirror.test.sh
+        run: .github/scripts/central-mirror.test.sh
+      - name: Check that every Gradle job installs the mirror
+        run: .github/scripts/central-mirror-steps.test.sh
