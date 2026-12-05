@@ -53,6 +53,10 @@ row() {
     printf '%s\n' "$build" > "$dir/build.gradle"
     if [ -n "$applied" ]; then printf '%s\n' "$applied" > "$dir/applied.gradle"; fi
     if [ "$mirror" = on ]; then init=(--init-script "$INIT"); fi
+    # Each row has its own Gradle home, so nothing it resolves carries over to the next one, and
+    # all of them share the wrapper's download of Gradle
+    mkdir -p "$WORK/home-$cases" "$WORK/wrapper"
+    ln -s "$WORK/wrapper" "$WORK/home-$cases/wrapper"
     if (cd "$dir" && JAVA_HOME="$java" "$gradle" --no-daemon --offline -p "$dir" -g "$WORK/home-$cases" \
             "${init[@]}" -DcentralMirror.mirror="file://$WORK/mirror" hello > "$dir/out" 2>&1) &&
             grep -q "from the mirror" "$dir/out"; then
