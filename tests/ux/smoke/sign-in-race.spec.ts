@@ -2,6 +2,7 @@ import { test, expect, BrowserContext, Cookie } from "@playwright/test";
 import { config } from "../../general-config";
 import {
   expectLoginRefused,
+  expectSignedOut,
   loginViaPage,
   openLoginForm,
   submitLoginForm,
@@ -41,13 +42,22 @@ async function lateRequest(
   context: BrowserContext,
   oldId: string,
   path: string,
+  options: { pageLoad?: boolean; extraCookie?: string } = {},
 ): Promise<{
   status: number;
   setCookie: string | undefined;
   location: string | undefined;
 }> {
+  const cookie = [`JSESSIONID=${oldId}`, options.extraCookie]
+    .filter((part) => part !== undefined)
+    .join("; ");
+  const headers: Record<string, string> = { cookie };
+  if (options.pageLoad === true) {
+    // As a browser sends it for a page load
+    headers.accept = "text/html,application/xhtml+xml,*/*;q=0.8";
+  }
   const response = await context.request.get<unknown>(`${config.url}${path}`, {
-    headers: { cookie: `JSESSIONID=${oldId}` },
+    headers,
     maxRedirects: 0,
   });
   return {
@@ -56,6 +66,8 @@ async function lateRequest(
     location: response.headers()["location"],
   };
 }
+
+const RETRY_COOKIE = "org.apereo.portal.SESSION_REPLACED_RETRY";
 
 test.describe("A request with the session id from before a sign-in", () => {
   test("keeps the message of a refused sign-in", async ({ page, context }) => {
@@ -101,12 +113,14 @@ test.describe("A request with the session id from before a sign-in", () => {
     expect(late.setCookie).toBeUndefined();
   });
 
-  test("keeps the user signed in after a page request", async ({
+  test("keeps the user signed in after a page load", async ({
     page,
     context,
   }) => {
-    // A page request without a valid session is sent to /Login, which ends
-    // the session that the browser has by then: the one from the sign-in
+    // A page load from before the sign-in, such as one in another tab. The
+    // portal sends it once to the same URL, and the browser loads the page
+    // again with its cookie, the one from the sign-in. Before the fix the
+    // portal sent it to /Login, which ended that session.
     await page.goto(`${config.url}f/welcome/normal/render.uP`);
     await openLoginForm(page);
     const { value: oldId } = await sessionCookie(context);
@@ -120,24 +134,43 @@ test.describe("A request with the session id from before a sign-in", () => {
       `You are signed in as ${config.users.student.displayName}`,
     );
 
-    const late = await lateRequest(
-      context,
-      oldId,
-      "f/welcome/normal/render.uP",
-    );
-    if (late.location !== undefined) {
-      // Follow the redirect as the browser would, with its cookies
-      await context.request.get<unknown>(
-        new URL(late.location, config.url).href,
-        { maxRedirects: 0 },
-      );
-    }
-
-    await page.reload();
+    const path = "f/welcome/normal/render.uP";
+    const late = await lateRequest(context, oldId, path, { pageLoad: true });
+    expect(late.location).toBeDefined();
+    await page.goto(new URL(late.location ?? "", config.url).href);
     await expect(signedIn).toHaveText(
       `You are signed in as ${config.users.student.displayName}`,
     );
-    expect(late.status).toBe(409);
+    expect(new URL(page.url()).pathname).toBe(
+      new URL(path, config.url).pathname,
+    );
+    expect(late.status).toBe(302);
+    expect(late.setCookie).not.toContain("JSESSIONID");
+
+    // The redirect happens once: a page load that comes back with the old id
+    // and the marker gets 409, so it can't loop
+    const again = await lateRequest(context, oldId, path, {
+      pageLoad: true,
+      extraCookie: `${RETRY_COOKIE}=1`,
+    });
+    expect(again.status).toBe(409);
+    expect(again.setCookie).toBeUndefined();
+  });
+
+  test("leaves a signed-out user signed out", async ({ page, context }) => {
+    // /Logout ends the session too, and doesn't record its id: a late request
+    // with that id gets a new guest session, which is what the user has
+    // after signing out anyway
+    await loginViaPage(page, config.users.student);
+    const { value: oldId } = await sessionCookie(context);
+    await page.goto(`${config.url}Logout`);
+    await expectSignedOut(page);
+
+    const late = await lateRequest(context, oldId, "api/v4-3/dlm/layout.json");
+    expect(late.status).toBe(200);
+
+    await page.reload();
+    await expectSignedOut(page);
   });
 });
 
