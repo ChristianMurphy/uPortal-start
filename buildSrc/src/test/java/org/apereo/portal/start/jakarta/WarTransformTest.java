@@ -90,7 +90,9 @@ class WarTransformTest {
         war.put("WEB-INF/lib/docs.jar", jar(
                 "META-INF/DEPENDENCIES", text("javax.servlet:servlet-api"),
                 "META-INF/services/seed.Spi", text("# See javax.servlet.ServletContainerInitializer\nseed.Impl\n"),
-                "schema.xsd", text("<xsd:documentation>javax.servlet.Filter</xsd:documentation>")));
+                "schema.xsd", text("<xsd:documentation>javax.servlet.Filter</xsd:documentation>"),
+                "templates/page.ftl", text("<#-- javax.servlet.http.HttpServletRequest -->\n[#-- javax.el --]\n${x}"),
+                "templates/page.vm", text("#* javax.servlet.Filter *#\n## javax.servlet.http.Cookie\n$x")));
         Run run = transform(war, List.of(new WarTransform.Exclude("docs.jar", "copied unchanged")));
         assertTrue(run.result.notTransformed().isEmpty(), run.report);
         assertTrue(run.result.archives.get("WEB-INF/lib/docs.jar").leftovers.isEmpty(), run.report);
