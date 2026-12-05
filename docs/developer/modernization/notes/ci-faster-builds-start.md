@@ -141,10 +141,12 @@ The 429 also reached this session's own `./gradlew` on 2026-12-05: Maven Central
    `find-uportal-build.test.sh`.
 6. G-index light run. `gindex-changes.sh` writes `full`. A topic push gets `false` unless it
    changes `tests/db/gindex` (the allowlist included), `tests/db/snapshots`, the G-index workflow,
-   the change check, or in uPortal a SQL file, a Hibernate mapping or configuration, `orm.xml` or
-   a file in a `jpa` or `entity` package (the entities and their `@Index` annotations). A review
-   found the first version, with SQL, `hbm.xml` and `orm.xml` alone, ran a change to an entity's
-   index light. With `false` the job runs
+   the change check, or in uPortal a SQL file, a Hibernate mapping or configuration, `orm.xml`, a
+   persistence context, or a Java file that has `@Entity`, `@Table`, `@Index`, `@JoinTable`,
+   `@CollectionTable` or `@NaturalId` at the topic's head (or on the integration branch, for a
+   deleted file). A review found the first version, with SQL, `hbm.xml` and `orm.xml` alone, ran a
+   change to an entity's index light; the coordinator chose the annotation check over matching
+   `jpa` packages, which would also have caught every DAO. With `false` the job runs
    `gindex.sh --no-suite` and skips the seeded faults. The first commit skipped the faults alone;
    the second adds the suite after the coordinator's decision.
 7. Topic markers (item 6). `staged.sh check` looks up markers on a topic push too. A topic trusts
