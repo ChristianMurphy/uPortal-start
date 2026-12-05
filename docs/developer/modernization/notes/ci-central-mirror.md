@@ -73,13 +73,11 @@ as the fallback) the same run made 495 requests to the mirror and one GET to Cen
 What can still reach Maven Central:
 
 * `gradle/tasks/perf.gradle` (jasypt from `mavenCentral()`) and `gradle/tasks/docker.gradle`
-  (the docker plugin from `gradlePluginPortal()`) declare their own `buildscript` repositories,
-  which an init script can't reach. In this run jasypt's POM and jar came from the mirror through
-  another classpath, and `perf.gradle`'s Central repository only matched them by checksum ("Found
-  locally available resource with matching checksum"), which is a small request for the checksum
-  file; the docker plugin is published on the portal. If Central refuses those, the build fails
-  as before. Moving the two dependencies into the root `buildscript` would close that, at the cost
-  of a build file change, which this topic leaves out.
+  (the docker plugin from `gradlePluginPortal()`) are script plugins with their own `buildscript`
+  block, which no public Gradle hook reaches. Replay run 47565494507 on staging/landing-18 failed
+  there: Maven Central answered 429 for jasypt. Branch `ci/central-mirror-script-plugins` adds a
+  hook to the init script for Gradle 9 (see below); without it, those two still resolve from Maven
+  Central and the portal.
 * The 5.17 build on Gradle 6.9.4 (HTTP replay's record job, manual only): the uPortal half measured
   7 requests to Central with the first version, one of which got a 429.
 
@@ -90,6 +88,36 @@ the files by module and checksum, not by repository, so a seed made with the mir
 jobs; the second version changes where files come from, not how they are kept.
 
 CI: the first push of this branch is its proof in Actions; see the runs of the head below.
+
+## Script plugins (`ci/central-mirror-script-plugins`)
+
+On Gradle 9 the init script replaces `mavenCentral()` and `gradlePluginPortal()` on the class of
+Gradle's repository handlers, taken from a live project's buildscript handler, with a Groovy
+metaClass method that calls the original and then gives the handler the same mirror treatment as
+every other one. A script plugin's handler is of the same class, so its `mavenCentral()` resolves
+from the mirror and its `gradlePluginPortal()` gets the mirror in front, plugin markers excluded.
+It relies on how Gradle 9 dispatches calls from build scripts. Gradle 6.9.4 dispatches past the
+metaClass (tested: the same class, the method not called), so on Gradle below 9 the init script
+logs one warning and changes nothing for script plugins; the root buildscript and the projects
+still use the mirror there. If the hook can't be installed, the build logs a warning and goes on as
+before.
+
+`.github/scripts/central-mirror-gradle.test.sh` runs Gradle offline with a file repository as the
+mirror: root buildscript with `mavenCentral()`, a script plugin with `mavenCentral()`, a script
+plugin with `gradlePluginPortal()`, and the mirror off (fails, as Central can't be reached), all on
+Gradle 9.8.1; with `GRADLE_6_HOME` set, also Gradle 6.9.4 (script plugin unchanged with the
+warning, root buildscript from the mirror). Before the hook, the script plugin rows failed with
+"Could not find test:lib:1.0 ... Required by: script 'applied.gradle'". Workflow lint runs it; the
+6.9.4 rows are skipped there, since the runner has no Gradle 6.9.4 offline.
+
+uPortal-start's own build from an empty Gradle home with the hook,
+`./gradlew --no-daemon --refresh-dependencies --info -PdbVendor=mysql-9.7 assemble`: BUILD
+SUCCESSFUL, 495 requests to the mirror, 8 to the portal, none to `repo.maven.apache.org` (the
+jasypt checksum check of `perf.gradle` went to the mirror too).
+
+uPortal has no script plugin with its own buildscript block (all `.gradle` files on
+`feat/uportal-6` checked), so it doesn't depend on the hook; the init script stays the same file
+in both repositories.
 
 ## Proposed log row
 

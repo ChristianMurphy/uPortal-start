@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# Runs Gradle with .github/gradle/central-mirror.init.gradle against two file repositories: an empty
-# "Maven Central" and a "mirror" that holds the one module the build needs. A row passes when the
-# build resolves the module, so from the mirror. It checks the kinds of repository declaration that
-# uPortal-start uses, among them the buildscript block of a script plugin applied with `apply from:`
-# (gradle/tasks/perf.gradle and docker.gradle). central-mirror.test.sh tests the installer.
+# Runs Gradle offline with .github/gradle/central-mirror.init.gradle and a "mirror" that is a file
+# repository holding one module, test:lib:1.0. Maven Central and the Gradle Plugin Portal can't be
+# reached offline, so a build that resolves the module got it from the mirror. Each row declares the
+# repository one way uPortal-start does, among them the buildscript block of a script plugin applied
+# with `apply from:` (gradle/tasks/perf.gradle and docker.gradle). central-mirror.test.sh tests the
+# installer.
 #
 #   .github/scripts/central-mirror-gradle.test.sh
 #
-# It needs Java 17 or later for Gradle (JAVA_HOME_21_X64 on a GitHub runner, else JAVA_HOME) and
-# runs the repository's Gradle wrapper, so it takes a minute or two.
+# Gradle 9 runs from the repository's wrapper on Java 17 or later (JAVA_HOME_21_X64 on a GitHub
+# runner, else JAVA_HOME). The Gradle 6.9.4 row runs when GRADLE_6_HOME names an unpacked
+# gradle-6.9.4 distribution and JAVA_HOME_11_X64 (or JAVA_11_HOME) a Java 11; otherwise it is
+# skipped and says why. The rows take a minute or two.
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -18,75 +21,75 @@ trap 'rm -rf "$WORK"' EXIT
 failures=0
 cases=0
 JAVA=${JAVA_HOME_21_X64:-${JAVA_HOME:-}}
+JAVA11=${JAVA_HOME_11_X64:-${JAVA_11_HOME:-}}
 
-# The mirror holds test:lib:1.0 with a class in it; Central is empty
-mkdir -p "$WORK/central" "$WORK/mirror/test/lib/1.0" "$WORK/classes/testlib"
+# The mirror holds test:lib:1.0 with one class in it
+mkdir -p "$WORK/mirror/test/lib/1.0" "$WORK/classes/testlib"
 cat > "$WORK/mirror/test/lib/1.0/lib-1.0.pom" <<'POM'
 <project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>
 <groupId>test</groupId><artifactId>lib</artifactId><version>1.0</version></project>
 POM
 printf 'package testlib; public class Lib { public static String hello() { return "from the mirror"; } }\n' > "$WORK/classes/testlib/Lib.java"
-"$JAVA/bin/javac" -d "$WORK/classes" "$WORK/classes/testlib/Lib.java" &&
-    (cd "$WORK/classes" && "$JAVA/bin/jar" cf "$WORK/mirror/test/lib/1.0/lib-1.0.jar" testlib/Lib.class) || {
-    echo "Could not build the test module with $JAVA"; exit 2; }
-CENTRAL_URL="file://$WORK/central"
-CENTRAL_DECL="maven { url = '$CENTRAL_URL' }"
+if ! "$JAVA/bin/javac" --release 8 -Xlint:-options -d "$WORK/classes" "$WORK/classes/testlib/Lib.java" ||
+    ! (cd "$WORK/classes" && "$JAVA/bin/jar" cf "$WORK/mirror/test/lib/1.0/lib-1.0.jar" testlib/Lib.class); then
+    echo "Could not build the test module with the Java in '$JAVA'"
+    exit 2
+fi
 
-# row <name> <expected: pass|fail> <build.gradle> [<file applied with apply from>]
+TASK="tasks.register('hello') { doLast { println testlib.Lib.hello() } }"
+buildscript_block() {  # buildscript_block <repository declaration>
+    printf 'buildscript {\n    repositories { %s }\n    dependencies { classpath "test:lib:1.0" }\n}\n' "$1"
+}
+
+# row <name> <expected: pass|fail> <mirror: on|off> <build.gradle> [<applied.gradle>] [<gradle>]
+#     [<java>] [<line the output must have>]
 row() {
-    local name="$1" expected="$2" build="$3" applied="${4:-}" dir got
+    local name="$1" expected="$2" mirror="$3" build="$4" applied="${5:-}" gradle="${6:-$ROOT/gradlew}"
+    local java="${7:-$JAVA}" line="${8:-}" dir got init=()
     cases=$((cases + 1))
     dir="$WORK/case$cases"
     mkdir -p "$dir"
     echo "rootProject.name = 'case$cases'" > "$dir/settings.gradle"
     printf '%s\n' "$build" > "$dir/build.gradle"
     if [ -n "$applied" ]; then printf '%s\n' "$applied" > "$dir/applied.gradle"; fi
-    if (cd "$dir" && JAVA_HOME="$JAVA" "$ROOT/gradlew" -q --no-daemon --offline -p "$dir" \
-            -g "$WORK/gradle-home" --init-script "$INIT" \
-            -DcentralMirror.central="$CENTRAL_URL" -DcentralMirror.mirror="file://$WORK/mirror" \
-            hello > "$dir/out" 2>&1) && grep -q "from the mirror" "$dir/out"; then
+    if [ "$mirror" = on ]; then init=(--init-script "$INIT"); fi
+    if (cd "$dir" && JAVA_HOME="$java" "$gradle" --no-daemon --offline -p "$dir" -g "$WORK/home-$cases" \
+            "${init[@]}" -DcentralMirror.mirror="file://$WORK/mirror" hello > "$dir/out" 2>&1) &&
+            grep -q "from the mirror" "$dir/out"; then
         got=pass
     else
         got=fail
     fi
+    if [ -n "$line" ] && ! grep -qF -- "$line" "$dir/out"; then got="$got, without \"$line\""; fi
     if [ "$got" = "$expected" ]; then
         printf 'ok    %-58s %s\n' "$name" "$got"
     else
         printf 'FAIL  %-58s expected %s, got %s\n' "$name" "$expected" "$got"
-        sed -n '1,25s/^/        /p' "$dir/out"
+        grep -v '^Picked up' "$dir/out" | sed -n '1,25s/^/        /p'
         failures=$((failures + 1))
     fi
 }
 
-TASK="tasks.register('hello') { doLast { println testlib.Lib.hello() } }"
-
-row "the root buildscript" pass "buildscript {
-    repositories { $CENTRAL_DECL }
-    dependencies { classpath 'test:lib:1.0' }
-}
+row "root buildscript, mavenCentral()" pass on "$(buildscript_block 'mavenCentral()')
+$TASK"
+row "script plugin, mavenCentral() (perf.gradle)" pass on "apply from: 'applied.gradle'" \
+    "$(buildscript_block 'mavenCentral()')
+$TASK"
+row "script plugin, gradlePluginPortal() (docker.gradle)" pass on "apply from: 'applied.gradle'" \
+    "$(buildscript_block 'gradlePluginPortal()')
+$TASK"
+row "mirror off: the script plugin asks Maven Central" fail off "apply from: 'applied.gradle'" \
+    "$(buildscript_block 'mavenCentral()')
 $TASK"
 
-row "a script plugin's own buildscript (perf.gradle)" pass "apply from: 'applied.gradle'" "buildscript {
-    repositories { $CENTRAL_DECL }
-    dependencies { classpath 'test:lib:1.0' }
-}
-$TASK"
-
-# A control: without the init script's mirror, Central alone has nothing, so the build must fail
-cases=$((cases + 1))
-dir="$WORK/control"
-mkdir -p "$dir"
-echo "rootProject.name = 'control'" > "$dir/settings.gradle"
-printf '%s\n' "buildscript {
-    repositories { $CENTRAL_DECL }
-    dependencies { classpath 'test:lib:1.0' }
-}
-$TASK" > "$dir/build.gradle"
-if (cd "$dir" && JAVA_HOME="$JAVA" "$ROOT/gradlew" -q --no-daemon --offline -p "$dir" -g "$WORK/gradle-home" hello > "$dir/out" 2>&1); then
-    printf 'FAIL  %-58s passed without the mirror\n' "control: Central alone"
-    failures=$((failures + 1))
+if [ -n "${GRADLE_6_HOME:-}" ] && [ -x "$GRADLE_6_HOME/bin/gradle" ] && [ -n "$JAVA11" ]; then
+    row "Gradle 6.9.4: script plugin unchanged, with a warning" fail on "apply from: 'applied.gradle'" \
+        "$(buildscript_block 'mavenCentral()')
+$TASK" "$GRADLE_6_HOME/bin/gradle" "$JAVA11" "script plugins with their own buildscript block resolve from Maven Central on Gradle 6.9.4"
+    row "Gradle 6.9.4: root buildscript from the mirror" pass on "$(buildscript_block 'mavenCentral()')
+$TASK" "" "$GRADLE_6_HOME/bin/gradle" "$JAVA11"
 else
-    printf 'ok    %-58s fail\n' "control: Central alone"
+    printf 'skip  %-58s %s\n' "Gradle 6.9.4 rows" "GRADLE_6_HOME or a Java 11 is not set (no download offline)"
 fi
 
 echo "$cases rows, $failures failed"
