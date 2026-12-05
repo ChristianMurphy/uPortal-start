@@ -89,7 +89,14 @@ abstract class JakartaWarTask extends DefaultTask {
         File source = war.get().asFile
         File target = destination.get().asFile
         List<WarTransform.Exclude> list = readExcludes(excludes.getAsFile().getOrNull(), name)
-        WarTransform.Result result = new WarTransform(list).run(source, target)
+        WarTransform.Result result
+        try {
+            result = new WarTransform(list).run(source, target)
+        } catch (Exception e) {
+            // No half-written or failed WAR next to the good ones in build/jakarta
+            target.delete()
+            throw e
+        }
 
         File out = report.get().asFile
         out.parentFile.mkdirs()
@@ -98,10 +105,15 @@ abstract class JakartaWarTask extends DefaultTask {
         result.unusedExcludes.each { logger.warn("${name}: unused exclude ${it} in ${excludes.get().asFile.name}") }
         def failed = result.notTransformed()
         if (failed) {
+            target.delete()
             throw new GradleException("${name}: ${failed.size()} archive(s) still use javax names that Tomcat 10.1 " +
                     "and 11 no longer provide after the transform:\n  " +
                     failed.collect { "${it.name} (${it.leftovers.size()} entries, such as ${it.leftovers.keySet().first()})" }.join('\n  ') +
-                    "\nFind out why in the report, and fix the WAR, or exclude the jar with a reason.  Report:  ${out}")
+                    "\nFind out why in the report, and fix the WAR, or exclude the jar with a reason.  " +
+                    "${target.name} was not written.  Report:  ${out}")
+        }
+        if (result.needsJsr250Api()) {
+            logger.warn("${name}: uses javax.annotation without packaging the API, which Tomcat 10.1 doesn't provide;  see ${out}")
         }
         logger.lifecycle("${name}: transformed to ${target}, report ${out}")
     }

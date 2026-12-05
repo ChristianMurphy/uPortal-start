@@ -50,6 +50,8 @@ public final class WarTransform {
 
     private static final NarrowProfile PROFILE = new NarrowProfile();
 
+    private static final Pattern JSR250 = Pattern.compile("javax/annotation/(Resource|PostConstruct|PreDestroy);");
+
     private static final List<String> ARCHIVES = List.of(".jar", ".war", ".zip", ".ear");
 
     /**
@@ -86,9 +88,15 @@ public final class WarTransform {
         /** Other javax EE packages used, with the number of entries that use each. */
         public final Map<String, Integer> otherEe = new TreeMap<>();
         public String excludedBy;
+        /** The tool's own default exclude that matched it:  copied unchanged, still checked. */
+        public String toolExclude;
         public String mavenId;
         public boolean bundlesTomcatApi;
         public boolean bundlesPortletApi;
+        /** Has javax.annotation.Resource itself. */
+        public boolean bundlesJsr250;
+        /** Names javax.annotation.Resource, PostConstruct or PreDestroy. */
+        public boolean usesJsr250;
 
         Archive(String name) {
             this.name = name;
@@ -113,6 +121,18 @@ public final class WarTransform {
         public final List<String> toolWarnings = new ArrayList<>();
         public final List<Exclude> excludes = new ArrayList<>();
         public final List<String> unusedExcludes = new ArrayList<>();
+        /** The tool's default excludes, when it ran with them. */
+        public final List<String> toolExcludes = new ArrayList<>();
+
+        /**
+         * The WAR names JSR-250 annotations, which Spring and Tomcat act on, and doesn't package
+         * the API.  Tomcat 9 provided javax.annotation in its lib;  Tomcat 10.1 and 11 provide
+         * only jakarta.annotation.
+         */
+        public boolean needsJsr250Api() {
+            return archives.values().stream().anyMatch(a -> a.usesJsr250)
+                    && archives.values().stream().noneMatch(a -> a.bundlesJsr250);
+        }
 
         /** Archives that still use renamed javax names and are not excluded. */
         public List<Archive> notTransformed() {
@@ -144,6 +164,7 @@ public final class WarTransform {
         // The tool's default excludes are jars known to have no Java EE references (bcprov, asm,
         // jackson-core and others).  They are copied unchanged, which keeps their signatures.
         migration.setEnableDefaultExcludes(true);
+        result.toolExcludes.addAll(toolDefaultExcludes());
         for (Exclude e : excludes) {
             if (e.entryGlob == null) {
                 migration.addExclude(e.jarGlob);
@@ -201,11 +222,12 @@ public final class WarTransform {
     private static void inspect(File source, File destination, Result result) throws IOException {
         Map<String, Map<String, String>> before = new TreeMap<>();
         Map<String, Map<String, String>> after = new TreeMap<>();
+        boolean war = source.getName().toLowerCase().endsWith(".war");
         try (InputStream in = Files.newInputStream(source.toPath())) {
-            index(in, "", before, null);
+            index(in, "", before, null, war);
         }
         try (InputStream in = Files.newInputStream(destination.toPath())) {
-            index(in, "", after, result);
+            index(in, "", after, result, war);
         }
         for (Map.Entry<String, Map<String, String>> e : before.entrySet()) {
             Archive archive = result.archives.computeIfAbsent(e.getKey(), Archive::new);
@@ -252,6 +274,30 @@ public final class WarTransform {
                 result.unusedExcludes.add(e.glob);
             }
         }
+        for (String toolGlob : result.toolExcludes) {
+            Pattern glob = glob(toolGlob);
+            for (Archive a : result.archives.values()) {
+                if (a.excludedBy == null && glob.matcher(fileName(a.name)).matches()) {
+                    a.toolExclude = toolGlob;
+                }
+            }
+        }
+    }
+
+    /** The tool's built-in excludes (Migration.DEFAULT_EXCLUDES), or none if it hides them. */
+    static List<String> toolDefaultExcludes() {
+        try {
+            java.lang.reflect.Field f = Migration.class.getDeclaredField("DEFAULT_EXCLUDES");
+            f.setAccessible(true);
+            List<String> out = new ArrayList<>();
+            for (Object o : (Iterable<?>) f.get(null)) {
+                out.add(String.valueOf(o));
+            }
+            Collections.sort(out);
+            return out;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return List.of();
+        }
     }
 
     /**
@@ -259,7 +305,8 @@ public final class WarTransform {
      * own archive, "/";  WEB-INF/classes as "WEB-INF/classes";  each nested jar under its path.
      * With a result, it also scans the entries for javax names.
      */
-    private static void index(InputStream in, String archivePath, Map<String, Map<String, String>> into, Result result)
+    private static void index(
+            InputStream in, String archivePath, Map<String, Map<String, String>> into, Result result, boolean war)
             throws IOException {
         ZipInputStream zip = new ZipInputStream(in);
         ZipEntry entry;
@@ -272,7 +319,7 @@ public final class WarTransform {
             if (isArchive(name)) {
                 String nested = archivePath.isEmpty() ? name : archivePath + "!/" + name;
                 into.computeIfAbsent(nested, k -> new TreeMap<>());
-                index(new ByteArrayInputStream(bytes), nested, into, result);
+                index(new ByteArrayInputStream(bytes), nested, into, result, war);
                 continue;
             }
             String owner = archivePath;
@@ -282,12 +329,14 @@ public final class WarTransform {
             }
             into.computeIfAbsent(owner, k -> new TreeMap<>()).put(key, sha256(bytes));
             if (result != null) {
-                scanEntry(result.archives.computeIfAbsent(owner, Archive::new), name, bytes);
+                scanEntry(result.archives.computeIfAbsent(owner, Archive::new), name, bytes,
+                        war && archivePath.isEmpty() && !name.startsWith("WEB-INF/classes/"));
             }
         }
     }
 
-    private static void scanEntry(Archive archive, String name, byte[] bytes) {
+    /** {@code webContent}:  a file of the WAR itself, outside its jars and classes. */
+    private static void scanEntry(Archive archive, String name, byte[] bytes, boolean webContent) {
         archive.entries++;
         if (name.startsWith("META-INF/maven/") && name.endsWith("/pom.properties") && archive.mavenId == null) {
             Properties p = new Properties();
@@ -306,7 +355,15 @@ public final class WarTransform {
         if (name.startsWith("javax/portlet/") && name.endsWith(".class")) {
             archive.bundlesPortletApi = true;
         }
-        if (!readAtRunTime(name)) {
+        if (name.equals("javax/annotation/Resource.class")) {
+            archive.bundlesJsr250 = true;
+        }
+        if (name.endsWith(".class") && JSR250.matcher(new String(bytes, StandardCharsets.ISO_8859_1)).find()) {
+            archive.usesJsr250 = true;
+        }
+        // The WAR's own files can be included by a JSP whatever their extension (a static include
+        // of WEB-INF/x.inc), and the tool converts only the extensions it knows
+        if (!readAtRunTime(name) && !(webContent && isWebText(name))) {
             return;
         }
         String text = withoutComments(name, new String(bytes, StandardCharsets.ISO_8859_1));
@@ -342,6 +399,13 @@ public final class WarTransform {
         }
         return lower.endsWith(".class") || lower.contains(".class_") || lower.startsWith("meta-inf/services/")
                 || lower.matches(".*\\.(jsp|jspf|jspx|tag|tagf|tagx|tld|xml|properties|groovy|ftl|vm)$");
+    }
+
+    /** A file of the WAR itself that may be text:  not under META-INF, not a known binary format. */
+    static boolean isWebText(String name) {
+        String lower = name.toLowerCase();
+        return !lower.startsWith("meta-inf/")
+                && !lower.matches(".*\\.(png|gif|jpe?g|ico|bmp|webp|woff2?|ttf|eot|otf|swf|mp3|mp4|pdf|gz|zip|class)$");
     }
 
     /** The text without comments, for the formats that have them. */
@@ -414,22 +478,42 @@ public final class WarTransform {
         if (r.excludes.isEmpty()) {
             lines.add("  none");
         }
+        List<String> toolMatched = new ArrayList<>();
+        for (Archive a : r.archives.values()) {
+            if (a.toolExclude != null) {
+                toolMatched.add(fileName(a.name) + " (" + a.toolExclude + ")");
+            }
+        }
+        if (!toolMatched.isEmpty()) {
+            lines.add("The tool's own default excludes copied these unchanged:  " + String.join(", ", toolMatched));
+        }
         for (Exclude e : r.excludes) {
             lines.add("  " + e.glob + "  " + e.reason + (r.unusedExcludes.contains(e.glob) ? "  (UNUSED:  no such jar)" : ""));
         }
         lines.add("");
         lines.add("Needs a look:");
         int before = lines.size();
+        if (r.needsJsr250Api()) {
+            lines.add("  the WAR uses javax.annotation (Resource, PostConstruct or PreDestroy) and doesn't package the API.  "
+                    + "Tomcat 9 provided it;  Tomcat 10.1 and 11 don't.  Without javax.annotation-api in shared/lib or in "
+                    + "the WAR, Spring ignores these annotations");
+        }
         for (Archive a : r.archives.values()) {
             if (a.fromUPortal()) {
-                lines.add("  " + a.name + "  from uPortal" + (a.mavenId == null ? "" : " (" + a.mavenId + ")")
-                        + ":  moves to Jakarta with uPortal, not here");
+                lines.add("  " + a.name + "  a uPortal jar" + (a.mavenId == null ? "" : " (" + a.mavenId + ")")
+                        + ", transformed here like any other.  A portlet built against uPortal 6 takes uPortal's own jar instead");
             }
             if (a.bundlesTomcatApi) {
-                lines.add("  " + a.name + "  bundles Servlet, EL or WebSocket API classes, which Tomcat provides:  remove it from the WAR");
+                lines.add("  " + a.name + "  bundles Servlet, EL or WebSocket API classes" + (a.name.contains("/lib-provided/")
+                        ? ", in WEB-INF/lib-provided, which Tomcat never loads"
+                        : ".  Tomcat loads those from its own lib, so this copy is never used:  remove it from the WAR"));
             }
-            if (a.bundlesPortletApi) {
+            if (a.bundlesPortletApi && !a.name.equals("/")) {
                 lines.add("  " + a.name + "  bundles javax.portlet classes, which the portal provides in shared/lib:  remove it from the WAR");
+            }
+            if (a.toolExclude != null && !a.leftovers.isEmpty()) {
+                lines.add("  " + a.name + "  copied unchanged by the tool's default exclude " + a.toolExclude
+                        + ", and still uses renamed javax names");
             }
             if (a.excludedBy != null && !a.leftovers.isEmpty()) {
                 lines.add("  " + a.name + "  excluded and still uses javax names Tomcat no longer provides (" + a.leftovers.size()
@@ -450,7 +534,7 @@ public final class WarTransform {
         lines.add("Archives (C = classes changed, F = other files changed, other javax APIs left as they are):");
         for (Archive a : r.archives.values()) {
             StringBuilder s = new StringBuilder("  ");
-            s.append(a.excludedBy != null ? "excluded  " : a.changed() ? "changed   " : "unchanged ");
+            s.append(a.excludedBy != null || a.toolExclude != null ? "excluded  " : a.changed() ? "changed   " : "unchanged ");
             s.append(a.name).append("  ").append(a.entries).append(" entries");
             if (a.changed()) {
                 s.append(", C ").append(a.changedClasses).append(", F ").append(a.changedFiles.size());
