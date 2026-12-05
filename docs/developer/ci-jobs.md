@@ -133,9 +133,9 @@ it runs, 176 distinct statements in job 145691213341 against 379 with the suite.
 that only the suite runs, and the seeded faults that test the audit itself, run on the staging
 branch, which runs G-index in full before every landing. A workstream push runs it in full when it
 changes G-index or its allowlist, the schema snapshots in `tests/db/snapshots`, or in uPortal a
-SQL file, a Hibernate mapping or configuration, `orm.xml` or a file in a `jpa` or `entity` package,
-where the entities declare their indexes (`FULL_START_PATHS` and `FULL_UPORTAL_PATHS` in
-`gindex-changes.sh`). `.github/scripts/gindex-changes.test.sh` checks the rule with a table of example
+SQL file, a Hibernate mapping or configuration, `orm.xml`, a persistence context, or a Java file
+with `@Entity`, `@Table`, `@Index`, `@JoinTable`, `@CollectionTable` or `@NaturalId`
+(`FULL_START_PATHS`, `FULL_UPORTAL_PATHS` and `ENTITY_ANNOTATIONS` in `gindex-changes.sh`). `.github/scripts/gindex-changes.test.sh` checks the rule with a table of example
 pushes, and the workflow lint job runs it.
 
 ## Workflow lint

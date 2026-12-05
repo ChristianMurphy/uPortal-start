@@ -30,7 +30,11 @@ change() {  # change <dir> <path>...: one commit on the current branch that adds
     shift
     for path in "$@"; do
         mkdir -p "$dir/$(dirname "$path")"
-        echo "change $RANDOM" >> "$dir/$path"
+        # a file whose name starts with Entity declares one, as a JPA entity with an index would
+        case "$(basename "$path")" in
+            Entity*.java) printf '@Entity\n@Table(indexes = @Index(columnList = "NAME"))\nclass E {} // %s\n' "$RANDOM" >> "$dir/$path" ;;
+            *) echo "change $RANDOM" >> "$dir/$path" ;;
+        esac
     done
     git_in "$dir" add -A
     git_in "$dir" commit -q -m change
@@ -100,7 +104,7 @@ row "i18n messages only (uPortal)"                         false push "$TOPIC" -
 row "Playwright spec only (start)"                         false push "$TOPIC" "tests/ux/search.spec.ts" none
 row "no uPortal branch of that name, no start change"      false push "$TOPIC" -  none
 row "uPortal DAO change"                                   true  push "$TOPIC" -  "uPortal-layout/uPortal-layout-core/src/main/java/org/apereo/portal/layout/dao/jpa/JpaFoo.java"
-must_say "full=true"
+must_say "full=false"
 must_say "uPortal-layout/uPortal-layout-core/src/main/java/org/apereo/portal/layout/dao/jpa/JpaFoo.java"
 must_say "::notice title=G-index change check::"
 must_say "report=run: 0 matching files in uPortal-start, 1 in uPortal (first: uPortal-layout/"
@@ -124,7 +128,10 @@ row "G-index allowlist (start)"                            true  push "$TOPIC" "
 must_say "full=true"
 row "uPortal Hibernate config runs in full"                true  push "$TOPIC" -  "uPortal-webapp/src/main/resources/properties/db/hibernate.cfg.xml"
 must_say "full=true"
-row "uPortal JPA entity runs in full"                      true  push "$TOPIC" -  "uPortal-core/src/main/java/org/apereo/portal/layout/dao/jpa/StylesheetDescriptorImpl.java"
+row "uPortal entity with an index runs in full"            true  push "$TOPIC" -  "uPortal-core/src/main/java/org/apereo/portal/layout/dao/jpa/EntityStylesheetDescriptor.java"
+must_say "full=true"
+must_say "declares an entity or an index"
+row "uPortal persistence context runs in full"             true  push "$TOPIC" -  "uPortal-webapp/src/main/resources/properties/contexts/persistenceContext.xml"
 must_say "full=true"
 row "uPortal aggregation code is light"                    true  push "$TOPIC" -  "uPortal-events/src/main/java/org/apereo/portal/events/aggr/Foo.java"
 must_say "full=false"
