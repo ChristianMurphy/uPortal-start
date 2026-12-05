@@ -51,15 +51,21 @@ dependencies {
 /*
  * The migration tool rewrites the bytecode of every WAR it transforms:  pin the jar by checksum, as
  * the scripts pin their downloads (vale.sh, tests/query-budget/run.sh).  Gradle checks only that
- * the repository's own checksum file matches.
+ * the repository's own checksum file matches.  The check is a task of its own that never counts as
+ * up to date:  compile avoidance leaves compileJava UP-TO-DATE for a jar whose API didn't change,
+ * so a check inside compileJava would miss a jar changed in its method bodies or its manifest.
  */
 String migrationSha256 = jakartaeeMigrationSha256
-tasks.named('compileJava') {
+String migrationJarName = "jakartaee-migration-${jakartaeeMigrationVersion}-shaded.jar"
+def verifyMigrationTool = tasks.register('verifyMigrationTool') {
+    description = "Checks ${migrationJarName} against jakartaeeMigrationSha256"
     FileCollection classpath = configurations.compileClasspath
-    doFirst {
-        File jar = classpath.files.find { it.name == "jakartaee-migration-${jakartaeeMigrationVersion}-shaded.jar" }
+    inputs.files(classpath)
+    outputs.upToDateWhen { false }
+    doLast {
+        File jar = classpath.files.find { it.name == migrationJarName }
         if (jar == null) {
-            throw new GradleException("jakartaee-migration-${jakartaeeMigrationVersion}-shaded.jar is not on buildSrc's classpath")
+            throw new GradleException("${migrationJarName} is not on buildSrc's classpath")
         }
         String actual = java.security.MessageDigest.getInstance('SHA-256').digest(jar.bytes).encodeHex().toString()
         if (actual != migrationSha256) {
@@ -67,6 +73,9 @@ tasks.named('compileJava') {
                     "(jakartaeeMigrationSha256 in gradle.properties)")
         }
     }
+}
+tasks.named('compileJava') {
+    dependsOn verifyMigrationTool
 }
 
 tasks.named('test') {
