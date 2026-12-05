@@ -10,7 +10,7 @@ schedule. Its nightly set runs only from a manual run.
 | Workflow | Push to a workstream branch | Integration branch, staging branch, manual run | Nightly |
 | --- | --- | --- | --- |
 | `CI` | Linux with Temurin, one cell | Linux, Windows and macOS with Temurin | Those, plus Linux with Zulu and Corretto |
-| `Integration` | The uPortal build, Playwright on HSQLDB (local login, and the auth specs with CAS), the harness and Playwright on PostgreSQL 18, the two-node cluster, the query budgets, one G-migrate pair | Everything on the left, the harness on every 6.0 database, Playwright on MariaDB 12.3, the small G-migrate set | Also MySQL 9.7 and the wide G-migrate set |
+| `Integration` | The uPortal build, Playwright on HSQLDB (local login, and the auth specs with CAS), the harness and Playwright on PostgreSQL 18, the two-node cluster, the query budgets, one G-migrate pair | Everything on the left, the harness on every 6.0 database, Playwright on MariaDB 12.3, the small G-migrate set | Also MySQL 9.7 and the wide G-migrate set, at most 4 pairs at once |
 | `G-index` | Only when the push changes persistence, SQL, schema, data files or G-index itself (see below) | PostgreSQL 18 at scale 0.01, then the seeded faults | PostgreSQL 18 and MariaDB 12.3 at scale 0.05 |
 | `Migration equivalence` | PostgreSQL 18 in place and one copy | HSQLDB, PostgreSQL 18 and MariaDB 12.3 in place, two copies | Every runtime server in place, a copy from and into every vendor |
 | `HTTP replay` | Only when the push changes `tests/replay` or the workflow | Every push | Not scheduled |
@@ -136,6 +136,37 @@ tests of the scripts in `.github/scripts`: `gindex-changes.test.sh`, `choose-upo
 `check-placeholders.test.sh` and `staged.test.sh`. It also runs `check-uportal-downloads.py` on the workflows (MOD-I371).
 That check fails when a job downloads the uPortal build under a name other than
 `needs.uportal.outputs.artifact`, or `steps.reuse.outputs.artifact` in the `uportal` job.
+
+## Before you push: the slow jobs on your machine
+
+A topic push takes about two runner hours across the workflows, and the runners are shared by every
+agent and both repositories. Run the part your change touches first, and push when it passes.
+
+The portal on HSQLDB with the whole Playwright suite (what `Playwright: hsqldb` runs; JDK 11 in
+`JAVA_HOME`, a JDK 21 for Gradle, Node 24):
+
+```bash
+cp gradle.properties.example gradle.properties   # set uPortalVersion to your uPortal build
+./gradlew portalInit && ./gradlew tomcatStart
+until curl -s -f -o /dev/null http://localhost:8080/uPortal/; do sleep 2; done
+.github/scripts/wait-for-portlets.sh                 # until every portlet has registered
+npm ci && npx playwright install --with-deps chromium
+npx playwright test --config=tests/uportal-pw.config.ts tests/ux/smoke   # one folder first
+npx playwright test --config=tests/uportal-pw.config.ts                  # then the suite
+```
+
+To test a local uPortal build, run `./gradlew install` in uPortal and set `uPortalVersion` to its
+`-SNAPSHOT`. The database harness needs Docker, and starts each database from the pinned image in
+`tests/db/vendors`:
+
+```bash
+tests/db/harness.sh postgres-18                  # dataInit, snapshot, compare with the baseline
+tests/db/harness.sh --portal postgres-18         # and the API specs against Tomcat
+tests/db/harness.sh --full-suite postgres-18     # and the whole Playwright suite
+```
+
+Maven Central rate-limits shared addresses, and a cloud session can get a 429 on its first
+build. It doesn't come from your change: wait a few minutes and try again.
 
 ## Time per phase
 
