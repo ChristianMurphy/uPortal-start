@@ -9,7 +9,9 @@
 #   tests/jakarta/deploy-check.sh <tomcat-10.1.x.tar.gz> <shared-lib-dir> <webapp.war>...
 #
 # <shared-lib-dir> holds the jars for Tomcat's shared/lib, already transformed:  the portlet API,
-# Pluto's container API, driver API and tag library, CC/PP and the person directory API.
+# Pluto's container API, driver API and tag library, CC/PP and the person directory API.  It also
+# holds javax.annotation-api 1.3.2, as it is:  Tomcat 9's lib had javax.annotation, and 10.1's
+# has only jakarta.annotation.
 #
 # Environment:
 #   WORK           work directory (default build/jakarta-deploy-check);  emptied first
@@ -22,7 +24,9 @@
 #   ANT_JAR        Apache Ant's ant.jar (org.apache.ant:ant), which Tomcat's JspC needs and Tomcat
 #                  doesn't ship;  without it the JSPs are not compiled, and the check fails
 #
-# Exits non-zero when a context fails to start, a servlet is unavailable, a class fails to load
+# Exits non-zero when a context fails to start, a servlet is unavailable, javax.annotation isn't
+# visible to a webapp (Tomcat 9 provided it, and Spring needs it for @Resource and
+# @PostConstruct;  put javax.annotation-api in <shared-lib-dir>), a class fails to load
 # because of a javax or jakarta container API, a JSP fails to compile because of one, or JspC
 # doesn't run.  A class or JSP that fails for another reason (an optional dependency the WAR
 # doesn't package, a JSP that is broken on javax too) is listed, and doesn't fail the check.
@@ -100,14 +104,16 @@ failed=0
         initialized=$(grep -c '^servlet .* INITIALIZED$' "$out" || true)
         unavailable=$(grep -c '^servlet .* UNAVAILABLE$' "$out" || true)
         summary=$(grep '^summary ' "$out" || echo "summary none")
-        echo "$name  started=$started http=$code servlets=$servlets initialized=$initialized unavailable=$unavailable ${summary#summary }"
+        jsr250=$(sed -n 's/^jsr250 //p' "$out")
+        spring=$(sed -n 's/^spring-jsr250 //p' "$out")
+        echo "$name  started=$started http=$code servlets=$servlets initialized=$initialized unavailable=$unavailable jsr250=${jsr250:-none} springJsr250=${spring:-no-root-context} ${summary#summary }"
         grep -E '^(portlet-class|servlet .*PortletServlet)' "$out" | sed 's/^/    /' || true
-        if [ "$started" = NO ] || [ "$unavailable" != 0 ] || grep -q '^TRANSFORM-PROBLEM' "$out"; then
-            failed=1
-        fi
     done
 } | tee "$WORK/summary.txt"
-grep -qE ' started=NO|unavailable=[1-9]|transformProblems=[1-9]' "$WORK/summary.txt" && failed=1
+# The loop above runs in a pipe, in a subshell:  read its verdict from what it wrote
+# springJsr250 is for the record:  Feedback, ResourceServingWebapp and cas-proxy-test-portlet don't
+# register Spring's annotation processor on Tomcat 9 and javax either
+grep -qE ' started=NO|unavailable=[1-9]|jsr250=(MISSING|none)|transformProblems=[1-9]' "$WORK/summary.txt" && failed=1
 
 stop
 trap - EXIT
@@ -133,10 +139,11 @@ for name in "${NAMES[@]}"; do
     rc=0
     "$JAVA" -cp "$CATALINA_HOME/bin/tomcat-juli.jar:$CATALINA_HOME/lib/*:$CATALINA_HOME/shared/lib/*:$ANT_JAR" \
         org.apache.jasper.JspC -webapp "$dir" -d "$WORK/jspc/$name" -compile -javaEncoding UTF-8 > "$log" 2>&1 || rc=$?
-    compiled=$(find "$WORK/jspc/$name" -name '*_jsp*.class' 2>/dev/null | wc -l)
+    # One class per JSP, not counting its inner classes ($1)
+    compiled=$(find "$WORK/jspc/$name" \( -name '*_jsp.class' -o -name '*_jspx.class' \) 2>/dev/null | wc -l)
     # One "Compilation error" per JSP that failed;  the lines after it give the cause
     errors=$(grep -c 'Compilation error' "$log" || true)
-    container=$(grep -cE '(NoClassDefFoundError|ClassNotFoundException):? (javax|jakarta)[./](servlet|el)[./]|(javax|jakarta)\.(servlet|el)\S* cannot be resolved|cannot be resolved to a type.*(Servlet|PageContext|JspWriter)' "$log" || true)
+    container=$(grep -cE '(NoClassDefFoundError|ClassNotFoundException):? (javax|jakarta)[./](servlet|el)[./]|(javax|jakarta)\.(servlet|el)\S* (cannot be resolved|resolves to a package)|cannot be resolved to a type.*(Servlet|PageContext|JspWriter)' "$log" || true)
     echo "$name  jsps=$jsps compiledClasses=$compiled jspcExit=$rc errors=$errors containerApiErrors=$container" | tee -a "$WORK/summary.txt"
     # A JSP error that names a container API fails the check, and so does a JspC that didn't
     # run:  a non-zero exit, or fewer JSPs compiled than failed and passed together.  Other JSP
