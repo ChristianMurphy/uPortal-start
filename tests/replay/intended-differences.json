@@ -453,14 +453,24 @@
             "visible": false
         },
         {
-            "id": "spring53-cors-vary",
-            "path": "/uPortal/api/swagger-ui.html",
-            "field": "header:vary",
-            "from": null,
-            "to": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
-            "reason": "swagger-ui.html is served by a Spring MVC resource handler, which carries a CORS configuration. Spring 5 adds these Vary values to every answer of such a handler, CORS request or not, so caches keep the two apart. Spring 4.3 added them only to CORS requests.",
-            "log": "MOD-D38",
-            "visible": false
+            "id": "springfox-removed",
+            "path": "/uPortal/api/swagger-*",
+            "status": 404,
+            "field": "*",
+            "reason": "uPortal 6.0 removes springfox, which is unmaintained and has no release for Spring 6. The Swagger UI page (served whatever SwaggerConfiguration.enabled says) and /api/swagger-resources answer Tomcat's 404 page. Nothing in uPortal or uPortal-start used them.",
+            "log": "P5-c, owner 2026-12-05",
+            "visible": true,
+            "upgrading": "The Swagger UI is gone"
+        },
+        {
+            "id": "springfox-removed-api-docs",
+            "path": "/uPortal/api/v2/api-docs",
+            "status": 404,
+            "field": "*",
+            "reason": "As springfox-removed. With the flag off, springfox answered this 404 with an empty body. Now Tomcat's 404 page answers it.",
+            "log": "P5-c, owner 2026-12-05",
+            "visible": true,
+            "upgrading": "The Swagger UI is gone"
         }
     ]
 }
