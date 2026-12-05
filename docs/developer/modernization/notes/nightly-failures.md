@@ -15,6 +15,11 @@ the known `varchar` gap; the other eight jobs pass. Pending: Integration nightly
 on this branch, which built uPortal `fix/nightly-failures` at 3e99142 (the later 2388b2c adds
 only a test and a note), then a Migration equivalence nightly run for the PAGS fix.
 
+Run 47535788504 proved the RTL arrow and password manager fixes (section 6 and 7) and the `LONG`
+fix on the XE source (XE into oracle-23 and mysql-9.7 passed). It also found a new bug: XE into
+sqlserver-2025 now reaches dbMigrate and fails with `ORA-00960` (section 5). The run was cancelled
+before XE into hsqldb finished.
+
 ## Scope
 
 The branch is `fix/nightly-failures` in uPortal-start. It covers the failed jobs of the nightly
@@ -49,6 +54,7 @@ only when someone starts them with `nightly=true`.
 | Migration: Copy: mariadb-10.6 to sqlserver-2025 | 6.0 keeps SQL Server's `varchar` columns until the 6.0 schema step (MOD-D44); dbMigrate refuses 17 columns with text outside windows-1252 | known product gap, as designed | none: the job shows the gap on purpose |
 | Integration: G-migrate: oracle-xe-21 to hsqldb | dbMigrate's length check runs `LENGTH()` on an Oracle `LONG` column | product, uPortal-db-migrate | proposed below, not made |
 | Integration: G-migrate: oracle-xe-21 to sqlserver-2025 | Oracle XE didn't start: `ORA-00442` single instance violation | infrastructure, intermittent | none |
+| Integration: G-migrate: oracle-xe-21 to sqlserver-2025, on this branch | once XE started, dbMigrate failed on a source query: `ORA-00960` ambiguous column naming | product, uPortal-db-migrate, found on 2026-12-05 | uPortal topic `fix/code-page-scan-order` (29fefb08c) |
 | Integration: Browsers: firefox, webkit | `up-popular-portlets` in ar-XB: the select arrows stay on the right, because `:lang(ar)` doesn't match inside a shadow root on Firefox and WebKit | product, uPortal web components | proposed below, not made |
 | Integration: Browsers: firefox | the password manager check read the `autocomplete` property, which Firefox leaves empty | test | `test(e2e)` commit |
 | Integration: Browsers: visual, search control | the header search is the `up-search` component since `e1f63ac` (MOD-D18), recorded after the baselines (`a7e9630`); now about 24 px tall with 11 px text | stale baseline; the size is with the owner | `ci` commit keeps the images; no re-baseline until the owner answers |
@@ -176,6 +182,29 @@ ORA-27302: failure occurred at: sxecheck2
 The same image started in the five other oracle-xe-21 G-migrate jobs of the run, two of them on
 the same `ubuntu-26.04` image as this one, and in the equivalence copy. No code of ours runs
 before the database starts, so this is the runner: once in 7 XE starts that day.
+
+On this branch the pair got further. In Integration nightly run 47535788504 (uPortal 3e99142),
+job 145724690106, XE started and the source and target were set up; dbMigrate then failed after
+reading both schemas, before it copied a table:
+
+```text
+[db-migrate] Reading the target schema: target jdbc:sqlserver://localhost:15435;databaseName=uportal;encrypt=false as sa
+ERROR: ConnectionCallback; bad SQL grammar [] / ORA-00960: ambiguous column naming in select list
+0 tables, 0 rows copied in 0.0 s, verified in 0.0 s (total 20.8 s)
+```
+
+The error is Oracle's, so a query on the source failed. It happens only with a SQL Server target:
+in the same run the same source went into oracle-23 (job 145724690093) and mysql-9.7 (job
+145724690122), and both passed. The log has no stack trace and no SQL. The uPortal session found the
+query: `TargetCodePageChecks.scan` in uPortal-db-migrate, the check that source text fits the
+target's code page, which runs only for a SQL Server target. It selects the primary key columns
+and the text column and orders by the key names. When the text column is itself the primary key
+(`UP_SEQUENCE.SEQUENCE_NAME`, for one), the same name is selected twice, and Oracle refuses to
+order by it; MySQL, MariaDB and HSQLDB accept it. Their fix orders by position, with a test that
+fails on the old code, on its own uPortal topic `fix/code-page-scan-order` (29fefb08c). Before today this pair
+never reached dbMigrate, so it isn't a regression from the `LONG` fix. The run was cancelled at
+18:55 UTC, so XE to hsqldb, mariadb-12.3 and postgres-18 have no result; the two passing pairs
+prove the `LONG` fix on the XE source.
 
 ## 6. Browsers: firefox and webkit, the select arrows in ar-XB
 
@@ -323,4 +352,5 @@ A report for uPortal-Project/uPortal could say:
 | MOD-I472 | Equivalence copies from oracle-xe-21 ran 5.17's export, which MOD-I200 skips on Oracle: `family` gave `oracle-xe`. Fixed in uPortal-start (`test(db)`); run 47533546049 then reached dbMigrate and met the `LONG` bug on `NEWS_PARAMETER.NEWS_PARAMETER_VALUE` |
 | MOD-I463 | dbMigrate into HSQLDB fails on an Oracle source: its length check calls `LENGTH()` on `LONG` columns (`TOPIC.DESCRP`, `NEWS_PARAMETER.NEWS_PARAMETER_VALUE`; ORA-00932). Fixed by column type in uPortal `fix/nightly-failures` (009351a) |
 | MOD-I464 | `up-popular-portlets` keeps the select arrow on the right in RTL on Firefox and WebKit: the stylesheet flips it with `:lang()`, which doesn't match in a shadow root there; Vite's minifier had lowered the source's `:dir(rtl)` to that list. Fixed in uPortal `fix/nightly-failures` with `:host([dir='rtl'])` (0eb93d0) |
+| MOD-I521 | dbMigrate from Oracle into SQL Server fails before copying: a source query that runs only for a SQL Server target gets `ORA-00960` (ambiguous column naming). `TargetCodePageChecks.scan` orders by a primary key column it also selects as the text column (`UP_SEQUENCE.SEQUENCE_NAME`). Found once oracle-xe-21 got past ORA-00442 (run 47535788504, job 145724690106). Fixed by ordering by position in uPortal `fix/code-page-scan-order` (29fefb08c), not on this topic |
 | MOD-I473 | The password manager check read the `autocomplete` property, empty on Firefox; it reads the attribute now (uPortal-start `test(e2e)`) |
