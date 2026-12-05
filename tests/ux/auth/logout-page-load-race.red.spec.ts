@@ -13,8 +13,8 @@ import { raceRounds, raceTwoSessions, Session } from "../utils/two-sessions";
  * Red on the integration tip: within the first five rounds the page load
  * answers 500, and portal.log has "No parent IPortletEntity found for id
  * ..." from the theme's XSLT (see
- * docs/developer/modernization/notes/two-session-specs.md). In a file of its
- * own so that the other two-session specs can land without it.
+ * docs/developer/modernization/notes/two-session-specs.md). CI runs a
+ * *.red.spec.ts only with RUN_RED_SPECS set (uportal-pw.config.ts).
  */
 const WELCOME = `${config.url}f/welcome/normal/render.uP`;
 
