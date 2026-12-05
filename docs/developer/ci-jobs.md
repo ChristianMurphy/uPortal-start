@@ -83,7 +83,10 @@ push, manual or scheduled run of this repository (never a fork or a pull request
 one, the job downloads it, checks the repository and commit in `uportal-build.txt` against the
 chosen ones and uploads that build again for its own jobs. It builds when anything is missing or
 doesn't match. A notice annotation and the last lines of the log say which run's build was
-reused. The build itself has no Gradle cache, and a branch's cache stores uPortal-start's own entry
+reused. The workflows of one push start together, so `G-index`, `Migration equivalence` and
+`HTTP replay` also look for the `Build uPortal` job of `Integration`'s run for the same push. When
+that job is in progress, they wait for its artifact, asking every 20 seconds for at most 6 minutes,
+and build only when it doesn't come. `Integration` never waits. The build itself has no Gradle cache, and a branch's cache stores uPortal-start's own entry
 alone. `.github/scripts/find-uportal-build.test.sh` checks the choice with a table of examples,
 and the workflow lint job runs it.
 
