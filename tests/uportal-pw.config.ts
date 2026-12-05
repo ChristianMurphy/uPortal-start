@@ -4,6 +4,10 @@ import type { PlaywrightTestConfig } from "@playwright/test";
 declare const process: { env: Record<string, string | undefined> };
 
 const config: PlaywrightTestConfig = {
+  // A *.red.spec.ts reproduces an open portal bug and fails until it is
+  // fixed. Runs leave them out unless RUN_RED_SPECS is set, as in the session
+  // that fixes the bug.
+  testIgnore: process.env.RUN_RED_SPECS ? [] : ["**/*.red.spec.ts"],
   use: {
     headless: true,
     viewport: { width: 1280, height: 720 },

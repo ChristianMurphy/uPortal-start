@@ -16,8 +16,8 @@ import {
 /*
  * Two layout edits of one user at the same moment, from two browsers
  * (two-sessions.ts). Each session saves its own copy of the layout, so the
- * later save may drop the other session's edit (two-session-layout-lost-
- * edits.spec.ts, red today). What must hold already: both saves answer 200,
+ * later save may drop the other session's edit
+ * (two-session-layout-lost-edits.red.spec.ts, red today). What must hold already: both saves answer 200,
  * and the saved layout is one session's version or one with both edits,
  * never neither edit, a duplicate or an error. Overlapping saves of one
  * user's layout used to fail on the database's keys, which the layout save

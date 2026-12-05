@@ -31,9 +31,16 @@ import {
  * request goes on. Afterwards the browser must still have the session the
  * sign-in started, and the second tab must still show the user signed in.
  *
- * Expected to fail until the fix (uPortal, fix/sign-in-session-race) lands;
- * kept in a file of its own so that the other two-session specs can land
- * without it.
+ * With the fix (uPortal, fix/sign-in-session-race), a request with the
+ * ended session's id gets 409 and no cookie when it is an XHR, as the held
+ * layout request is, and one redirect when it is a page load. The browser
+ * keeps the session that /Login started: "session the held request set" is
+ * then "" and "signed in after a reload" is true.
+ *
+ * Red until that fix lands. The fix session's spec on uPortal-start
+ * fix/sign-in-session-race (tests/ux/smoke/sign-in-race.spec.ts) forces the
+ * same race with context.request. CI runs a *.red.spec.ts only with
+ * RUN_RED_SPECS set (uportal-pw.config.ts).
  */
 const STALE = "the login page's request for /api/v4-3/dlm/layout.json";
 
