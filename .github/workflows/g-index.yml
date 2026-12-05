@@ -17,7 +17,9 @@ name: G-index
 # Prototype only (MOD-I306): a push to a workstream branch (<type>/<topic>) runs the
 # push job only when it changes persistence, SQL, schema, data files or G-index itself, in
 # uPortal-start or in the uPortal branch of the same name; .github/scripts/gindex-changes.sh lists
-# the paths. The integration branch, a manual run and the schedule always run it.
+# the paths. The integration branch, a manual run and the schedule always run it. Such a topic
+# push skips the seeded faults unless it changes G-index itself: they check the audit, not the
+# change.
 #
 # The full campus (scale 1: 100,000 users, 155 million raw events) does not fit a GitHub runner;
 # docs/g-index.md describes running it on real hardware.
@@ -179,6 +181,9 @@ jobs:
           NIGHTLY: ${{ github.event_name == 'schedule' || inputs.nightly == true }}
           SCALE: ${{ inputs.scale }}
           CHANGES: ${{ steps.changes.outputs.run }}
+          # The seeded faults check the audit itself: a topic push repeats them only when it
+          # changes G-index (gindex-changes.sh), which saves about 4 minutes of the push job
+          FAULTS: ${{ steps.changes.outputs.faults }}
         run: |
           if [ -n "$SCALE" ] && ! [[ "$SCALE" =~ ^(0\.[0-9]+|1(\.0+)?)$ ]]; then
             echo "Unexpected scale '$SCALE'" >&2
@@ -191,6 +196,9 @@ jobs:
           fi
           if [ -n "$SCALE" ]; then
             runs=$(jq -c --arg s "$SCALE" 'map(.scale = $s)' <<< "$runs")
+          fi
+          if [ "$FAULTS" = false ]; then
+            runs=$(jq -c 'map(.faults = false)' <<< "$runs")
           fi
           if [ "$CHANGES" = false ]; then
             runs='[]'
