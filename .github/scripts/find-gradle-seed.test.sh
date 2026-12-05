@@ -15,7 +15,7 @@ cases=0
 
 # A fake gh: "gh api <path> --jq <filter>" answers from the files in $FAKE. The artifacts file
 # holds the lines that the real filter would print (id, run id, head repository id, branch), newest
-# first; runs/<id> holds a run's event. A file named "fail-<name>" makes that call fail.
+# first; runs/<id> holds a run's event and conclusion. A file named "fail-<name>" makes that call fail.
 mkdir -p "$WORK/bin"
 cat > "$WORK/bin/gh" <<'GH'
 #!/usr/bin/env bash
@@ -47,7 +47,8 @@ row() {
     mkdir -p "$fake/runs" "$fake/home"
     if [ "$home" = cached ]; then mkdir -p "$fake/home/caches/modules-2/files-2.1"; fi
     tr ';' '\n' <<< "$artifacts" > "$fake/artifacts"
-    for pair in ${events//,/ }; do echo "${pair#*=}" > "$fake/runs/${pair%%=*}"; done
+    IFS=, read -ra pairs <<< "$events"
+    for pair in "${pairs[@]}"; do [ -n "$pair" ] && echo "${pair#*=}" > "$fake/runs/${pair%%=*}"; done
     for pair in ${failing//,/ }; do touch "$fake/$pair"; done
     : > "$fake/output"
     : > "$fake/env"
@@ -71,23 +72,26 @@ row() {
 
 INTEGRATION=feat/uportal-6
 OLD=ccr-43ba0785-hzlrj5
-row "topic branch, a seed from the integration branch"     101  true  fix/topic empty "11 101 42 $INTEGRATION" "101=push"
-row "staging branch, a seed from the integration branch"   101  true  staging/landing-7 empty "11 101 42 $INTEGRATION" "101=push"
-row "old topic name, a seed from the old integration name" 101  true  "$OLD-topic" empty "11 101 42 $OLD" "101=push"
+row "topic branch, a seed from the integration branch"     101  true  fix/topic empty "11 101 42 $INTEGRATION" "101=push success"
+row "staging branch, a seed from the integration branch"   101  true  staging/landing-7 empty "11 101 42 $INTEGRATION" "101=push success"
+row "old topic name, a seed from the old integration name" 101  true  "$OLD-topic" empty "11 101 42 $OLD" "101=push success"
 row "topic branch, no seed yet"                            none true  fix/topic empty "" ""
-row "topic branch whose cache was restored"                none true  fix/topic cached "11 101 42 $INTEGRATION" "101=push"
-row "integration branch: its own cache"                    none false "$INTEGRATION" empty "11 101 42 $INTEGRATION" "101=push"
-row "old integration name: its own cache"                  none false "$OLD" empty "11 101 42 $OLD" "101=push"
-row "master: the action's default"                         none false master empty "11 101 42 $INTEGRATION" "101=push"
-row "a seed from a topic branch is not used"               none true  fix/topic empty "11 101 42 fix/other" "101=push"
-row "a seed from a staging branch is not used"             none true  fix/topic empty "11 101 42 staging/landing-7" "101=push"
-row "a seed from a fork is not used"                       none true  fix/topic empty "11 101 77 $INTEGRATION" "101=push"
-row "a seed from a manual run is not used"                 none true  fix/topic empty "11 101 42 $INTEGRATION" "101=workflow_dispatch"
-row "a fork's first, then this repository's"               102  true  fix/topic empty "11 101 77 $INTEGRATION;12 102 42 $INTEGRATION" "101=push,102=push"
-row "a topic's first, then the integration branch's"       102  true  fix/topic empty "11 101 42 fix/other;12 102 42 $INTEGRATION" "101=push,102=push"
-row "the artifacts can't be listed"                        none true  fix/topic empty "11 101 42 $INTEGRATION" "101=push" "fail-artifacts"
-row "the repository can't be read"                         none true  fix/topic empty "11 101 42 $INTEGRATION" "101=push" "fail-repository"
-row "the run can't be read, the next one can"              102  true  fix/topic empty "11 101 42 $INTEGRATION;12 102 42 $INTEGRATION" "102=push" "fail-run-101"
+row "topic branch whose cache was restored"                none true  fix/topic cached "11 101 42 $INTEGRATION" "101=push success"
+row "integration branch: its own cache"                    none false "$INTEGRATION" empty "11 101 42 $INTEGRATION" "101=push success"
+row "old integration name: its own cache"                  none false "$OLD" empty "11 101 42 $OLD" "101=push success"
+row "master: the action's default"                         none false master empty "11 101 42 $INTEGRATION" "101=push success"
+row "a seed from a topic branch is not used"               none true  fix/topic empty "11 101 42 fix/other" "101=push success"
+row "a seed from a staging branch is not used"             none true  fix/topic empty "11 101 42 staging/landing-7" "101=push success"
+row "a seed from a fork is not used"                       none true  fix/topic empty "11 101 77 $INTEGRATION" "101=push success"
+row "a seed from a manual run is not used"                 none true  fix/topic empty "11 101 42 $INTEGRATION" "101=workflow_dispatch success"
+row "a seed from a failed integration run is not used"     none true  fix/topic empty "11 101 42 $INTEGRATION" "101=push failure"
+row "a seed from a run still in progress is not used"      none true  fix/topic empty "11 101 42 $INTEGRATION" "101=push null"
+row "a running run's first, then a passed one's"          102  true  fix/topic empty "11 101 42 $INTEGRATION;12 102 42 $INTEGRATION" "101=push null,102=push success"
+row "a fork's first, then this repository's"               102  true  fix/topic empty "11 101 77 $INTEGRATION;12 102 42 $INTEGRATION" "101=push success,102=push success"
+row "a topic's first, then the integration branch's"       102  true  fix/topic empty "11 101 42 fix/other;12 102 42 $INTEGRATION" "101=push success,102=push success"
+row "the artifacts can't be listed"                        none true  fix/topic empty "11 101 42 $INTEGRATION" "101=push success" "fail-artifacts"
+row "the repository can't be read"                         none true  fix/topic empty "11 101 42 $INTEGRATION" "101=push success" "fail-repository"
+row "the run can't be read, the next one can"              102  true  fix/topic empty "11 101 42 $INTEGRATION;12 102 42 $INTEGRATION" "102=push success" "fail-run-101"
 
 echo "$cases rows, $failures failed"
 [ "$failures" -eq 0 ]
