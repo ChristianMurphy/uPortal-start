@@ -196,12 +196,21 @@ else
     failures=$((failures + 1))
 fi
 # Outside the triggers, a workflow gives a branch name only where it can't ask branches.sh: in
-# cancel-in-progress, which is read before any job runs. Such a line has the old topic prefix and
-# leaves out the integration branch. A name anywhere else is a rule that branches.sh doesn't know.
+# cancel-in-progress, which is read before any job runs. That line cancels the older run of a topic
+# branch: it leaves out both staging prefixes and the integration branch, then takes the old topic
+# prefix or a name with a slash. A name anywhere else is a rule that branches.sh doesn't know.
+CANCEL="!startsWith(github.ref_name, 'staging/landing-') && !startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-landing-') && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6'))"
+for workflow in "$WORKFLOWS"/*.yml; do
+    [ -n "$(triggers "$workflow")" ] || continue
+    line=$(grep -- 'cancel-in-progress:' "$workflow")
+    got=missing
+    if [[ "$line" == *"$CANCEL"* ]]; then got=topic; fi
+    result "cancel-in-progress of $(basename "$workflow")" topic "$got"
+done
 cases=$((cases + 1))
 stray=$(grep -n -- 'ccr-43ba0785-hzlrj5\|feat/uportal-6' "$WORKFLOWS"/*.yml | grep -v '^[^:]*:[0-9]*: *#' |
     grep -v "description: '.*(feat/uportal-6)" |
-    grep -v "cancel-in-progress: .*startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6'")
+    grep -vF "$CANCEL")
 if [ -z "$stray" ]; then
     printf 'ok    %-62s none\n' "branch names in the workflows outside cancel-in-progress"
 else
