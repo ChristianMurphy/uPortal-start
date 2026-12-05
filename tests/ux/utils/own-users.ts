@@ -32,7 +32,6 @@ const OWN_USERS = {
   background: "Nina",
   news: "Ned",
   // The two-session races (two-sessions.ts), one user each
-  stale: "Stella",
   pairsignin: "Pia",
   pairlogout: "Lars",
   pairlayout: "Lia",
