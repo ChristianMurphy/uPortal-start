@@ -74,7 +74,8 @@ concurrency:
   # One group per workflow, branch and event, so that a push never cancels a manual or scheduled
   # run. Prototype only (MOD-D30): a newer push to a topic branch (<type>/<topic>) or to a staging
   # branch (staging/landing-<n>) cancels the older run of that branch, whose tree is out of date
-  # (this reverses MOD-I500 for staging). A run on the integration branch is never cancelled.
+  # (this reverses MOD-I500 for staging). A running run on the integration branch is never
+  # cancelled; GitHub still replaces an older waiting run of the same group with a newer one.
   group: >-
     ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{
     (github.event_name == 'schedule' || inputs.nightly) && 'nightly' || 'run' }}
