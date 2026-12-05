@@ -25,9 +25,10 @@ name: Integration
 #
 # Prototype only (MOD-D30): a push to a workstream branch (<type>/<topic>) doesn't start this
 # workflow; the staging branch of a landing is its proof. A manual run on a workstream branch runs
-# (unless its input `full` is ticked, which gives the set of the integration branch) a light profile to spare the account's runners: the uPortal build, Playwright on HSQLDB (local
-# login, and the auth specs with CAS), the harness and Playwright on PostgreSQL 18, the query
-# budgets and one cross-vendor G-migrate pair. A push to a staging branch (staging/landing-<n>,
+# a light profile to spare the account's runners, unless its input `full` is ticked, which gives
+# the set of the integration branch: the uPortal build, Playwright on HSQLDB (local login, and the
+# auth specs with CAS), the harness and Playwright on PostgreSQL 18, the query budgets and one
+# cross-vendor G-migrate pair. A push to a staging branch (staging/landing-<n>,
 # where a landing is tested before it is pushed) and to the integration branch runs everything
 # above, and the schedule or nightly=true the nightly sets.
 #
@@ -176,8 +177,8 @@ jobs:
             tests/db/vendors
           path: plan
       # nightly: the schedule or a manual nightly run; workstream (prototype only, MOD-D30): a
-      # manual run on a <type>/<topic> branch, which a push no longer starts, unless `full` is ticked
-      # (staging/landing-<n>); push: everything else, manual runs included
+      # manual run on a <type>/<topic> branch, which a push no longer starts, unless `full` is
+      # ticked; push: everything else, such as a push to the integration or a staging branch
       - name: Choose the set
         id: set
         env:

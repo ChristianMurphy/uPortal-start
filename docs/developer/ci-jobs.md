@@ -20,6 +20,9 @@ the others. The nightly run is the schedule or a manual run with
 | `Migration equivalence` | Doesn't run | PostgreSQL 18 in place and one copy | HSQLDB, PostgreSQL 18 and MariaDB 12.3 in place, two copies | Every runtime server in place, a copy from and into every vendor |
 | `HTTP replay` | Doesn't run | The replay against 5.17 | Every push | Not scheduled |
 
+The `CI` workflow's `commits`, `prose` and `lint` jobs run on every push. `lint` runs
+`npm run lint`: tsc, type coverage and ESLint over the tests.
+
 ## Starting a slow workflow by hand
 
 When your change needs a slow workflow before the landing (the agent guide's table of checks says
@@ -43,11 +46,8 @@ Each workflow has one concurrency group per branch and event. A newer push to a 
 or a staging branch cancels the older push run of that branch, whose tree is out of date (this
 reverses MOD-I500 for staging branches). A run on the integration branch is never cancelled, and a
 push never cancels a manual or scheduled run. Each group has at most one running and one waiting
-run, and a newer waiting run replaces the older one. `branches.test.sh` checks the cancel rule and the group in
-every workflow.
-
-The `CI` workflow's `commits`, `prose` and `lint` jobs run on every push. `lint` runs
-`npm run lint`: tsc, type coverage and ESLint over the tests.
+run, and a newer waiting run replaces the older one. `branches.test.sh` checks the cancel rule
+and the group in every workflow.
 
 ## Branch names
 

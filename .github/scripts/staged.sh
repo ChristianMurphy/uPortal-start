@@ -30,7 +30,9 @@
 # A marker counts only when a push run of the same workflow file uploaded it, in this repository,
 # on the integration branch or a staging branch. A push to a topic branch also trusts the markers
 # of its own branch: a topic push runs the light profile, and the light profile already passed
-# for this tree there, or the full one did on the integration or a staging branch. The integration
+# for this tree there, or the full one did on the integration or a staging branch. Since
+# ci/leaner-topic-runs a topic push starts only CI and Workflow lint, so in uPortal-start only CI
+# looks a topic's marker up; a manual run of a slow workflow looks nothing up. The integration
 # and staging branches don't trust a topic's marker, and one topic doesn't trust another's.
 # A topic's own marker leaves out one thing the key doesn't cover: which G-index form a topic push
 # runs (skipped, light or full) comes from its diff against the integration tip at that time. A
