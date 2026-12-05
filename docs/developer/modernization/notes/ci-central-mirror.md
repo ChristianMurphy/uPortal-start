@@ -102,6 +102,12 @@ logs one warning and changes nothing for script plugins; the root buildscript an
 still use the mirror there. If the hook can't be installed, the build logs a warning and goes on as
 before.
 
+The metaClass change lives as long as the Gradle JVM. In a reused daemon it outlives the build
+whose init script made it; the next build with the init script makes it again with its own
+settings, so within a CI job, where every build reads the same init.d, the effect is the same. A
+build without the init script in a daemon that ran one with it would still get the mirror for
+those two calls. CI jobs install the script once per job, and agents run with `--no-daemon`.
+
 `.github/scripts/central-mirror-gradle.test.sh` runs Gradle offline with a file repository as the
 mirror: root buildscript with `mavenCentral()`, a script plugin with `mavenCentral()`, a script
 plugin with `gradlePluginPortal()`, and the mirror off (fails, as Central can't be reached), all on
@@ -117,7 +123,9 @@ jasypt checksum check of `perf.gradle` went to the mirror too).
 
 uPortal has no script plugin with its own buildscript block (all `.gradle` files on
 `feat/uportal-6` checked), so it doesn't depend on the hook; the init script stays the same file
-in both repositories.
+in both repositories: uPortal branch `ci/central-mirror-script-plugins` at `7da8dc27e6`
+(`d753b8a277` has this file, sha256 `d3a67ecf9519…`). The uPortal half's fresh-home run over every
+resolvable configuration of uPortal made 1551 requests to the mirror and none to Maven Central.
 
 ## Proposed log row
 
