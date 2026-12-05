@@ -13,6 +13,7 @@ import {
 } from "../utils/two-sessions";
 import {
   LAYOUT_API,
+  byName,
   freshTabs,
   layoutAction,
   restoreLayout,
@@ -21,14 +22,16 @@ import {
 /*
  * Renaming a tab that its own session has just added (two-sessions.ts). Two
  * browsers of one user each add a tab at once, a new sign-in of the user
- * follows, and then each browser renames the tab it added. Both renames must
- * answer 200.
+ * follows, and then each browser renames the tab it added. The other
+ * session's save may have dropped one of the tabs, which is kept on purpose
+ * (two-session-layout-lost-edits.red.spec.ts). A rename of a tab that is
+ * still saved answers 200 and renames it. A rename of a tab that is gone
+ * must answer 4xx and leave the layout as it was.
  *
- * Red on the integration tip: the other session's later save drops the tab
- * from the saved layout (two-session-layout-lost-edits.red.spec.ts), and the
- * session that added it then answers 500 to the rename, with "Element with
- * ID=... doesn't exist" in portal.log. CI runs it only with RUN_RED_SPECS set
- * (uportal-pw.config.ts).
+ * Red on the integration tip: the rename of the lost tab answers 500, with
+ * "Element with ID=... doesn't exist" in portal.log. The fix is on uPortal
+ * fix/layout-rename-missing-node (owner decision 2026-12-05). CI runs it
+ * only with RUN_RED_SPECS set (uportal-pw.config.ts).
  */
 async function rename(
   { page }: Session,
@@ -80,23 +83,41 @@ test.describe("Two sessions of one user rename the tabs they added", () => {
       ],
       check: async (sessions, { round, results }) => {
         // A new sign-in makes the user's other sessions load the saved layout
-        await freshTabs(newRequest, user);
+        const saved = await freshTabs(newRequest, user);
+        const savedIds = new Set(saved.map((tab) => tab.id));
+        const newName = (index: number): string =>
+          `Pair ${index === 0 ? "A" : "B"}${round} renamed`;
         const statuses = await Promise.all(
           sessions.map(async (session) =>
             rename(
               session,
               String(results[session.index]),
-              `Pair ${session.index === 0 ? "A" : "B"}${round} renamed`,
+              newName(session.index),
             ),
           ),
         );
-        return {
-          expected: { "rename in the first": 200, "rename in the second": 200 },
-          actual: {
-            "rename in the first": statuses[0],
-            "rename in the second": statuses[1],
-          },
-        };
+        const after = await freshTabs(newRequest, user);
+        const expected: Record<string, unknown> = {};
+        const actual: Record<string, unknown> = {};
+        for (const { index, name } of sessions) {
+          const kept = savedIds.has(String(results[index]));
+          expected[`rename in the ${name}`] = kept ? 200 : "4xx";
+          actual[`rename in the ${name}`] =
+            !kept && statuses[index] >= 400 && statuses[index] < 500
+              ? "4xx"
+              : statuses[index];
+        }
+        // Each saved tab renamed by its session, and nothing else changed
+        expected["tabs after the renames"] = saved
+          .map((tab) => {
+            const index = results.indexOf(tab.id);
+            return index === -1 ? tab.name : newName(index);
+          })
+          .sort(byName);
+        actual["tabs after the renames"] = after
+          .map((tab) => tab.name)
+          .sort(byName);
+        return { expected, actual };
       },
       cleanup: async () => restoreLayout(newRequest, user),
     });
