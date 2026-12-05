@@ -35,8 +35,8 @@
 # full says whether G-index runs in full: the whole Playwright suite as part of the workload, then
 # the audit again with seeded faults (a dropped and a duplicated index), which must fail it. A
 # topic push that runs G-index runs it in full only when it changes G-index itself, its allowlist,
-# the schema snapshots or the files that can define indexes in uPortal (FULL_START_PATHS and
-# FULL_UPORTAL_PATHS below). Otherwise it runs the light form: the driver, the analytics jobs and
+# the schema snapshots or the files that can define indexes in uPortal (FULL_START_PATHS,
+# FULL_UPORTAL_PATHS and ENTITY_ANNOTATIONS below). Otherwise it runs the light form: the driver, the analytics jobs and
 # the audit, about 15 minutes instead of 39. The staging branches, the integration branch, manual
 # and nightly runs, and a topic push the script is unsure about run it in full, and a staging
 # branch must pass the full run before a landing.
@@ -56,8 +56,10 @@ FULL=true
 # uPortal-start: G-index itself with its allowlist, and the schema snapshots of the harness
 FULL_START_PATHS='^(tests/db/gindex/|tests/db/snapshots/|\.github/workflows/g-index\.yml$|\.github/scripts/gindex-changes(\.test)?\.sh$)'
 # uPortal: the files that can define tables and indexes: SQL, the Hibernate mappings and
-# configuration, orm.xml, and the JPA packages, where the entities and their @Index annotations live
-FULL_UPORTAL_PATHS='(\.sql$|\.hbm\.xml$|\.cfg\.xml$|(^|/)orm\.xml$|(^|/)hibernate[^/]*\.(xml|properties)$|(^|/)(jpa|entity|entities)/)'
+# configuration, orm.xml and the persistence contexts. A changed .java file counts when it has one
+# of ENTITY_ANNOTATIONS, at the topic's head or, for a deleted file, on the integration branch.
+FULL_UPORTAL_PATHS='(\.sql$|\.hbm\.xml$|\.cfg\.xml$|(^|/)orm\.xml$|(^|/)hibernate[^/]*\.(xml|properties)$|(^|/)[a-z]*persistence[a-z]*context[^/]*\.xml$)'
+ENTITY_ANNOTATIONS='@(Entity|Table|Index|JoinTable|CollectionTable|NaturalId)\b'
 
 # uPortal-start: the tests/db scripts and vendor files, the data files, G-index's workflow and this
 # script, the Gradle tasks that gindex.sh runs (database, Tomcat, dataInit) and the build files they
@@ -145,8 +147,24 @@ if [ -n "$UPORTAL_URL" ]; then
     esac
 fi
 
+entity_changed() {  # entity_changed: does a changed uPortal .java file declare an entity or an index?
+    local file
+    [ -n "${uportal_files:-}" ] || return 1
+    while read -r file; do
+        [ -n "$file" ] || continue
+        # the blobs come on demand from the partial fetch above; a deleted file is read from the
+        # integration branch
+        if { git -C "$tmp" show "u/topic:$file" 2> /dev/null || git -C "$tmp" show "u/integration:$file" 2> /dev/null; } |
+                grep -q -E -- "$ENTITY_ANNOTATIONS"; then
+            echo "$file declares an entity or an index, so G-index runs in full"
+            return 0
+        fi
+    done < <(printf '%s\n' "$uportal_files" | grep -E '\.java$')
+    return 1
+}
 if ! printf '%s\n' "$start_files" | grep -q -E -- "$FULL_START_PATHS" &&
-    ! printf '%s\n' "${uportal_files:-}" | grep -q -E -i -- "$FULL_UPORTAL_PATHS"; then
+    ! printf '%s\n' "${uportal_files:-}" | grep -q -E -i -- "$FULL_UPORTAL_PATHS" &&
+    ! entity_changed; then
     FULL=false
 fi
 
