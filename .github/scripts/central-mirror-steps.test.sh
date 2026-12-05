@@ -15,7 +15,7 @@ for workflow in "$WORKFLOWS"/*.yml; do
     missing=$(awk '
         /uses: gradle\/actions\/setup-gradle@/ { open = NR; next }
         open && /^ *- name: Use the Maven Central mirror$/ { mirror = NR; next }
-        mirror && /run: (plan\/)?\.github\/scripts\/central-mirror\.sh$/ { open = 0; mirror = 0; next }
+        mirror && /run: (\.github\/scripts\/central-mirror\.sh|"\$RUNNER_TEMP\/central-mirror\/scripts\/central-mirror\.sh")$/ { open = 0; mirror = 0; next }
         open && /^ *- name:/ { print open; open = 0; mirror = 0 }
         END { if (open) print open }' "$workflow")
     if [ -z "$missing" ]; then
@@ -23,6 +23,23 @@ for workflow in "$WORKFLOWS"/*.yml; do
     else
         printf 'FAIL  %-58s none after the setup-gradle of line %s\n' "mirror step in $(basename "$workflow")" \
             "$(tr '\n' ' ' <<< "$missing")"
+        failures=$((failures + 1))
+    fi
+done
+# A job that checks uPortal out over the workspace loses its plan/ checkout, so the mirror's files
+# must be copied to $RUNNER_TEMP before that checkout and run from there
+for workflow in "$WORKFLOWS"/*.yml; do
+    grep -q 'path: plan$' "$workflow" || continue
+    cases=$((cases + 1))
+    lost=$(awk '
+        /^ *- name: Keep the Maven Central mirror files$/ { kept = NR }
+        /^ *- name: Checkout uPortal$/ { if (!kept) print NR; checkout = NR }
+        /run: plan\/\.github\/scripts\/central-mirror\.sh$/ { print NR }
+        /^  [a-z0-9-]+:$/ { kept = 0 }' "$workflow")
+    if [ -z "$lost" ]; then
+        printf 'ok    %-58s kept before the uPortal checkout\n' "mirror files in $(basename "$workflow")"
+    else
+        printf 'FAIL  %-58s lost at line %s\n' "mirror files in $(basename "$workflow")" "$(tr '\n' ' ' <<< "$lost")"
         failures=$((failures + 1))
     fi
 done
