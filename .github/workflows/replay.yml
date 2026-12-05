@@ -303,7 +303,7 @@ jobs:
         shell: bash
         env:
           CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
-        run: "$RUNNER_TEMP/central-mirror/scripts/central-mirror.sh"
+        run: '"$RUNNER_TEMP/central-mirror/scripts/central-mirror.sh"'
       - name: Build and install uPortal
         if: ${{ steps.mode.outputs.replay == 'true' && steps.earlier.outputs.reused != 'true' }}
         run: ./gradlew --no-daemon --no-parallel -PquietCompile install

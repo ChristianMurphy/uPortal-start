@@ -284,7 +284,7 @@ jobs:
         shell: bash
         env:
           CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
-        run: "$RUNNER_TEMP/central-mirror/scripts/central-mirror.sh"
+        run: '"$RUNNER_TEMP/central-mirror/scripts/central-mirror.sh"'
       # `install` publishes to ~/.m2 on every uPortal build (an alias of publishToMavenLocal
       # since Gradle 9); the tests already ran in uPortal's own CI. -PquietCompile (uPortal's
       # build.gradle, ignored by a ref without it) leaves the compiler warnings out of the log
