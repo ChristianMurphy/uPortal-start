@@ -11,12 +11,17 @@ Chromium 1243, retries 0.
   or in two tabs of one browser. Both sides start together once both are prepared. With `hold`,
   a chosen request of one side waits until the other side is done. It repeats for `TWO_SESSION_ROUNDS`
   rounds (default 3) and fails naming the round and each value that differed.
-* MOD-I439 is reproduced on every round: `tests/ux/auth/sign-in-session-race.spec.ts`, red until
-  the fix on uPortal `fix/sign-in-session-race` lands.
-* Red files for faults found on the way: `tests/ux/auth/logout-page-load-race.spec.ts`
-  (HTTP 500 when a page render overlaps a logout of the same session) and
-  `tests/ux/smoke/two-session-layout-lost-edits.spec.ts` (an edit made in one session is lost
-  when another session of the user saves its layout).
+* MOD-I439 is reproduced on every round: `tests/ux/auth/sign-in-session-race.red.spec.ts`, red
+  until the fix on uPortal `fix/sign-in-session-race` lands. The fix session's own spec on the
+  uPortal-start branch of that name (`tests/ux/smoke/sign-in-race.spec.ts`) forces the same race
+  another way. Which of the two is merged is up to the coordinator.
+* Red specs for faults found on the way: `tests/ux/auth/logout-page-load-race.red.spec.ts`
+  (HTTP 500 when a page render overlaps a logout of the same session),
+  `tests/ux/smoke/two-session-layout-lost-edits.red.spec.ts` (an edit made in one session is lost
+  when another session of the user saves its layout) and
+  `tests/ux/smoke/two-session-tab-rename.red.spec.ts` (renaming a tab lost that way answers 500).
+* A `*.red.spec.ts` file runs only with `RUN_RED_SPECS` set: `uportal-pw.config.ts` leaves them
+  out otherwise, so CI doesn't run them by default.
 * The landable specs pass 20 rounds each with retries 0. Together, at 3 rounds, they add about
   2 minutes of worker time.
 * Not done yet: a known, fixed race shown red with its fix reverted. The proposal is to revert
@@ -26,14 +31,15 @@ Chromium 1243, retries 0.
 
 | Spec | Sessions | Race | Result on the tip | 20 rounds |
 | --- | --- | --- | --- | --- |
-| `auth/sign-in-session-race.spec.ts`, right password | 2 tabs | The login page's `layout.json` held with the guest session id; the other tab signs in; the request then goes on | Red, round 1: the browser gets a new guest session, the user is a guest after a reload | Red |
-| `auth/sign-in-session-race.spec.ts`, wrong password | 2 tabs | The same, with a refused sign-in | Red, round 1: the browser loses the refused sign-in's session | Red |
+| `auth/sign-in-session-race.red.spec.ts`, right password | 2 tabs | The login page's `layout.json` held with the guest session id; the other tab signs in; the request then goes on | Red, round 1: the browser gets a new guest session, the user is a guest after a reload | Red |
+| `auth/sign-in-session-race.red.spec.ts`, wrong password | 2 tabs | The same, with a refused sign-in | Red, round 1: the browser loses the refused sign-in's session | Red |
 | `auth/two-session-auth.spec.ts`, two sign-ins | 2 browsers | `/Login` in both at once | Passes | 20 of 20 |
 | `auth/two-session-auth.spec.ts`, logout and page load | 2 browsers | `/Logout` in one while the other loads Welcome | Passes | 20 of 20 |
-| `auth/logout-page-load-race.spec.ts` | 2 tabs | `/Logout` in one tab while the other loads Welcome | Red, by round 5 in each of three runs: the page load answers 500 | Red |
+| `auth/logout-page-load-race.red.spec.ts` | 2 tabs | `/Logout` in one tab while the other loads Welcome | Red, by round 5 in each of three runs: the page load answers 500 | Red |
 | `smoke/two-session-layout.spec.ts`, add and move | 2 browsers | `addPortlet` in one while the other moves My Drives above Calendar | Passes | 20 of 20 |
 | `smoke/two-session-layout.spec.ts`, two tab adds | 2 browsers | `addTab` in both at once | Passes | 20 of 20 |
-| `smoke/two-session-layout-lost-edits.spec.ts` | 2 browsers | The same edits, plus removing the portlet and moving back, and renaming each tab, where a new sign-in must see every edit | Red, round 1 | Red |
+| `smoke/two-session-layout-lost-edits.red.spec.ts` | 2 browsers | The same edits, plus removing the portlet and moving it back, where a new sign-in must see every edit | Red, round 1 | Red |
+| `smoke/two-session-tab-rename.red.spec.ts` | 2 browsers | A tab added in each browser, a new sign-in, then each browser renames the tab it added | Red, round 1: a rename answers 500 | Red |
 | `smoke/two-session-preferences.spec.ts`, language and background | 2 browsers | `PUT` locale in one, `PUT` background in the other | Passes | 20 of 20 |
 | `smoke/two-session-preferences.spec.ts`, two languages | 2 browsers | `PUT` fr_FR and es_ES at once | Passes | 20 of 20 |
 | `smoke/two-session-preferences.spec.ts`, the same language | 2 browsers | `PUT` fr_FR in both at once (MOD-I391) | Passes | 20 of 20 |
@@ -95,8 +101,23 @@ Without forced timing, 10 refused sign-ins through the login form all showed "In
 or password". In each, the login page's background requests (`layout.json`, the emergency alert
 action, `/api/v6-0/messages`, `/api/portletList`) finished before the form was sent, and none
 set a cookie. So the CI failure of `reset-password.spec.ts:134` needs the form to be sent while
-one of them is still in flight. Also seen: a refused `POST /Login` sets session A. The redirect to
-`/p/login` after it sets session B.
+one of them is still in flight. The refused sign-in also starts two sessions (below).
+
+## Finding: a refused sign-in starts two sessions
+
+From the diagnostic run (the response of each request, the first 8 characters of the session
+id the request sent, and the session id its `Set-Cookie` gave):
+
+```text
+974ms  POST /uPortal/Login                        302  sent=F6E16B2B  set=853A7A5B
+979ms  GET  /uPortal/p/login                      302  sent=853A7A5B  set=87D664DC
+1015ms GET  /uPortal/p/login.ctf1/max/render.uP   200  sent=87D664DC  set=
+```
+
+The refused `POST /Login` ends the guest session and starts session `853A7A5B`. The redirect to
+`/p/login`, sent with that session, gets yet another one, `87D664DC`, and the login form with
+"Invalid username or password" renders in it. Round 10 shows the same: `CEC2B5F2`, then
+`DCE39E14`.
 
 ## Finding: lost layout edits across two sessions
 
@@ -111,10 +132,16 @@ With a sign-in between steps 1 and 2, the layout keeps both edits, since every s
 other sessions reload the layout. A tab added in each session is lost the same way. Renaming the
 lost tab in the session that added it then answers HTTP 500, with `PortalException: Element with
 ID="s4" doesn't exist for e2e-pairtabs-0`. The layout save lock doesn't change this, since the
-saves don't overlap. `two-session-layout-lost-edits.spec.ts` expects the layout to keep every edit,
-and it's red on every round. `two-session-layout.spec.ts` checks what holds today. Both saves answer
+saves don't overlap. `two-session-layout-lost-edits.red.spec.ts` expects the layout to keep
+every edit, and `two-session-tab-rename.red.spec.ts` expects both renames to answer 200. Both are
+red on every round. `two-session-layout.spec.ts` checks what holds today. Both saves answer
 200. The saved layout keeps at least one of the edits and changes nothing else, and the added
 portlet appears at most once.
+
+On the tip, `DistributedLayoutManager.saveUserLayout()` passes the session's whole layout
+`Document` to `IUserLayoutStore.setUserLayout` (read with `javap` from the
+`uPortal-layout-impl` jar of `f3c9d787`). Whether 5.17.9 does the same isn't checked yet. Maven
+Central refused the 5.17.9 jar with 429, and this session can't read uPortal's source.
 
 ## Finding: HTTP 500 from a page render during a logout
 
@@ -129,11 +156,12 @@ WARN  ... o.a.p.p.r.PortletExecutionManager - Portlet worker started but never r
 ERROR [http-nio-8080-exec-8] o.a.p.web.ExceptionLoggingFilter - uPortal: unhandled exception 'Request processing failed; nested exception is java.lang.RuntimeException: Failed to transform document' for URL=/uPortal/f/welcome/normal/render.uP, user=null
 ```
 
-The render started as the user and lost the session's portlet entities halfway. The warning in
-the same request is about a portlet window of user 13 (admin in the quickstart data) while the
-thread is the test user's. Whether that is a stale worker or a sign of state shared between
-users needs a look in uPortal. The coordinator was asked whether the fix that checks the session at logout
-covers this and whether it is in `f3c9d787`.
+The render started as the user and lost the session's portlet entities halfway. In this
+database user 13 is `guest`, user 25 is the fragment owner `non-tenant-lo`, user 72 is
+`e2e-pairlogout-0`, and portlet 41 is `dynamic-respondr-skin`. So the warning's window is the
+guest's skin portlet: once the logout ended the session, the rest of the render ran as the guest.
+The answer was the 500 error page. The earlier fix `309ca35b63` ("keep a logged-out user's
+instance out of a new session"), which is in `f3c9d787`, covers a different case.
 
 In one 20-round run, round 3's page load never fired its `load` event, and the test ran out of
 time. Every request of that round finished on the portal, and a thread dump of Tomcat showed no
@@ -162,13 +190,14 @@ Proposal:
   worker time in each Playwright job, about 1 minute of wall time with 2 workers.
 * Staging and nightly: `TWO_SESSION_ROUNDS=20` in a step of its own that runs only these files,
   about 10 minutes of worker time, before or after the full suite.
-* The red files run where the fix is being made: MOD-I439 in the fix session's runs; the other
-  two once a fix exists. Until then they would fail every Playwright job, three times each with
-  `retries: 2`.
+* The red specs run only with `RUN_RED_SPECS` set: in the fix session's runs, and on a branch
+  with a fix.
 
 ## A fixed race shown red (to do)
 
-Proposed: a uPortal branch with `fix(i18n): save one user's language from two sessions in turn`
+Local proof isn't possible here, since this session can't build uPortal. The coordinator makes a
+proof pair: uPortal `test/two-session-red-proof` with `4c2e0a254f` reverted, run against these
+specs. Proposed: a uPortal branch with `fix(i18n): save one user's language from two sessions in turn`
 (MOD-I391) reverted. Before that fix, `RDBMLocaleStoreConcurrencyTest` failed on HSQLDB,
 PostgreSQL and MariaDB when the same language was saved twice at once. "the same language in each
 browser" in `two-session-preferences.spec.ts` should then answer 500 on some rounds. The overlap
@@ -187,7 +216,9 @@ red on the tip for the lost-edits reason.
 
 | Row | Text |
 | --- | --- |
-| MOD-I? | A page render that overlaps a logout of the same session answers 500: "No parent IPortletEntity found" in the theme's XSLT. Spec `tests/ux/auth/logout-page-load-race.spec.ts`. |
-| MOD-I? | A layout edit made in one session is lost when another session of the same user saves its own copy later, without any overlap. Renaming a tab lost that way answers 500. Spec `tests/ux/smoke/two-session-layout-lost-edits.spec.ts`. |
+| MOD-I? | A page render that overlaps a logout of the same session answers 500: "No parent IPortletEntity found" in the theme's XSLT. Spec `tests/ux/auth/logout-page-load-race.red.spec.ts`. |
+| MOD-I? | A layout edit made in one session is lost when another session of the same user saves its own copy later, without any overlap. Spec `tests/ux/smoke/two-session-layout-lost-edits.red.spec.ts`. |
+| MOD-I? | Renaming a tab that its session added answers 500 ("Element with ID=... doesn't exist") after another session of the user saved its layout without the tab. Spec `tests/ux/smoke/two-session-tab-rename.red.spec.ts`. |
+| MOD-I? | A refused sign-in starts two sessions: one at `POST /Login` and another at the redirect to `/p/login`. There is no spec for it yet. |
 | MOD-I? | When the first portal page of a new browser opens in a pair of tabs at once, the tabs both run the first-visit cookie check, and one can end up without the Sign In button. No spec yet. |
-| MOD-I439 (update) | Reproduced on every round by `tests/ux/auth/sign-in-session-race.spec.ts`: the stale `layout.json` answers with a new guest session's cookie. `/api/portletList` does the same. |
+| MOD-I439 (update) | Reproduced on every round by `tests/ux/auth/sign-in-session-race.red.spec.ts`: the stale `layout.json` answers with a new guest session's cookie. `/api/portletList` does the same. |
