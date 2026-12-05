@@ -34,6 +34,15 @@ gh api -X POST repos/ChristianMurphy/uPortal-start/actions/workflows/integration
 The run builds the uPortal branch of the same name, else the integration branch, as a push run
 does. A newer push to the branch doesn't cancel a manual run.
 
+## Cancelled runs
+
+Each workflow has one concurrency group per branch and event. A newer push to a workstream branch
+or a staging branch cancels the older push run of that branch, whose tree is out of date (this
+reverses MOD-I500 for staging branches). A run on the integration branch is never cancelled, and a
+push never cancels a manual or scheduled run. Each group has at most one running and one waiting
+run, and a newer waiting run replaces the older one. `branches.test.sh` checks the cancel rule and the group in
+every workflow.
+
 The `CI` workflow's `commits`, `prose` and `lint` jobs run on every push. `lint` runs
 `npm run lint`: tsc, type coverage and ESLint over the tests.
 

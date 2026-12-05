@@ -71,15 +71,14 @@ env:
   # default branch and in pull requests every job keeps the action's default.
   GRADLE_CACHE_READ_ONLY_SHARED: ${{ github.event.repository.default_branch != github.ref_name }}
 concurrency:
-  # A group holds one running and one pending run, and a newer pending run cancels the older one.
-  # The nightly sets get their own group, so that a push to the same branch can't cancel them.
+  # One group per workflow, branch and event, so that a push never cancels a manual or scheduled
+  # run. Prototype only (MOD-D30): a newer push to a topic branch (<type>/<topic>) or to a staging
+  # branch (staging/landing-<n>) cancels the older run of that branch, whose tree is out of date
+  # (this reverses MOD-I500 for staging). A run on the integration branch is never cancelled.
   group: >-
-    ${{ github.workflow }}-${{ github.ref }}-${{
-    (github.event_name == 'schedule' || inputs.nightly) && 'nightly' || 'push' }}
-  # Prototype only (MOD-D30): a newer push to a workstream branch (<type>/<topic>)
-  # cancels the older run. A run on the integration branch or a staging branch is never cancelled:
-  # each one records the marker of its tree (staged.sh).
-  cancel-in-progress: ${{ github.event_name != 'pull_request' && !startsWith(github.ref_name, 'staging/landing-') && !startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-landing-') && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6')) }}
+    ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{
+    (github.event_name == 'schedule' || inputs.nightly) && 'nightly' || 'run' }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref_name != 'feat/uportal-6' && github.ref_name != 'ccr-43ba0785-hzlrj5' && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || contains(github.ref_name, '/')) }}
 
 jobs:
   # Prototype only: on the integration branch, a staging branch (staging/landing-<n>) and a

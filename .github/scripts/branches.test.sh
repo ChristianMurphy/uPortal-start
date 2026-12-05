@@ -212,21 +212,28 @@ else
     failures=$((failures + 1))
 fi
 # Outside the triggers, a workflow gives a branch name only where it can't ask branches.sh: in
-# cancel-in-progress, which is read before any job runs. That line cancels the older run of a topic
-# branch: it leaves out both staging prefixes and the integration branch, then takes the old topic
-# prefix or a name with a slash. A name anywhere else is a rule that branches.sh doesn't know.
-CANCEL="!startsWith(github.ref_name, 'staging/landing-') && !startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-landing-') && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6'))"
+# cancel-in-progress, which is read before any job runs. That line cancels the older run of a push
+# to a topic or staging branch: it takes a push, leaves out both integration names, then takes the
+# old prefix or a name with a slash. A name anywhere else is a rule that branches.sh doesn't know.
+CANCEL="github.event_name == 'push' && github.ref_name != 'feat/uportal-6' && github.ref_name != 'ccr-43ba0785-hzlrj5' && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || contains(github.ref_name, '/'))"
 for workflow in "$WORKFLOWS"/*.yml; do
     [ -n "$(triggers "$workflow")" ] || continue
     line=$(grep -- 'cancel-in-progress:' "$workflow")
     got=missing
-    if [[ "$line" == *"$CANCEL"* ]]; then got=topic; fi
-    result "cancel-in-progress of $(basename "$workflow")" topic "$got"
+    if [[ "$line" == *"$CANCEL"* ]]; then got=topic-and-staging; fi
+    result "cancel-in-progress of $(basename "$workflow")" topic-and-staging "$got"
+    # and the group keeps the event apart, so a push never cancels a manual or scheduled run
+    got=missing
+    if grep -A2 -- '^concurrency:' "$workflow" > /dev/null &&
+        awk '/^concurrency:/ { c = 1 } c && /^[a-z]/ && !/^concurrency:/ { c = 0 } c' "$workflow" | grep -q 'github.event_name }}'; then
+        got=by-event
+    fi
+    result "concurrency group of $(basename "$workflow")" by-event "$got"
 done
 cases=$((cases + 1))
 stray=$(grep -n -- 'ccr-43ba0785-hzlrj5\|feat/uportal-6' "$WORKFLOWS"/*.yml | grep -v '^[^:]*:[0-9]*: *#' |
     grep -v "description: '.*(feat/uportal-6)" |
-    grep -v "^[^:]*:[0-9]*:      - '\\(feat/uportal-6\\|ccr-43ba0785-hzlrj5\\(-landing-\\*\\)\\?\\)'$" |
+    grep -v "^[^:]*:[0-9]*:      - '\(feat/uportal-6\|ccr-43ba0785-hzlrj5\(-landing-\*\)\?\)'$" |
     grep -vF "$CANCEL")
 if [ -z "$stray" ]; then
     printf 'ok    %-62s none\n' "branch names in the workflows outside cancel-in-progress"
