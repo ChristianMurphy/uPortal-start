@@ -42,6 +42,56 @@ war {
 }
 
 /*
+ * Pre-compressed files.  uPortal's WAR holds a <file>.gz beside the skin files every page loads,
+ * and Tomcat sends it to clients that accept gzip whenever it exists, with <file>'s ETag.  A file
+ * this overlay replaces needs its .gz written again (PrecompressedFiles in buildSrc).  The compiled
+ * skins are done in precompressSkinFiles below;  this task does the other files in src/main/webapp.
+ * The WAR takes the first copy of each path, so these come before the upstream WAR's.
+ */
+import org.apereo.portal.start.skin.PrecompressedFiles
+File replacedGzDir = layout.buildDirectory.dir('tmp/precompressed').get().asFile
+task precompressReplacedFiles {
+    group = 'Skin'
+    description = 'Writes a .gz for each script or stylesheet in src/main/webapp that replaces one of uPortal\'s with a .gz'
+    inputs.files fileTree('src/main/webapp') { include '**/*.css', '**/*.js' }
+    inputs.files configurations.runtimeClasspath
+    outputs.dir replacedGzDir
+    // Captured here:  the task action doesn't reach the project
+    File overlayWebappDir = file('src/main/webapp')
+    FileCollection runtimeFiles = configurations.runtimeClasspath
+    doLast { Task task ->
+        replacedGzDir.deleteDir()
+        replacedGzDir.mkdirs()
+        File uPortalWar = runtimeFiles.find { it.name ==~ /uPortal-webapp-.+\.war/ }
+        PrecompressedFiles.replacements(overlayWebappDir, uPortalWar, replacedGzDir, 'media/skins/respondr/').each {
+            task.logger.lifecycle("Wrote a new .gz for ${it}, which replaces uPortal's")
+        }
+    }
+}
+war {
+    dependsOn precompressReplacedFiles
+    from replacedGzDir
+}
+
+// Fails the build when a .gz in uPortal.war doesn't unzip to its file, or has no file
+task verifyPrecompressedFiles {
+    group = 'Verification'
+    description = 'Checks that every .gz of a script or stylesheet in uPortal.war unzips to its file'
+    dependsOn war
+    Provider<RegularFile> warFile = war.archiveFile
+    doLast {
+        List<String> problems = PrecompressedFiles.problems(warFile.get().asFile)
+        if (!problems.isEmpty()) {
+            throw new GradleException("Tomcat would send these .gz files instead of their files to " +
+                    "clients that accept gzip.  Write each .gz again (gzip -kf <file>) or delete it:\n  " +
+                    problems.join('\n  '))
+        }
+    }
+}
+tasks.named('check') { dependsOn verifyPrecompressedFiles }
+tasks.matching { it.name == 'tomcatDeploy' }.configureEach { dependsOn verifyPrecompressedFiles }
+
+/*
  * Skinning Support
  */
 import java.util.regex.Pattern
@@ -305,6 +355,22 @@ else {
     }
 
     war.dependsOn tasks.matching { task -> task.name.startsWith('compileLess') || task.name.startsWith('compileScss') }
+
+    // Step 5:  Write the .gz of every compiled or copied script and stylesheet again, after the
+    // skins are compiled, and drop a .gz whose file is gone.  Without it a site's skin compiled
+    // over uPortal's defaultSkin.css would be sent as uPortal's defaultSkin.css.gz.
+    task precompressSkinFiles {
+        group = 'Skin'
+        description = 'Writes the .gz of each compiled skin file again'
+        dependsOn prepareSkinResources
+        dependsOn tasks.matching { task -> task.name.startsWith('compileLess') || task.name.startsWith('compileScss') }
+        File compiledSkinsDir = file(skinTmpDir)
+        doLast { Task task ->
+            PrecompressedFiles.rewrite(compiledSkinsDir).each { task.logger.info("Compressed ${it}") }
+        }
+    }
+    war.dependsOn precompressSkinFiles
+    skinDeployFiles.dependsOn precompressSkinFiles
 }
 
 /*
