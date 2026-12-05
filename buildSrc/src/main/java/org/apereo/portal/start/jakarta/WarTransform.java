@@ -414,6 +414,12 @@ public final class WarTransform {
         if (lower.endsWith(".properties") || lower.startsWith("meta-inf/services/")) {
             return text.replaceAll("(?m)^\\s*[#!].*$", "");
         }
+        if (lower.endsWith(".ftl")) {
+            return text.replaceAll("(?s)<#--.*?-->", "").replaceAll("(?s)\\[#--.*?--\\]", "");
+        }
+        if (lower.endsWith(".vm")) {
+            return text.replaceAll("(?s)#\\*.*?\\*#", "").replaceAll("(?m)##.*$", "");
+        }
         if (lower.matches(".*\\.(xml|tld|jsp|jspf|jspx|tag|tagf|tagx)$")) {
             return text.replaceAll("(?s)<!--.*?-->", "").replaceAll("(?s)<%--.*?--%>", "");
         }
