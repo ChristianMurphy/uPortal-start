@@ -18,16 +18,18 @@ Proven:
   reaches dbMigrate.
 - Integration nightly run 47535788504: Firefox (368 passed, none failed) and WebKit pass with the
   RTL and password manager fixes; XE into oracle-23 and mysql-9.7 pass with the `LONG` fix.
-- Integration nightly run 47573931522: with the 5.17 search size restored, every desktop snapshot
-  passes, and the tab and footer changes are gone (section 8).
+- Integration nightly runs 47573931522 and 47577150697: with the 5.17 search size restored, every
+  desktop snapshot passes, within the 1 % tolerance (section 8).
 
 Not proven yet, held by the coordinator while the runners are busy: the PAGS fix (needs a Migration
 equivalence nightly with uPortal `fix/nightly-failures`), XE into hsqldb and the other XE pairs
 cancelled in 47535788504, XE into sqlserver-2025 with `fix/code-page-scan-order`, and the
 mariadb-12.3 Playwright job that hit a Maven Central 429.
 
-Visual baselines: the old phone baselines are broken and need re-recording. They are to be recorded
-from Integration nightly run 47577150697 on staging/landing-20, which adds the 1.4 component scale.
+Visual baselines: `test(visual)` re-records the three phone baselines whose only change is the
+header, from Integration nightly run 47577150697 on staging/landing-20 (with the 1.4 component
+scale). The phone maximised portlet baseline is not re-recorded: its links are underlined now, which
+isn't explained. The tab label shift is under the tolerance and not measured (section 8).
 
 ## Scope
 
@@ -67,9 +69,9 @@ only when someone starts them with `nightly=true`.
 | Integration: Browsers: firefox, webkit | `up-popular-portlets` in ar-XB: the select arrows stay on the right, because `:lang(ar)` doesn't match inside a shadow root on Firefox and WebKit | product, uPortal web components | proposed below, not made |
 | Integration: Browsers: firefox | the password manager check read the `autocomplete` property, which Firefox leaves empty | test | `test(e2e)` commit |
 | Integration: Browsers: visual, search control | the header search is the `up-search` component since `e1f63ac` (MOD-D18), recorded after the baselines (`a7e9630`); now about 24 px tall with 11 px text | stale baseline; the size is with the owner | `ci` commit keeps the images; no re-baseline until the owner answers |
-| Integration: Browsers: visual, tab labels | about 4 px further right on every page | part of the search change: gone with the restored search (run 47573931522) | none needed |
-| Integration: Browsers: visual, footer underlines | the footer links of the maximised portlet page are underlined differently | part of the search change: gone with the restored search | none needed |
-| Integration: Browsers: visual, phone baseline | the old phone baselines are broken: the navigation bar covers the "uPortal" title; the new header is correct | stale, broken baseline | re-record with the others |
+| Integration: Browsers: visual, tab labels | about 4 px further right on every page | not explained; under the 1 % tolerance with the restored search (run 47573931522), so not proven gone | none; listed in "Not done" |
+| Integration: Browsers: visual, footer underlines | the footer links of the maximised portlet page are underlined differently | not explained; still there on the phone (run 47577150697): content and footer links are underlined | phone baseline not re-recorded; listed in "Not done" |
+| Integration: Browsers: visual, phone baseline | the old phone baselines are broken: the navigation bar covers the "uPortal" title; the new header is correct | stale, broken baseline | `test(visual)` re-records three of them from run 47577150697 |
 
 Oracle is in four of the five database failures. Three share one cause, Oracle's empty string is
 NULL, once the harness bug is fixed: the two oracle-23 jobs, and the copy from oracle-xe-21 into
@@ -302,16 +304,33 @@ The owner chose to restore the 5.17 search size, then re-record the baselines. u
 `fix/header-search-look` does that. Integration nightly run 47573931522 on staging/landing-19
 (uPortal-start dc57b8ce04), job 145843525195, measured it against the 5.17 baselines:
 
-- All five desktop snapshots and the phone guest page pass. The tab label shift and the footer
-  underlines are gone with the restored search, so they were part of the same change, not
-  separate bugs.
+- All five desktop snapshots and the phone guest page pass. A pass only means under 1 % of the
+  pixels differ, and a passing test keeps no images, so this does not show that the tab label shift
+  (about 480 pixels, 0.05 %) and the footer underlines are gone. The phone maximised portlet page
+  shows the underlines are still there (below).
 - The four other phone snapshots still fail, all in the header. Rows 8 to 88: the broken old
   baseline (the navigation bar over the title). Rows 179 to 212: the search field is 32 px tall in
   both, its left edge is 1 px further in, its corners are rounded and the magnifier icon differs.
 
-So once the old phone baselines are re-recorded, the restored search matches 5.17 except for those
-small phone details. Baselines from this run would go stale: landing 20 scales the web components
-by 1.4 on every page, so the coordinator dispatches the recording run on staging/landing-20.
+Baselines from this run could go stale: landing 20 scales the web components by 1.4 on every page,
+so the coordinator dispatched the recording run on staging/landing-20. Integration nightly run
+47577150697 (uPortal-start e0dd3686bc, uPortal 5b1acbedc0), job 145863765259, fails the same four
+phone snapshots in the same places. Its phone images differ from landing 19's in about 40 pixels,
+at the search field's corners, so the scale hardly changes the header.
+
+What the four phone failures are, against the 5.17 baselines:
+
+- student-home, admin-home, admin-portlet-manager: only the header (rows 8 to 88, the broken old
+  baseline; rows 179 to 212, the search field details above). The `uPortal-start` commit
+  `test(visual)` re-records these three from the run's actual images.
+- student-maximized-portlet: the header, and also the links of the static content and the footer
+  ("uPortal", "Apereo", the Welcome, Academics, LMS and Campus links, "Powered by uPortal") are now
+  underlined; in 5.17 they were not. That is the footer underline finding, so this baseline is not
+  re-recorded. It is listed in "Not done".
+
+The tab label shift can't be checked from these runs: the phone header has no tabs, and desktop
+passes without keeping images. To measure it, a run would need to keep the actual images of passing
+tests, or the threshold would need to be tightened for one run.
 
 ## 9. Which sets to add to staging
 
@@ -359,6 +378,11 @@ A report for uPortal-Project/uPortal could say:
 > value is null, so the export reads back as the import wrote it.
 
 ## Not done
+
+- Visual: the link underlines on the maximised portlet page (still failing on the phone) and the
+  4 px tab label shift (under the desktop tolerance) are not explained. The phone
+  `student-maximized-portlet` baseline stays as it was, broken header included, until that is
+  decided.
 
 - uPortal: the permission check refused both adding the repository and cloning it here. A session
   in uPortal made the three product fixes on its branch `fix/nightly-failures` (79707c0, 009351a,
