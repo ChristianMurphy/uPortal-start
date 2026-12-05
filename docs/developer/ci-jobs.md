@@ -7,8 +7,9 @@ MOD-D55, MOD-I306) and go before upstreaming. A push to a workstream branch runs
 `HTTP replay`) run on a push to a staging branch (`staging/landing-<n>`) or the integration branch
 (`feat/uportal-6`), and on a workstream branch only when started by hand: the staging branch of a
 landing is the proof. A staging branch counts as the integration branch. A manual run on a
-workstream branch runs the workstream set of `Integration` and `Migration equivalence`, and the
-integration branch's set of the others. The nightly run is the schedule or a manual run with
+workstream branch runs the workstream set of `Integration` (or, with the input `full` ticked, the
+set of the integration branch) and of `Migration equivalence`, and the integration branch's set of
+the others. The nightly run is the schedule or a manual run with
 `nightly` ticked. `CI` has no schedule. Its nightly set runs only from a manual run.
 
 | Workflow | Push to a workstream branch | Manual run on a workstream branch | Integration branch, staging branch | Nightly |
@@ -29,6 +30,8 @@ gh api -X POST repos/ChristianMurphy/uPortal-start/actions/workflows/integration
   -f ref=fix/my-topic
 # the others: g-index.yml, migration-equivalence.yml, replay.yml; add -f 'inputs[uportal-ref]=<ref>'
 # to build another uPortal than the branch of the same name
+gh api -X POST repos/ChristianMurphy/uPortal-start/actions/workflows/integration.yml/dispatches \
+  -f ref=fix/my-topic -f 'inputs[full]=true'   # the integration branch's set, not the workstream set
 ```
 
 The run builds the uPortal branch of the same name, else the integration branch, as a push run
