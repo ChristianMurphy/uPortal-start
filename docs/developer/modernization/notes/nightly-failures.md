@@ -11,9 +11,9 @@ WebKit. A coordinator-started session in uPortal makes those on its branch `fix/
 Verified: Migration equivalence nightly run 47533546049 on this branch (uPortal `feat/uportal-6`
 tip). The oracle-xe-21 copy now skips 5.17's export and reaches dbMigrate, which fails on a second
 `LONG` column. The two oracle-23 jobs fail on the PAGS export as before; the SQL Server copy shows
-the known `varchar` gap; the other eight jobs pass. Pending: the Integration nightly set, held until
-the uPortal branch is pushed so one run proves all fixes and keeps the visual images (started at
-18:00 UTC at the latest).
+the known `varchar` gap; the other eight jobs pass. Pending: Integration nightly run 47535788504
+on this branch, which built uPortal `fix/nightly-failures` at 3e99142 (the later 2388b2c adds
+only a test and a note), then a Migration equivalence nightly run for the PAGS fix.
 
 ## Scope
 
