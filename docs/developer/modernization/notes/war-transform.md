@@ -29,7 +29,7 @@ has no `build/war-transform` branch.
   (P6-1). Two upstream `web.xml` files fail schema validation, unchanged by the transform (step 3).
 * **Drop candidates.** esup-filemanager, cas-proxy-test-portlet and ResourceServingWebapp
   transform cleanly and start. The transform doesn't decide whether to keep them (step 5).
-* **UPGRADING-6.0 text**, drafted below for uPortal's `docs/UPGRADING-6.0.md`.
+* **UPGRADING-6.0 text** for uPortal, as a patch in `.claude/handoff/war-transform/`.
 
 Beyond the brief: `tests/jakarta/deploy-check.sh` is committed, so a later step (P6-2) can run it
 in CI.
@@ -37,9 +37,10 @@ in CI.
 Open:
 
 * **No uPortal branch.** `add_repo ChristianMurphy/uPortal` with push access was refused by this
-  session's permission check ("[Unauthorized Access]"), and I reported it to the coordinator. So
-  the UPGRADING-6.0 text and the LOG rows are only in this note. The guide puts a note for
-  uPortal-start-only work here.
+  session's permission check ("[Unauthorized Access]"). As the coordinator asked, the
+  UPGRADING-6.0 change is a patch in `.claude/handoff/war-transform/` to apply on uPortal, and
+  the LOG rows are in this note. The note stays at the path the guide gives for
+  uPortal-start-only work, and the coordinator moves it at landing.
 * No CI run of the deploy check (see "Evidence").
 * The branch's commits have no `Co-Authored-By` or session lines, as the brief says, although a
   session reminder asked for them.
@@ -256,49 +257,12 @@ Without esup-filemanager and ResourceServingWebapp, FeedbackPortlet (Spring 3.2.
 bundled WAR left that needs `overlays/patches/spring3-jsp-el`. cas-proxy-test-portlet is on Spring
 4.2.5 and doesn't need it.
 
-## Draft for UPGRADING-6.0.md (uPortal)
+## UPGRADING-6.0.md (uPortal)
 
-For uPortal's `docs/UPGRADING-6.0.md`. I couldn't push a uPortal branch (see "Report"), so the
-text is here for the coordinator to place.
-
-```markdown
-### Portlet WARs are transformed from javax to jakarta
-
-uPortal 6 runs on Tomcat 10.1 or later, where the Servlet, JSP, EL and WebSocket APIs are in
-`jakarta` packages. Portlets keep compiling against `javax.portlet` and `javax.servlet`: a portlet
-built for uPortal 5 is built the same way for uPortal 6. uPortal-start transforms each portlet WAR
-to the `jakarta` names when it builds it, and the portal provides a `javax.portlet` API in Tomcat's
-`shared/lib` that is compiled against `jakarta.servlet`.
-
-uPortal-start does this for the portlets it bundles. For a portlet WAR you build or deploy
-yourself, run the same step before you deploy it:
-
-    ./gradlew -PjakartaTransform jakartaTransformWar -PjakartaWar=/path/to/MyPortlet.war
-
-It writes `build/jakarta/MyPortlet.war` and a report, `build/reports/jakarta-transform-MyPortlet.txt`.
-Deploy the transformed WAR. Read the report's "Needs a look" list. The step fails when a class,
-JSP, descriptor or service file in the output still names `javax.servlet`, `javax.el` or
-`javax.websocket`. If that file is never loaded in your deployment, accept it with a reason in
-`overlays/jakarta-transform-excludes.txt`. Otherwise fix the WAR. `docs/jakarta-war-transform.md`
-in uPortal-start describes the report and the excludes.
-
-What the step changes, and what it leaves:
-
-* It renames `javax.servlet` (with JSP and JSTL), `javax.el`, `javax.websocket` and
-  `javax.security.auth.message`, in classes, string constants, descriptors, TLDs, JSPs,
-  properties and service files.
-* It leaves `javax.portlet`, `javax.persistence`, `javax.mail`, `javax.annotation`,
-  `javax.transaction` and `javax.xml.bind` as they are. Your WAR keeps packaging its own copies of
-  those APIs.
-* It drops the signature of each jar it changes.
-* It doesn't see class names that your code builds from strings at run time, such as
-  `"javax." + "servlet"`. Search your source for them.
-
-Your WAR must not package the Servlet, JSP, EL or Portlet API jars. The report lists any it finds.
-The Servlet 6 and Pages 4.0 removals still apply to a transformed WAR: a method that Tomcat 10.1
-or 11 removed, such as `HttpSession.getValue`, fails at run time. uPortal-start's
-`removedApiScan` lists such uses in the bundled WARs.
-```
+The section "Portlet WARs are transformed from javax to jakarta" is a patch for uPortal in
+`.claude/handoff/war-transform/`, for the coordinator to apply on uPortal's
+`build/war-transform` (see its README). It goes after "Pluto's shared jars come from uPortal".
+`vale.sh docs` and `remark` pass on the patched file.
 
 ## Evidence
 
