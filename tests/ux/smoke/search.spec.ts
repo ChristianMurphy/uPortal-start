@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator } from "@playwright/test";
+import { test, expect, Page, Locator, Route } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaUrl, logout } from "../utils/ux-general-utils";
 
@@ -159,5 +159,35 @@ test.describe("Search", () => {
     ).toBeVisible();
     await suggestion.click();
     await expect(page).toHaveURL(/\/p\/daily-business-cartoon[./].*max/);
+  });
+
+  test("type-ahead suggests portlets when the list arrives after the pause", async ({
+    page,
+  }) => {
+    // The box matches 200 ms after the last keystroke. On a busy portal the
+    // portlet list can arrive later than that, as in Integration run
+    // 42826113950 (MOD-I448): the suggestions must show once it arrives.
+    const held: Route[] = [];
+    let release = false;
+    await page.route(`${config.url}api/portletList`, async (route) => {
+      if (release) {
+        await route.continue();
+      } else {
+        held.push(route);
+      }
+    });
+    await loginViaUrl(page, config.users.student);
+    const { box } = headerSearch(page);
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    await box.pressSequentially("cartoo", { delay: 50 });
+    // Let the pause after typing end while the list is still held
+    await page.waitForTimeout(1000);
+
+    release = true;
+    await Promise.all(held.map((route) => route.continue()));
+
+    await expect(
+      page.getByText("Daily Business Cartoon", { exact: true }),
+    ).toBeVisible();
   });
 });
