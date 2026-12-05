@@ -1,7 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { loginViaUrl } from "../utils/ux-general-utils";
 import { ownUser } from "../utils/own-users";
-import { raceRounds, raceTwoSessions } from "../utils/two-sessions";
+import {
+  raceRounds,
+  raceTwoSessions,
+  readyToRace,
+} from "../utils/two-sessions";
 import {
   ADDED,
   ANCHOR,
@@ -50,7 +54,10 @@ test.describe("Two layout edits of one user at once", () => {
       title: "add and move, then remove and move back",
       rounds: raceRounds(3),
       roundSeconds: 25,
-      prepare: async ({ page }) => loginViaUrl(page, user),
+      prepare: async (session) => {
+        await loginViaUrl(session.page, user);
+        await readyToRace(session);
+      },
       act: [
         async ({ page }) => {
           await layoutAction(page, {
@@ -123,7 +130,10 @@ test.describe("Two layout edits of one user at once", () => {
       title: "two tab adds",
       rounds: raceRounds(3),
       roundSeconds: 20,
-      prepare: async ({ page }) => loginViaUrl(page, user),
+      prepare: async (session) => {
+        await loginViaUrl(session.page, user);
+        await readyToRace(session);
+      },
       act: [
         async ({ page }, round) =>
           layoutAction(page, {

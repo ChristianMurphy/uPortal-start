@@ -5,7 +5,12 @@ import {
   waitForPortalRequestsToSettle,
 } from "../utils/ux-general-utils";
 import { ownUser } from "../utils/own-users";
-import { raceRounds, raceTwoSessions, Session } from "../utils/two-sessions";
+import {
+  raceRounds,
+  raceTwoSessions,
+  readyToRace,
+  Session,
+} from "../utils/two-sessions";
 import {
   LAYOUT_API,
   freshTabs,
@@ -51,7 +56,10 @@ test.describe("Two sessions of one user rename the tabs they added", () => {
       title: "two tab adds, then two renames",
       rounds: raceRounds(3),
       roundSeconds: 20,
-      prepare: async ({ page }) => loginViaUrl(page, user),
+      prepare: async (session) => {
+        await loginViaUrl(session.page, user);
+        await readyToRace(session);
+      },
       act: [
         async ({ page }, round) => {
           const { tabId } = await layoutAction(page, {

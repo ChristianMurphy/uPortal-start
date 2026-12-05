@@ -4,7 +4,6 @@ import {
   loginViaApi,
   logoutViaApi,
   sessionCsrfHeaders,
-  waitForPortalRequestsToSettle,
 } from "./ux-general-utils";
 import { Account } from "./own-users";
 
@@ -78,7 +77,8 @@ export async function layoutAction(
   page: Page,
   form: Record<string, string>,
 ): Promise<Record<string, string>> {
-  await waitForPortalRequestsToSettle(page);
+  // No wait for the page to settle here: a race's prepare does that
+  // (readyToRace), so that both sides' requests leave together
   const response = await page.request.post<Record<string, string>>(LAYOUT_API, {
     form,
     headers: await sessionCsrfHeaders(page.request),

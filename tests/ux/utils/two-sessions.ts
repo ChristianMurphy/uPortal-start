@@ -1,6 +1,10 @@
 import { test, Browser, BrowserContext, Page, Request } from "@playwright/test";
 import { config } from "../../general-config";
-import { trackPortalRequests } from "./ux-general-utils";
+import {
+  sessionCsrfHeaders,
+  trackPortalRequests,
+  waitForPortalRequestsToSettle,
+} from "./ux-general-utils";
 
 // Provided by Node at run time; declared here so tsc does not need @types/node.
 declare const process: { env: Record<string, string | undefined> };
@@ -103,6 +107,16 @@ export interface Race {
   check: (sessions: Pair, info: RoundInfo) => Promise<Observed>;
   /** Run after each round, passed or not, while both sessions are open */
   cleanup?: (sessions: Pair, round: number) => Promise<void>;
+}
+
+/**
+ * For a side's prepare: waits until the page's own requests have finished
+ * and reads the session's CSRF token, so that a request the act sends after
+ * the start leaves at once, not when its page has settled.
+ */
+export async function readyToRace({ page }: Session): Promise<void> {
+  await waitForPortalRequestsToSettle(page);
+  await sessionCsrfHeaders(page.request);
 }
 
 /** The rounds to run: TWO_SESSION_ROUNDS when set, else the spec's default. */

@@ -1,14 +1,17 @@
-import { test, APIRequestContext, Page } from "@playwright/test";
+import { test, expect, APIRequestContext, Page } from "@playwright/test";
 import { config } from "../../general-config";
 import {
   loginViaApi,
   loginViaUrl,
   logoutViaApi,
   sessionCsrfHeaders,
-  waitForPortalRequestsToSettle,
 } from "../utils/ux-general-utils";
 import { Account, ownUser } from "../utils/own-users";
-import { raceRounds, raceTwoSessions } from "../utils/two-sessions";
+import {
+  raceRounds,
+  raceTwoSessions,
+  readyToRace,
+} from "../utils/two-sessions";
 
 /*
  * Saves of one user's language and background from two browsers at once
@@ -29,7 +32,7 @@ async function put(
   url: string,
   data: Record<string, string | null>,
 ): Promise<number> {
-  await waitForPortalRequestsToSettle(page);
+  // The race's prepare has waited for the page (readyToRace)
   const response = await page.request.put<unknown>(url, {
     data,
     headers: await sessionCsrfHeaders(page.request),
@@ -73,11 +76,16 @@ async function reset(
   try {
     await loginViaApi(request, user);
     const headers = await sessionCsrfHeaders(request);
-    await request.put<unknown>(LOCALE_API, {
+    const locale = await request.put<unknown>(LOCALE_API, {
       data: { code: "en_US" },
       headers,
     });
-    await request.put<unknown>(BACKGROUND_API, { data: {}, headers });
+    expect(locale.status(), "reset the language").toBe(200);
+    const background = await request.put<unknown>(BACKGROUND_API, {
+      data: {},
+      headers,
+    });
+    expect(background.status(), "reset the background").toBe(200);
     await logoutViaApi(request);
   } finally {
     await request.dispose();
@@ -94,7 +102,10 @@ test.describe("Two preference saves of one user at once", () => {
     await raceTwoSessions(browser, {
       title: "language and background",
       rounds: raceRounds(3),
-      prepare: async ({ page }) => loginViaUrl(page, user),
+      prepare: async (session) => {
+        await loginViaUrl(session.page, user);
+        await readyToRace(session);
+      },
       act: [
         async ({ page }, round) =>
           put(page, LOCALE_API, { code: LOCALES[round % 2] }),
@@ -126,7 +137,10 @@ test.describe("Two preference saves of one user at once", () => {
     await raceTwoSessions(browser, {
       title: "two languages",
       rounds: raceRounds(3),
-      prepare: async ({ page }) => loginViaUrl(page, user),
+      prepare: async (session) => {
+        await loginViaUrl(session.page, user);
+        await readyToRace(session);
+      },
       act: [
         async ({ page }) => put(page, LOCALE_API, { code: LOCALES[0] }),
         async ({ page }) => put(page, LOCALE_API, { code: LOCALES[1] }),
@@ -154,7 +168,10 @@ test.describe("Two preference saves of one user at once", () => {
     await raceTwoSessions(browser, {
       title: "the same language twice",
       rounds: raceRounds(3),
-      prepare: async ({ page }) => loginViaUrl(page, user),
+      prepare: async (session) => {
+        await loginViaUrl(session.page, user);
+        await readyToRace(session);
+      },
       act: [
         async ({ page }) => put(page, LOCALE_API, { code: LOCALES[0] }),
         async ({ page }) => put(page, LOCALE_API, { code: LOCALES[0] }),
