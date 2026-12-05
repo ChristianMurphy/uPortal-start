@@ -28,6 +28,11 @@ import {
  * *.red.spec.ts only with RUN_RED_SPECS set (uportal-pw.config.ts), and
  * two-session-layout.spec.ts checks what holds today.
  *
+ * It records 5.17 behaviour that is kept on purpose: the owner decided on
+ * 2026-12-05 to keep the last save winning and to fix only the 500 on a
+ * rename of a lost tab (two-session-tab-rename.red.spec.ts). It stays red,
+ * so it documents the behaviour rather than asking for a fix.
+ *
  * Each test signs in as a user of its own (own-users.ts), whose only tab is
  * Welcome with Bookmarks, Calendar and My Drives.
  */

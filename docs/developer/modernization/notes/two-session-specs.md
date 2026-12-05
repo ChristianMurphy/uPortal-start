@@ -46,7 +46,7 @@ Chromium 1243, retries 0.
 | `smoke/two-session-layout.spec.ts`, add and move | 2 browsers | `addPortlet` in one while the other moves My Drives above Calendar | Passes | 20 of 20 |
 | `smoke/two-session-layout.spec.ts`, two tab adds | 2 browsers | `addTab` in both at once | Passes | 20 of 20 |
 | `smoke/two-session-layout-lost-edits.red.spec.ts` | 2 browsers | The same edits, plus removing the portlet and moving it back, where a new sign-in must see every edit | Red, round 1 | Red |
-| `smoke/two-session-tab-rename.red.spec.ts` | 2 browsers | A tab added in each browser, a new sign-in, then each browser renames the tab it added | Red, round 1: a rename answers 500 | Red |
+| `smoke/two-session-tab-rename.red.spec.ts` | 2 browsers | A tab added in each browser, a new sign-in, then each browser renames the tab it added: 200 for a saved tab, 4xx and an unchanged layout for a lost one | Red, round 1: the lost tab's rename answers 500 | Red |
 | `smoke/two-session-preferences.spec.ts`, language and background | 2 browsers | `PUT` locale in one, `PUT` background in the other | Passes | 20 of 20 |
 | `smoke/two-session-preferences.spec.ts`, two languages | 2 browsers | `PUT` fr_FR and es_ES at once | Passes | 20 of 20 |
 | `smoke/two-session-preferences.spec.ts`, the same language | 2 browsers | `PUT` fr_FR in both at once (MOD-I391) | Passes | 20 of 20 |
@@ -149,6 +149,12 @@ On the tip, `DistributedLayoutManager.saveUserLayout()` passes the session's who
 `Document` to `IUserLayoutStore.setUserLayout` (read with `javap` from the
 `uPortal-layout-impl` jar of `f3c9d787`). Whether 5.17.9 does the same isn't checked yet. Maven
 Central refused the 5.17.9 jar with 429, and this session can't read uPortal's source.
+
+Owner's decision of 2026-12-05: keep the lost edits as they are (the later save replaces the
+earlier one, as the spec records) and fix only the 500 on a rename of a lost tab. That fix is on
+uPortal `fix/layout-rename-missing-node`. The lost-edits spec is kept red as a record of the
+behaviour. The rename spec expects 4xx and an unchanged layout for the lost tab, and is red until
+the fix is merged.
 
 ## Finding: HTTP 500 from a page render during a logout
 
