@@ -34,6 +34,14 @@ dependencies {
     sharedPlutoJars.each { shared(it) { transitive = false } }
     shared "org.apereo.service.persondir:person-directory-api:${personDirectoryVersion}"
     shared "${portletApiDependency}"
+    /*
+     * With -PjakartaTransform (docs/jakarta-war-transform.md), the JSR-250 API that Tomcat 9's lib
+     * provides and Tomcat 10.1's doesn't:  six bundled WARs package none, and without it Spring
+     * ignores @Resource and @PostConstruct.  Untransformed:  the WARs use it as javax.annotation.
+     */
+    if (findProperty('jakartaTransform') != null) {
+        shared "javax.annotation:javax.annotation-api:${findProperty('javaxAnnotationApiVersion') ?: '1.3.2'}"
+    }
 }
 
 /*
@@ -118,13 +126,19 @@ task tomcatConfig() {
         }
 
         // Add shared.loader dependencies, after removing the Pluto jars an earlier tomcatConfig put
-        // there, Apache's or uPortal's, so that each Pluto class is there once (see sharedPluto)
+        // there, Apache's or uPortal's, so that each Pluto class is there once (see sharedPluto),
+        // and the JSR-250 API an earlier run with -PjakartaTransform put there
         delete fileTree("${serverHome}/shared/lib") {
             include 'pluto-container-api-*.jar', 'pluto-container-driver-api-*.jar', 'pluto-taglib-*.jar', 'uPortal-pluto-*.jar'
+            include 'javax.annotation-api-*.jar'
         }
         copy {
             from configurations.shared
             into "${serverHome}/shared/lib"
+        }
+        if (findProperty('jakartaTransform') != null
+                && !file("${serverHome}/shared/lib").list().any { it.startsWith('javax.annotation-api-') }) {
+            throw new GradleException("-PjakartaTransform:  javax.annotation-api is missing from ${serverHome}/shared/lib")
         }
 
         /*

@@ -51,6 +51,8 @@ jakartaeeMigrationVersion=1.0.13
 # SHA-256 of jakartaee-migration-<version>-shaded.jar;  buildSrc refuses a jar that doesn't match.
 # 1.0.13:  Central's SHA-1 matches, and its PGP signature is good (Mark Thomas, Tomcat's KEYS).
 jakartaeeMigrationSha256=9bab60b247930663924d3abb8332922229da766d60cfd6b8d251a4668771e708
+# The JSR-250 API that -PjakartaTransform adds to Tomcat's shared/lib (gradle/tasks/tomcat.gradle)
+javaxAnnotationApiVersion=1.3.2
 junitJupiterVersion=5.13.4
 gradleDockerPluginVersion=10.0.0
 hsqldbVersion=2.7.4
