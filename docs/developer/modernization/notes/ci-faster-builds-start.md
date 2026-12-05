@@ -220,22 +220,22 @@ Pending: the first run of the branch with every commit is queued.
 
 ## Proposed log rows
 
-* MOD-I?: CI measured over 2026-11-08 to 2026-12-05 (458 runs): a topic push is about 115 runner
+* MOD-I499: CI measured over 2026-11-08 to 2026-12-05 (458 runs): a topic push is about 115 runner
   minutes, 155 with G-index; 11 % of runs cancelled (30 superseded, 20 by hand); outside causes:
   34 Gradle download failures, 2 Maven Central 429s, 3 hung Playwright installs.
-* MOD-I?: staging runs are never cancelled by a newer push (5 were).
-* MOD-I?: Playwright browser install through `install-browsers.sh`, 300 s a try, three tries of
+* MOD-I500: staging runs are never cancelled by a newer push (5 were).
+* MOD-I501: Playwright browser install through `install-browsers.sh`, 300 s a try, three tries of
   the install alone, with the browser cache by version.
-* MOD-I?: G-migrate runs at most 6 pairs at once, so the nightly set of 36 no longer takes the
+* MOD-I502: G-migrate runs at most 6 pairs at once, so the nightly set of 36 no longer takes the
   account's runners.
-* MOD-I?: MOD-I353 fixed: a failed G-index deploy fails its own step.
-* MOD-I?: topic and staging branches read the integration branch's Gradle home from the artifact
+* MOD-I503: MOD-I353 fixed: a failed G-index deploy fails its own step.
+* MOD-I504: topic and staging branches read the integration branch's Gradle home from the artifact
   `gradle-home-seed` and save no Gradle cache.
-* MOD-I?: G-index, Migration equivalence and HTTP replay wait for Integration's uPortal build of
+* MOD-I505: G-index, Migration equivalence and HTTP replay wait for Integration's uPortal build of
   the same push (96 of 168 builds were duplicates).
-* MOD-I?: a topic push that changes persistence runs the light G-index (no Playwright suite, no
+* MOD-I506: a topic push that changes persistence runs the light G-index (no Playwright suite, no
   seeded faults, about 15 minutes instead of 39); staging runs it in full and its marker is needed
   to land; a topic push that changes G-index, its allowlist, the snapshots or uPortal's index
   definitions runs it in full.
-* MOD-I?: a topic push skips slow jobs whose marker it finds on the integration branch, a staging
+* MOD-I507: a topic push skips slow jobs whose marker it finds on the integration branch, a staging
   branch or its own branch.

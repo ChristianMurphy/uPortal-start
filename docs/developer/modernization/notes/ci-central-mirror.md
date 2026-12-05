@@ -93,7 +93,7 @@ CI: the first push of this branch is its proof in Actions; see the runs of the h
 
 ## Proposed log row
 
-* MOD-I?: CI resolves Maven Central artifacts through Google's mirror only
+* MOD-I485: CI resolves Maven Central artifacts through Google's mirror only
   (`.github/gradle/central-mirror.init.gradle`, installed into each job's Gradle user home by
   `central-mirror.sh` after setup-gradle), with no fallback to Central; the repository variable
   `CENTRAL_MIRROR=off` turns it off. `perf.gradle` and `docker.gradle` keep their own buildscript
