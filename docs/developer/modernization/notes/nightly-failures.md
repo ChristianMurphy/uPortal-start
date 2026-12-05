@@ -51,7 +51,10 @@ only when someone starts them with `nightly=true`.
 | Integration: G-migrate: oracle-xe-21 to sqlserver-2025 | Oracle XE didn't start: `ORA-00442` single instance violation | infrastructure, intermittent | none |
 | Integration: Browsers: firefox, webkit | `up-popular-portlets` in ar-XB: the select arrows stay on the right, because `:lang(ar)` doesn't match inside a shadow root on Firefox and WebKit | product, uPortal web components | proposed below, not made |
 | Integration: Browsers: firefox | the password manager check read the `autocomplete` property, which Firefox leaves empty | test | `test(e2e)` commit |
-| Integration: Browsers: visual | all ten snapshots differ (2 % to 33 % of the pixels) | not decided: no images were kept | `ci` commit keeps them; see "Visual" |
+| Integration: Browsers: visual, search control | the header search is the `up-search` component since `e1f63ac` (MOD-D18), recorded after the baselines (`a7e9630`); now about 24 px tall with 11 px text | stale baseline; the size is with the owner | `ci` commit keeps the images; no re-baseline until the owner answers |
+| Integration: Browsers: visual, tab labels | about 4 px further right on every page | not explained | none yet |
+| Integration: Browsers: visual, footer underlines | the footer links of the maximised portlet page are underlined differently | not explained | none yet |
+| Integration: Browsers: visual, phone baseline | the old phone baselines are broken: the navigation bar covers the "uPortal" title; the new header is correct | stale, broken baseline | re-record with the others |
 
 Oracle is in four of the five database failures. Three share one cause, Oracle's empty string is
 NULL, once the harness bug is fixed: the two oracle-23 jobs, and the copy from oracle-xe-21 into
