@@ -385,16 +385,9 @@ jobs:
           exit 1
       - name: Install npm dependencies
         run: npm ci
-      - name: Find the Playwright version
-        id: playwright
-        run: echo "version=$(npx playwright --version | sed 's/^Version //')" >> "$GITHUB_OUTPUT"
-      - name: Cache the Playwright browsers
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # Cached by Playwright version; each install has a time limit and one more try
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Run Playwright tests
         run: npx playwright test --config=tests/uportal-pw.config.ts
       - name: Show Tomcat startup errors
@@ -485,16 +478,9 @@ jobs:
           exit 1
       - name: Install npm dependencies
         run: npm ci
-      - name: Find the Playwright version
-        id: playwright
-        run: echo "version=$(npx playwright --version | sed 's/^Version //')" >> "$GITHUB_OUTPUT"
-      - name: Cache the Playwright browsers
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # Cached by Playwright version; each install has a time limit and one more try
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Run the auth and proxy ticket specs against CAS
         run: npx playwright test --config=tests/uportal-pw.config.ts tests/ux/auth tests/ux/portlets/cas-proxy-test.spec.ts
       - name: CAS log
@@ -674,16 +660,9 @@ jobs:
           echo "org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64" >> "$gradle_user_home/gradle.properties"
       - name: Install npm dependencies
         run: npm ci
-      - name: Find the Playwright version
-        id: playwright
-        run: echo "version=$(npx playwright --version | sed 's/^Version //')" >> "$GITHUB_OUTPUT"
-      - name: Cache the Playwright browsers
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # Cached by Playwright version; each install has a time limit and one more try
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Start the database, deploy everything, dataInit, compare, then run every spec
         env:
           VENDOR: ${{ matrix.vendor }}
@@ -762,19 +741,10 @@ jobs:
           echo "org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64" >> "$gradle_user_home/gradle.properties"
       - name: Install npm dependencies
         run: npm ci
-      - name: Find the Playwright version
-        id: playwright
-        if: ${{ matrix.playwright }}
-        run: echo "version=$(npx playwright --version | sed 's/^Version //')" >> "$GITHUB_OUTPUT"
-      - name: Cache the Playwright browsers
-        if: ${{ matrix.playwright }}
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # Cached by Playwright version; each install has a time limit and one more try
       - name: Install Playwright browsers
         if: ${{ matrix.playwright }}
-        run: npx playwright install --with-deps chromium
+        uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Fill the source, prepare the target, copy, verify${{ matrix.playwright && ', run every spec' || '' }}
         env:
           SOURCE: ${{ matrix.source }}
@@ -950,9 +920,9 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
       - name: Install the browser
-        env:
-          BROWSER: ${{ matrix.browser }}
-        run: npx playwright install --with-deps "$BROWSER"
+        uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+        with:
+          browsers: ${{ matrix.browser }}
       - name: Run ${{ matrix.suite }}
         env:
           ARGS: ${{ matrix.args }}
