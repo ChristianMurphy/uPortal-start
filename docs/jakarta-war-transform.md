@@ -33,9 +33,11 @@ Tomcat provides these APIs to every webapp. The step leaves every other `javax` 
   `javax.annotation-api` then loses `@Resource` and `@PostConstruct` without an error, because Spring
   doesn't register the processor for them when it can't see the API. On 5.17, FeedbackPortlet,
   ResourceServingWebapp, basiclti-portlet, cas-proxy-test-portlet, esup-filemanager and
-  pluto-testsuite package no such API, and esup-filemanager injects with `@Resource`. Put
-  `javax.annotation-api` 1.3.2 (`javax.annotation:javax.annotation-api`, untransformed) in
-  `shared/lib`. The report says when a WAR uses these annotations without the API.
+  pluto-testsuite package no such API, and esup-filemanager injects with `@Resource`. With
+  `-PjakartaTransform`, `tomcatConfig` puts `javax.annotation-api` 1.3.2
+  (`javaxAnnotationApiVersion`, untransformed) in `shared/lib`, and fails if it isn't there. A
+  site that fills `shared/lib` itself adds it. The report says when a WAR uses these annotations
+  without the API.
 
 The tool rewrites class files (constant pool names and string constants), descriptors (`web.xml`,
 `web-fragment.xml`), TLDs, JSPs, tag files, properties and XML files, and service files under
@@ -117,13 +119,12 @@ registered its annotation processor. `VALIDATE=1` also has Tomcat validate `web.
 `web-fragment.xml` and the TLDs against their schemas.
 
 ```bash
-# the shared/lib jars, transformed the same way, plus the JSR-250 API as it is
-for jar in ccpp-1.0.jar pluto-container-api-2.1.0-M3.jar pluto-container-driver-api-2.1.0-M3.jar \
-        pluto-taglib-2.1.0-M3.jar person-directory-api-1.8.16.jar portlet-api_2.1.0_spec-1.0.jar; do
-    ./gradlew -PjakartaTransform jakartaTransformWar -PjakartaWar=/path/to/$jar
-done
-cp /path/to/javax.annotation-api-1.3.2.jar build/jakarta/
 ./gradlew portalInit       # the database and portal.home that the portlets read
+./gradlew -PjakartaTransform tomcatConfig assemble   # shared/lib with the JSR-250 API, and the WARs
+# the shared/lib jars, transformed the same way (the JSR-250 API's classes don't change)
+for jar in .gradle/tomcat/shared/lib/*.jar; do
+    ./gradlew -PjakartaTransform jakartaTransformWar -PjakartaWar=$jar
+done
 JAVA_HOME=/path/to/jdk-11 PORTAL_HOME=.gradle/tomcat/portal ANT_JAR=/path/to/ant-1.10.15.jar \
     tests/jakarta/deploy-check.sh tomcat-10.1.62.tar.gz build/jakarta overlays/*/build/jakarta/*.war
 ```

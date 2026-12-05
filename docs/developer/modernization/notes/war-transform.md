@@ -22,8 +22,9 @@ integration tip f3c9d78 plus the UPGRADING-6.0 section).
   `TOMCAT` profile renames all of `javax.persistence`, `javax.ejb` and `javax.mail`, `javax.transaction` except `javax.transaction.xa`, and the JSR-250 classes of `javax.annotation`, which the portlets need as `javax` (step 1).
 * **JSR-250.** Tomcat 10.1 doesn't provide `javax.annotation`, which Tomcat 9 did. Six bundled WARs
   don't package it, and in esup-filemanager Spring then ignores `@Resource` without an error.
-  `javax.annotation-api` 1.3.2 belongs in `shared/lib`. The report and the deploy check now catch
-  it (step 3, "Review").
+  With `-PjakartaTransform`, `tomcatConfig` now puts `javax.annotation-api` 1.3.2 in `shared/lib`
+  and fails without it. The report and the deploy check catch a WAR that still lacks it (step 3,
+  "Review").
 * **Overlays.** All 14 transform: 8 cleanly, 6 with listed excludes (icu4j, Ehcache's agent files,
   bcutil, resource-server's `lib-provided`). Jars from uPortal are in WebProxyPortlet (5.17.3),
   CalendarPortlet and esup-filemanager (`uportal-search-api`) (step 2).
@@ -45,9 +46,9 @@ Open:
 * **uPortal through patches.** `add_repo ChristianMurphy/uPortal` with push access was refused by
   this session's permission check ("[Unauthorized Access]"). As the coordinator asked, the
   uPortal changes are patches in `.claude/handoff/war-transform/`. 0001 and 0002 are applied
-  (uPortal `build/war-transform` at 4095a32000). 0003, which says that uPortal-start adds
-  `javax.annotation-api` to `shared/lib` only in P6-2, is still to apply. The LOG rows are in
-  this note. The note stays at the path the guide gives for
+  (uPortal `build/war-transform` at 4095a32000). 0003, which names `-PjakartaTransform` and
+  `tomcatConfig` as what puts `javax.annotation-api` in `shared/lib`, is still to apply. The LOG
+  rows are in this note. The note stays at the path the guide gives for
   uPortal-start-only work, and the coordinator moves it at landing.
 * No CI run of the deploy check (see "Evidence").
 * The branch's commits have no `Co-Authored-By` or session lines, as the brief says, although a
@@ -329,7 +330,8 @@ To take the standalone check to a running portal once uPortal is on `jakarta` (P
 2. Fill `shared/lib` from the Jakarta build: uPortal's `uPortal-pluto-*` jars, and the portlet API
    jar passed through `jakartaTransformWar`, or a uPortal module that publishes it, as ADR 0011
    item 3 says. Run `jakartaTransformWar` on `ccpp` too. `person-directory-api` doesn't change.
-   Add `javax.annotation:javax.annotation-api:1.3.2` as it is, which Tomcat 9's lib provided.
+   `tomcatConfig` already adds `javax.annotation-api` 1.3.2 with `-PjakartaTransform`, which
+   Tomcat 9's lib provided.
 3. Have `tomcatDeploy` deploy `build/jakarta/<name>.war` for every overlay except uPortal when
    `-PjakartaTransform` is set. `GradleTomcatDeployPlugin` picks the file today.
 4. Run `portalInit` with the property, then `tests/jakarta/deploy-check.sh` against the managed
@@ -367,7 +369,7 @@ The reviewer session reviewed 1484a87, then 462616b (finding A), and found the f
 | 12 | Report wording for uPortal jars, `lib-provided` and the portlet API jar itself | Fixed |
 | 13 | A dead `failed=1` in a subshell, and inner classes counted as JSPs | Fixed |
 | A | The pin ran inside `compileJava`, which compile avoidance skips for a jar whose API didn't change | Fixed. `verifyMigrationTool` never counts as up to date, and `compileJava` depends on it |
-| B | Patch 0002 says uPortal-start already puts `javax.annotation-api` in `shared/lib` | Fixed in patch 0003: P6-2 adds it. Until then a site adds it to `shared/lib` or to the WAR |
+| B | Patch 0002 says uPortal-start already puts `javax.annotation-api` in `shared/lib`, and nothing did | Fixed, as the coordinator asked, by making it true. With `-PjakartaTransform`, `tomcatConfig` adds `javax.annotation-api` 1.3.2 to `shared/lib`, removes it again without the property, and fails if it is missing (seeded: without the dependency, "javax.annotation-api is missing from .gradle/tomcat/shared/lib"). The deploy check then passes with `build/jakarta` made from the managed `shared/lib`, without a manual step (exit 0). Patch 0003 names the property and the task |
 | Minor | A FreeMarker or Velocity comment that names `javax.servlet` fails the transform | Fixed. `.ftl` and `.vm` comments are stripped before the scan, with a test |
 | 14 | No checksum step for Tomcat and Ant in the deploy check docs | Fixed in the docs. The migration tool itself is pinned by SHA-256 (42a559c) |
 
