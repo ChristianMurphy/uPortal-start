@@ -32,7 +32,9 @@ has no `build/war-transform` branch.
 * **UPGRADING-6.0 text** for uPortal, as a patch in `.claude/handoff/war-transform/`.
 
 Beyond the brief: `tests/jakarta/deploy-check.sh` is committed, so a later step (P6-2) can run it
-in CI.
+in CI. buildSrc checks the migration tool's jar against a pinned SHA-256
+(`jakartaeeMigrationSha256`). The note proposes a correction to ADR 0011 and the first steps of
+P6-2.
 
 Open:
 
@@ -257,6 +259,70 @@ Without esup-filemanager and ResourceServingWebapp, FeedbackPortlet (Spring 3.2.
 bundled WAR left that needs `overlays/patches/spring3-jsp-el`. cas-proxy-test-portlet is on Spring
 4.2.5 and doesn't need it.
 
+## Proposed correction to ADR 0011 (uPortal)
+
+The ADR's Decision Outcome, item 4, reads: "uPortal-start's overlay build runs Tomcat's
+Jakarta migration tool on each bundled WAR, with a narrow profile that renames only what Tomcat
+provides (servlet, JSP, EL and WebSocket) and leaves each WAR's own `javax.persistence` and
+`javax.mail` alone."
+
+What is true: none of the tool's own profiles does that. `SERVLET` renames only `javax.servlet`
+(JSP included) and leaves `javax.el` and `javax.websocket`, which JSTL 1.2.5 and Spring use.
+`TOMCAT`, the default and the one Tomcat's `legacyAppBase` uses, also renames the parts of
+`javax.annotation`, `javax.ejb`, `javax.mail`, `javax.persistence` and `javax.transaction` that
+Tomcat's annotation scanner reads. `EE` renames every Java EE package. The tool's API takes any
+`EESpecProfile`, so the narrow profile is one uPortal-start supplies (`NarrowProfile`).
+
+Evidence: step 1 of this note. With `TOMCAT`, 72 to 838 more classes per Hibernate portlet WAR
+use `jakarta.persistence`, the most in SimpleContentPortlet. In FeedbackPortlet 207 more classes
+use `jakarta.mail`. With `NarrowProfile`, the only new `jakarta` names in any WAR are the four
+package families. `WarTransformTest.renamesTheContainerApisAndNothingElse`
+fails if the profile renames `javax.persistence` (a seeded fault).
+
+Proposed text for item 4:
+
+> 4. **Portlet WARs transformed at build time (opt-in in uPortal-start, `-PjakartaTransform`).**
+>    uPortal-start's overlay build runs Tomcat's Jakarta migration tool on each bundled WAR with a
+>    profile of its own that renames only what Tomcat provides: `javax.servlet` (with JSP and
+>    JSTL), `javax.el`, `javax.websocket` and `javax.security.auth.message`. None of the tool's
+>    own profiles does this: `TOMCAT` also renames parts of `javax.persistence`,
+>    `javax.transaction`, `javax.ejb`, `javax.mail` and `javax.annotation`, which the WARs package
+>    and use under their `javax` names. A per-WAR exclude list, each line with a reason, handles
+>    jars the tool can't read or must leave alone. The build fails when the tool stops, or when a
+>    file read at run time still uses a renamed name. A linkage scanner fails the build when a WAR
+>    references a class or method that Servlet 6 removed.
+
+Proposed addition under "Convert portlet WARs at deploy time with Tomcat's `legacyAppBase`":
+
+> * Bad, because its default profile (`TOMCAT`) also renames parts of `javax.persistence`,
+>   `javax.transaction` and `javax.mail`, which the portlet WARs package themselves.
+
+Proposed addition under "More Information":
+
+> * Eclipse Transformer 1.0.0 was compared on the 14 bundled WARs and not chosen. It doesn't
+>   rewrite generic signatures that start with type parameters, such as spring-web's
+>   `WebUtils.getNativeRequest`, so reflection on those methods fails after the transform.
+>   (uPortal-start, `docs/developer/modernization/notes/war-transform.md`.)
+
+## Proposed first steps of P6-2
+
+To take the standalone check to a running portal once uPortal is on `jakarta` (P6-1):
+
+1. Install Tomcat 10.1 through `tomcatInstall` (`tomcatVersion`), with the `server.xml` changes
+   P6-2 plans.
+2. Fill `shared/lib` from the Jakarta build: uPortal's `uPortal-pluto-*` jars, and the portlet API
+   jar passed through `jakartaTransformWar`, or a uPortal module that publishes it, as ADR 0011
+   item 3 says. Run `jakartaTransformWar` on `ccpp` too. `person-directory-api` doesn't change.
+3. Have `tomcatDeploy` deploy `build/jakarta/<name>.war` for every overlay except uPortal when
+   `-PjakartaTransform` is set. `GradleTomcatDeployPlugin` picks the file today.
+4. Run `portalInit` with the property, then `tests/jakarta/deploy-check.sh` against the managed
+   Tomcat (it should then take the installed Tomcat instead of a tarball). Expect each
+   `PortletServlet` to register now that `PlutoServices` exists.
+5. Run the Playwright suite and the Pluto test suite spec (ADR 0010). They are the first tests
+   that render the transformed portlets.
+6. Add a CI job for steps 4 and 5 beside `integration.yml`, and make the property the default
+   once it passes.
+
 ## UPGRADING-6.0.md (uPortal)
 
 The section "Portlet WARs are transformed from javax to jakarta" is a patch for uPortal in
@@ -270,6 +336,12 @@ All on this machine, 2026-12-05, OpenJDK 11.0.33 for the portal, Tomcat and the 
 Gradle daemon on OpenJDK 21. No browser was used. Maven Central answered 429, so local builds used
 Google's mirror through an init script outside the repository (guide section 8).
 
+* The migration tool: `jakartaeeMigrationSha256` pins the SHA-256 of
+  `jakartaee-migration-1.0.13-shaded.jar`. Before pinning it, I checked the jar against Maven
+  Central's SHA-1 and its PGP signature (good, key `A9C5DF4D22E99998D9875A5110C01C5A2F6059E7`,
+  Mark Thomas, in Tomcat's KEYS). A wrong value in `gradle.properties` stops `:buildSrc:compileJava`
+  with `Checksum mismatch for ...jakartaee-migration-1.0.13-shaded.jar`. A `gradle.properties`
+  without the two new keys still builds, because buildSrc takes them from the example.
 * `./gradlew :buildSrc:test`: 17 tests pass (`WarTransformTest` 6, `RemovedApiScannerTest` 5,
   `SnapshotComparisonTest` 6). CI's `CI.yml` already runs `:buildSrc:test`.
 * Seeded faults, each reverted and never committed:
