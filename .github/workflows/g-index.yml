@@ -460,7 +460,11 @@ jobs:
   staged-mark:
     name: Record the pass for this tree
     needs: [staged, uportal, g-index]
-    if: ${{ needs.staged.outputs.mark == 'true' }}
+    # A topic push (<type>/<topic>) skips some jobs by design (G-index and the replay when the push
+    # doesn't touch what they test), so there a skipped job counts
+    if: >-
+      ${{ !cancelled() && needs.staged.outputs.mark == 'true' && !contains(needs.*.result, 'failure')
+      && !contains(needs.*.result, 'cancelled') && (needs.staged.outputs.kind == 'topic' || !contains(needs.*.result, 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
