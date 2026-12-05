@@ -1,7 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { loginViaUrl } from "../utils/ux-general-utils";
 import { ownUser } from "../utils/own-users";
-import { raceRounds, raceTwoSessions } from "../utils/two-sessions";
+import {
+  raceRounds,
+  raceTwoSessions,
+  readyToRace,
+} from "../utils/two-sessions";
 import {
   ADDED,
   ANCHOR,
@@ -51,7 +55,10 @@ test.describe("Two layout saves of one user at once", () => {
       title: "add and move",
       rounds: raceRounds(3),
       roundSeconds: 20,
-      prepare: async ({ page }) => loginViaUrl(page, user),
+      prepare: async (session) => {
+        await loginViaUrl(session.page, user);
+        await readyToRace(session);
+      },
       act: [
         async ({ page }) =>
           layoutAction(page, {
@@ -79,6 +86,8 @@ test.describe("Two layout saves of one user at once", () => {
             "the tab's other portlets": [...welcome.portlets].sort(byName),
           },
           actual: {
+            // Tighten to both edits once the lost-edits fault is fixed
+            // (two-session-layout-lost-edits.red.spec.ts)
             "at least one edit kept": added.length > 0 || movedAbove(after),
             "copies of the added portlet":
               added.length <= 1 ? "at most 1" : added.length,
@@ -101,7 +110,10 @@ test.describe("Two layout saves of one user at once", () => {
       title: "two tab adds",
       rounds: raceRounds(3),
       roundSeconds: 20,
-      prepare: async ({ page }) => loginViaUrl(page, user),
+      prepare: async (session) => {
+        await loginViaUrl(session.page, user);
+        await readyToRace(session);
+      },
       act: [
         async ({ page }, round) =>
           layoutAction(page, {
@@ -132,6 +144,7 @@ test.describe("Two layout saves of one user at once", () => {
             "added tabs are this round's, each once":
               added.every((name) => allowed.has(name)) &&
               new Set(added).size === added.length,
+            // Tighten to both tabs once the lost-edits fault is fixed
             "at least one added tab": added.length > 0,
             ...(added.every((name) => allowed.has(name))
               ? {}
