@@ -222,6 +222,10 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           UPORTAL_REPOSITORY: ${{ steps.source.outputs.repository }}
           UPORTAL_SHA: ${{ steps.source.outputs.sha }}
+          # The workflows of a push start together: wait for Integration's build of the same
+          # commit when it is already running, instead of building it again
+          LEADER_WORKFLOW: ${{ github.event_name == 'push' && 'integration.yml' || '' }}
+          HEAD_SHA: ${{ github.sha }}
         run: plan/.github/scripts/find-uportal-build.sh
       - name: Checkout uPortal
         if: ${{ steps.mode.outputs.replay == 'true' }}
