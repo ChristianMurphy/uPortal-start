@@ -31,6 +31,14 @@ const OWN_USERS = {
   bystander: "Bea",
   background: "Nina",
   news: "Ned",
+  // The two-session races (two-sessions.ts), one user each
+  stale: "Stella",
+  pairsignin: "Pia",
+  pairlogout: "Lars",
+  pairlayout: "Lia",
+  pairtabs: "Tad",
+  pairprefs: "Pru",
+  pairwindow: "Wim",
 } as const;
 
 export type OwnUser = keyof typeof OWN_USERS;
