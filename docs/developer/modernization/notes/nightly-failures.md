@@ -104,9 +104,16 @@ Oracle. The skip tests `family "$SOURCE" = oracle`, and `family` cut the name at
 `family` now gives `oracle` for both Oracle names and is unchanged for the others (checked for
 every file in `tests/db/vendors`).
 
-Evidence of the fix: pending, Migration equivalence nightly run 47533546049 on this branch. Expected: the job gets past 5.17, then dbMigrate copies
-into hsqldb and 6.0's export on hsqldb meets the PAGS bug of section 1, because the copy keeps
-Oracle's NULLs.
+Evidence of the fix: Migration equivalence nightly run 47533546049 on this branch, job
+145716737604. 5.17 no longer exports (the summary row says "not exported (MOD-I200)"), and the job
+gets to dbMigrate. It fails there on the dbMigrate bug of section 4, on another `LONG` column:
+
+```text
+ERROR: StatementCallback; bad SQL grammar [SELECT COUNT(*) FROM "UPORTAL"."NEWS_PARAMETER" WHERE LENGTH("NEWS_PARAMETER_VALUE") > 16777216] / ORA-00932: inconsistent datatypes: expected CHAR got LONG
+```
+
+Once dbMigrate is fixed, I expect 6.0's export on hsqldb to meet the PAGS bug of section 1, because
+the copy keeps Oracle's NULLs.
 
 ## 3. MariaDB into SQL Server 2025
 
@@ -137,7 +144,9 @@ ERROR: StatementCallback; bad SQL grammar [SELECT COUNT(*) FROM "UPORTAL"."TOPIC
 dbMigrate checks that no source value is longer than the target column. HSQLDB's long text type
 holds 16777216 characters, so the check runs for this target only; the other oracle-xe-21 pairs
 passed. `TOPIC.DESCRP` (Announcements) is a `LONG` column on Oracle, and Oracle can't apply
-`LENGTH()` to `LONG`. This is a bug in uPortal-db-migrate (uPortal repository). Proposed fix: skip
+`LENGTH()` to `LONG`. The equivalence copy into hsqldb (section 2) fails the same way on
+`NEWS_PARAMETER.NEWS_PARAMETER_VALUE`, so the fix must cover every `LONG` column, not one table.
+This is a bug in uPortal-db-migrate (uPortal repository). Proposed fix: skip
 the length query for Oracle `LONG` and `LONG RAW` columns (their data can only be read row by row),
 or measure them while copying. A `LONG` holds at most 2 GB, so the copy can still fail for a value
 over the target's limit, and then the copy's own error names the row.
