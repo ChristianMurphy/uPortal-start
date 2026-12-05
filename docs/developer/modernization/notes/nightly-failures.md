@@ -223,9 +223,26 @@ All ten snapshots failed, so no single page changed:
 | --- | --- | --- |
 | desktop and phone | guest-welcome, student-home, admin-home, admin-portlet-manager, student-maximized-portlet | 2 % to 33 % |
 
-The job kept no images, so what changed can't be shown from run 42823115932, and I didn't
-re-baseline. The `ci` commit uploads `test-results/` (expected, actual and diff images) when a
-browser job fails. The pictures come from the next Integration nightly run on this branch.
+Run 42823115932 kept no images. Integration nightly run 47535788504 on this branch (uPortal
+3e99142) fails the same ten snapshots and uploads them (artifact `integration-browsers-visual`, job
+145724689470). The expected, actual and diff images show the same changes on every page:
+
+- The header search. The baseline has a full-width field (about 34 px tall, 15 px text, an icon
+  button), level with the title. Now it is a small field with a "Search" button (about 24 px tall,
+  about 11 px text) near the top of the header. This is the whole red area in the desktop diffs.
+- The tab labels sit about 4 px further right.
+- On the maximised portlet page, the footer links are underlined differently.
+- On the phone, the baseline itself is broken: the navigation bar covers the "uPortal" title. The
+  new header has a menu button, the whole title and the small search, so the change is the large
+  pixel count (19 % to 33 %).
+
+The header and phone changes look intended, and the new phone header is better. The search control
+is the open question: at 24 px tall with 11 px text it is a smaller target than before and smaller
+than the 44 px usually asked of touch targets, and iOS zooms into a field with text under 16 px. I
+couldn't find which uPortal change made it, because this session can't read uPortal. I did not
+re-baseline: the owner or the search work should first say whether the small search is intended.
+If it is, `tests/visual/fetch-snapshots.sh` records the new images from the next nightly run with
+the old ones deleted (docs/browser-a11y-tests.md).
 
 ## 9. Which sets to add to staging
 
