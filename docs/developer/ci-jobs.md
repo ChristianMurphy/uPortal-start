@@ -2,18 +2,37 @@
 
 This page lists what each uPortal-start workflow runs for each kind of push. The rules for
 workstream branches (`<type>/<topic>`, such as `fix/layout-save-lock`) are prototype only (MOD-D30,
-MOD-D55, MOD-I306) and go before upstreaming. A staging branch (`staging/landing-<n>`) counts
-as the integration branch (`feat/uportal-6`). So does a manual run on any branch, except in `Migration equivalence`,
-which gives a manual run on a workstream branch the workstream set. The nightly run is the schedule or a manual run with `nightly` ticked. `CI` has no
-schedule. Its nightly set runs only from a manual run.
+MOD-D55, MOD-I306) and go before upstreaming. A push to a workstream branch runs `CI` and
+`Workflow lint` only. The slow workflows (`Integration`, `G-index`, `Migration equivalence` and
+`HTTP replay`) run on a push to a staging branch (`staging/landing-<n>`) or the integration branch
+(`feat/uportal-6`), and on a workstream branch only when started by hand: the staging branch of a
+landing is the proof. A staging branch counts as the integration branch. A manual run on a
+workstream branch runs the workstream set of `Integration` and `Migration equivalence`, and the
+integration branch's set of the others. The nightly run is the schedule or a manual run with
+`nightly` ticked. `CI` has no schedule. Its nightly set runs only from a manual run.
 
-| Workflow | Push to a workstream branch | Integration branch, staging branch, manual run | Nightly |
-| --- | --- | --- | --- |
-| `CI` | Linux with Temurin, one cell | Linux, Windows and macOS with Temurin | Those, plus Linux with Zulu and Corretto |
-| `Integration` | The uPortal build, Playwright on HSQLDB (local login, and the auth specs with CAS), the harness and Playwright on PostgreSQL 18, the two-node cluster, the query budgets, one G-migrate pair | Everything on the left, the harness on every 6.0 database, Playwright on MariaDB 12.3, the small G-migrate set | Also MySQL 9.7 and the wide G-migrate set, at most 6 pairs at once |
-| `G-index` | Only when the push changes persistence, SQL, schema, data files or G-index itself, and then the light form (see below) | PostgreSQL 18 at scale 0.01, then the seeded faults | PostgreSQL 18 and MariaDB 12.3 at scale 0.05 |
-| `Migration equivalence` | PostgreSQL 18 in place and one copy | HSQLDB, PostgreSQL 18 and MariaDB 12.3 in place, two copies | Every runtime server in place, a copy from and into every vendor |
-| `HTTP replay` | Only when the push changes `tests/replay` or the workflow | Every push | Not scheduled |
+| Workflow | Push to a workstream branch | Manual run on a workstream branch | Integration branch, staging branch | Nightly |
+| --- | --- | --- | --- | --- |
+| `CI` | Linux with Temurin, one cell | Linux, Windows and macOS with Temurin | Linux, Windows and macOS with Temurin | Those, plus Linux with Zulu and Corretto |
+| `Integration` | Doesn't run | The uPortal build, Playwright on HSQLDB (local login, and the auth specs with CAS), the harness and Playwright on PostgreSQL 18, the two-node cluster, the query budgets, one G-migrate pair | Everything on the left, the harness on every 6.0 database, Playwright on MariaDB 12.3, the small G-migrate set | Also MySQL 9.7 and the wide G-migrate set, at most 6 pairs at once |
+| `G-index` | Doesn't run | PostgreSQL 18 at scale 0.01, then the seeded faults | The same | PostgreSQL 18 and MariaDB 12.3 at scale 0.05 |
+| `Migration equivalence` | Doesn't run | PostgreSQL 18 in place and one copy | HSQLDB, PostgreSQL 18 and MariaDB 12.3 in place, two copies | Every runtime server in place, a copy from and into every vendor |
+| `HTTP replay` | Doesn't run | The replay against 5.17 | Every push | Not scheduled |
+
+## Starting a slow workflow by hand
+
+When your change needs a slow workflow before the landing (the agent guide's table of checks says
+which), start it on your branch with the REST API:
+
+```bash
+gh api -X POST repos/ChristianMurphy/uPortal-start/actions/workflows/integration.yml/dispatches \
+  -f ref=fix/my-topic
+# the others: g-index.yml, migration-equivalence.yml, replay.yml; add -f 'inputs[uportal-ref]=<ref>'
+# to build another uPortal than the branch of the same name
+```
+
+The run builds the uPortal branch of the same name, else the integration branch, as a push run
+does. A newer push to the branch doesn't cancel a manual run.
 
 The `CI` workflow's `commits`, `prose` and `lint` jobs run on every push. `lint` runs
 `npm run lint`: tsc, type coverage and ESLint over the tests.
@@ -112,6 +131,10 @@ and its Windows and macOS cells still resolve every dependency from Maven Centra
 with a table of examples.
 
 ## G-index on a workstream push
+
+A push to a workstream branch doesn't start G-index now, and a manual run on such a branch runs the
+full form. The rule below applies to a workstream push only. It stays in place for when such a push
+starts G-index again.
 
 The `Build uPortal` job of `g-index.yml` compares the branch with the integration branch in
 uPortal-start and, if uPortal has a branch of the same name, in uPortal. The paths that count are in

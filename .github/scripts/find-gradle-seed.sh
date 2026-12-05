@@ -20,7 +20,7 @@
 # (the Gradle user home), GITHUB_OUTPUT, GITHUB_ENV, and GH_TOKEN for gh.
 # Outputs: run-id=<id> when a seed is to be downloaded.
 # Exit status: 0, unless an output can't be written. An API failure means "no seed": the job
-# resolves from Maven Central as before.
+# resolves every dependency itself, as before.
 # The table test is .github/scripts/find-gradle-seed.test.sh.
 #
 set -uo pipefail
@@ -81,5 +81,5 @@ while read -r artifact run head branch; do
     echo "Gradle seed: artifact $artifact of run $run on $branch"
     exit 0
 done <<< "$artifacts"
-echo "Gradle seed: no seed from the integration branch, so the job resolves from Maven Central"
+echo "Gradle seed: no seed from the integration branch, so the job resolves every dependency (through the Maven Central mirror unless CENTRAL_MIRROR is off)"
 exit 0

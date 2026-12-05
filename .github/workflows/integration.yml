@@ -23,32 +23,26 @@ name: Integration
 # Every database runs as a throwaway container that the scripts start from the image (pinned by
 # digest) in tests/db/vendors/<vendor>.properties, or as uPortal-start's own HSQLDB server.
 #
-# Prototype only (MOD-D30): a push to a workstream branch (<type>/<topic>) runs a
-# light profile to spare the account's runners: the uPortal build, Playwright on HSQLDB (local
+# Prototype only (MOD-D30): a push to a workstream branch (<type>/<topic>) doesn't start this
+# workflow; the staging branch of a landing is its proof. A manual run on a workstream branch runs
+# a light profile to spare the account's runners: the uPortal build, Playwright on HSQLDB (local
 # login, and the auth specs with CAS), the harness and Playwright on PostgreSQL 18, the query
-# budgets and one cross-vendor G-migrate pair. A manual run on a workstream branch, a push to a
-# staging branch (staging/landing-<n>, where a landing is tested before it is pushed)
-# and the integration branch run everything above, and the schedule or nightly=true the nightly
-# sets.
+# budgets and one cross-vendor G-migrate pair. A push to a staging branch (staging/landing-<n>,
+# where a landing is tested before it is pushed) and to the integration branch runs everything
+# above, and the schedule or nightly=true the nightly sets.
 #
 on:
   push:
     branches:
-      # Prototype only (MOD-I74): run the integration tests on the modernization
-      # integration branches. Drop this trigger before upstreaming.
+      # Prototype only (MOD-I74): the integration branch and the staging branches. A topic
+      # branch (<type>/<topic>) runs this workflow only when started by hand; the staging
+      # branch of a landing is its proof. Drop this trigger before upstreaming.
       # The names are in .github/scripts/branches.sh, and its table test checks this list.
-      # 'ccr-*' is the scheme from before 2026-11-10. Drop it when those branches are deleted.
-      - 'ccr-*'
-      - 'feat/**'
-      - 'fix/**'
-      - 'ci/**'
-      - 'docs/**'
-      - 'test/**'
-      - 'build/**'
-      - 'refactor/**'
-      - 'chore/**'
-      - 'perf/**'
+      # The ccr-43ba0785-hzlrj5 names are the scheme from before 2026-11-10.
+      - 'feat/uportal-6'
       - 'staging/landing-*'
+      - 'ccr-43ba0785-hzlrj5'
+      - 'ccr-43ba0785-hzlrj5-landing-*'
   schedule:
     - cron: '41 4 * * *'
   workflow_dispatch:
@@ -177,12 +171,12 @@ jobs:
             tests/db/vendors
           path: plan
       # nightly: the schedule or a manual nightly run; workstream (prototype only, MOD-D30): a
-      # push to a <type>/<topic> branch that isn't a staging branch
+      # manual run on a <type>/<topic> branch, which a push no longer starts
       # (staging/landing-<n>); push: everything else, manual runs included
       - name: Choose the set
         id: set
         env:
-          SET: ${{ (github.event_name == 'schedule' || inputs.nightly == true) && 'nightly' || needs.staged.outputs.kind == 'topic' && github.event_name != 'workflow_dispatch' && 'workstream' || 'push' }}
+          SET: ${{ (github.event_name == 'schedule' || inputs.nightly == true) && 'nightly' || needs.staged.outputs.kind == 'topic' && 'workstream' || 'push' }}
         run: |
           echo "set=$SET" >> "$GITHUB_OUTPUT"
           echo "::notice title=Integration set::$SET"
