@@ -106,6 +106,16 @@ subprojects {
     apply plugin: org.apereo.portal.start.gradle.plugins.RemovedApiScanPlugin
 
     /*
+     * Opt-in:  -PjakartaTransform adds 'jakartaWar', which transforms the WAR from javax to jakarta
+     * (ADR 0011) into build/jakarta, with a report in build/reports/jakarta-transform.txt.  Not for
+     * the uPortal overlay, which moves to jakarta in its source.  Without the property the build is
+     * unchanged.
+     */
+    if (rootProject.findProperty('jakartaTransform') != null && project.name != 'uPortal') {
+        apply plugin: org.apereo.portal.start.gradle.plugins.JakartaTransformPlugin
+    }
+
+    /*
      * The uPortal overlay first (MOD-I343).  Its chain (war, plutoAssemble, removedApiScan,
      * tomcatDeploy, dataInit) is the longest, and Gradle reached it near the end, in the order of
      * the project names:  in portalInit it started at 86 s and ended the build at 175 s.  The other
