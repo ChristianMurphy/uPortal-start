@@ -4,7 +4,8 @@
 
 Branch `ci/faster-builds` in uPortal-start, from `feat/uportal-6` at `56c8c36c9`. The uPortal
 half is the branch of the same name in uPortal (another session). Seven commits, each with its
-own reason and numbers. Status: in progress, the proof run is waiting for runners.
+own reason and numbers. The uPortal half's three patches for this repository (reference branch
+`ci/faster-builds-handoff`) are folded in: see "The handoff patches". Status: in progress, the proof run is waiting for runners.
 
 Ranked by runner minutes saved per day, at about 40 topic pushes a day:
 
@@ -14,9 +15,10 @@ Ranked by runner minutes saved per day, at about 40 topic pushes a day:
 | 2 | `ci: seed topic and staging Gradle homes from integration` | Item 2 | About 7 runner minutes for each new branch, and the 429 failures from Maven Central: 2 jobs on 2026-12-05 |
 | 3 | `ci: skip G-index's seeded faults on topic pushes that keep the audit` | Item 5, the part that loses no coverage | 238 s of the 40 minute G-index job, about 70 runner minutes a day |
 | 4 | `ci: wait for Integration's uPortal build of the same push` | Item 1 | 57 % fewer uPortal builds (each one goes to Maven Central without a cache); no runner minutes |
-| 5 | `ci: give the Playwright install a time limit and one more try` | Item 3 | A hung install costs 10 minutes at most instead of up to 58 (3 jobs on 2026-11-10) |
-| 6 | `ci: run at most 4 nightly G-migrate pairs at once` | Item 4 | A push during a nightly run no longer waits behind 36 pairs (88 minutes instead of 24 on 2026-11-10) |
+| 5 | `ci: give the Playwright install a time limit and one more try`, then `ci: run the browser install through install-browsers.sh` | Item 3 | A hung install costs 15 minutes at most instead of up to 58 (3 jobs on 2026-11-10) |
+| 6 | `ci: run at most 4 nightly G-migrate pairs at once`, then `ci: run at most 6 G-migrate pairs at once in every set` | Item 4 | A push during a nightly run no longer waits behind 36 pairs (88 minutes instead of 24 on 2026-11-10) |
 | 7 | `ci: never cancel a run on a staging branch` | Item 7 | 5 staging runs cancelled before they recorded a marker |
+| 8 | `fix(g-index): fail the deploy step when Gradle fails` | MOD-I353 | 8 minutes of each failed G-index deploy, and the cause in the log |
 
 Item 5, G-index on topic pushes: a proposal for the coordinator below, not a change.
 Proof runs and what is still unproven: see "Proof runs".
@@ -112,12 +114,15 @@ The 429 also reached this session's own `./gradlew` on 2026-12-05: Maven Central
    and the old `ccr-43ba0785-hzlrj5-landing-` prefix, Workflow lint gets the same rule, and
    `branches.test.sh` checks the line in every workflow.
 2. Playwright install. The local action `.github/actions/playwright-browsers` caches the browsers
-   by Playwright version, runs `npx playwright install-deps` and `npx playwright install` as two
-   commands, each with a 5 minute limit and one more try. Only the install is tried again. zizmor's
+   by Playwright version and runs `.github/scripts/install-browsers.sh` (handoff patch 0002): 300 s
+   a try, at most three tries, every process of a stopped try killed. Only the install is tried
+   again. The log of job 129639358458 shows the hang was in apt-get update, the `--with-deps`
+   part. zizmor's
    latest release asks for the new `$/` form of a local action, which the pinned actionlint 1.7.12
    rejects, so the `uses:` lines keep `./` with an inline ignore.
-3. Nightly cap. The G-migrate matrix has `max-parallel` 4 in the nightly set. The 36 pairs take
-   about 105 minutes with free runners instead of 25; run 42823115932 took 155 anyway.
+3. Nightly cap. The G-migrate matrix has `max-parallel: 6` (handoff patch 0003; this branch first
+   had 4 for the nightly set alone). A push or staging set has 6 pairs, so only the nightly set of
+   36 waits: about 70 minutes with free runners instead of 25; run 42823115932 took 155 anyway.
 4. Gradle seed. On a passing push to the integration branch, `Playwright: postgres-18` resolves
    the JDBC driver of each vendor and uploads `~/.gradle/caches/modules-2` and
    `~/.gradle/wrapper/dists` as `gradle-home-seed` (5 days). The local action
@@ -136,7 +141,23 @@ The 429 also reached this session's own `./gradlew` on 2026-12-05: Maven Central
    the integration branch, staging branches and its own branch; integration and staging trust no
    topic, and one topic doesn't trust another. A topic run records its marker. 13 new rows in
    `staged.test.sh`, 4 changed: a topic push now asks. I wrote this from the brief before the
-   uPortal commit `0347832f5` reached me, and it still has to be compared with that commit.
+   uPortal commit `0347832f5` reached me. Compared with handoff patch 0001 afterwards: the script
+   and the rows match in substance, and the patch's marker job, which counts a job skipped by design
+   on a topic push, is the separate commit `ci: count a job skipped by design when a topic records
+   its marker`.
+8. MOD-I353. `prepare()` in `gindex.sh` read `PIPESTATUS[0]` after `... | grep ... || true`, which
+   holds the status of `true` when grep prints nothing. The `|| true` now sits inside the pipeline.
+
+All 11 matrices in this repository already have `fail-fast: false`, so the uPortal half's
+`fail-fast` change has nothing to do here.
+
+## The handoff patches
+
+* 0001, topic markers: taken. The script logic was already here; the marker job condition was new
+  and is its own commit.
+* 0002, `install-browsers.sh`: taken, script and table test as written, called from the
+  `playwright-browsers` action, which keeps the cache by version. One implementation.
+* 0003, `max-parallel`: taken as 6 for every set, in place of this branch's 4 for the nightly set.
 
 ## Item 5: G-index on topic pushes, a proposal
 
@@ -146,7 +167,11 @@ change), and 11 integration and 4 staging jobs passed. That is about 1,370 runne
 finding. Its earlier catches are in `g-index.md`: the R8 experiment (dropping the
 `idx_up_*_grp` indexes turned the aggregation query into a full scan), the first runs that wrote
 R12 to R15, and run 38130071085, where Hibernate 5.2 renumbered aliases and the allowlist stopped
-matching.
+matching. The coordinator's summary of the uPortal log: its findings are baseline product
+findings (MOD-I184 to MOD-I189, MOD-I243), MOD-I240 was the false alarm above and will likely come
+back at each Hibernate step, MOD-I306 and MOD-D55 made the change check, and no row records
+G-index catching a regression that a topic introduced. The risk it guards against is a new query
+without an index, or a dropped index, from a topic that touches persistence.
 
 Options, from cheapest to dearest in coverage:
 
@@ -173,9 +198,11 @@ Pending: the first run of the branch with every commit is queued.
   minutes, 155 with G-index; 11 % of runs cancelled (30 superseded, 20 by hand); outside causes:
   34 Gradle download failures, 2 Maven Central 429s, 3 hung Playwright installs.
 * MOD-I?: staging runs are never cancelled by a newer push (5 were).
-* MOD-I?: Playwright browser install in a local action with a 5 minute limit and one more try of
-  the install alone.
-* MOD-I?: the nightly G-migrate set runs at most 4 pairs at once.
+* MOD-I?: Playwright browser install through `install-browsers.sh`, 300 s a try, three tries of
+  the install alone, with the browser cache by version.
+* MOD-I?: G-migrate runs at most 6 pairs at once, so the nightly set of 36 no longer takes the
+  account's runners.
+* MOD-I?: MOD-I353 fixed: a failed G-index deploy fails its own step.
 * MOD-I?: topic and staging branches read the integration branch's Gradle home from the artifact
   `gradle-home-seed` and save no Gradle cache.
 * MOD-I?: G-index, Migration equivalence and HTTP replay wait for Integration's uPortal build of
