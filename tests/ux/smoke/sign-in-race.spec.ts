@@ -152,16 +152,17 @@ test.describe("A request with the session id from before a sign-in", () => {
     );
     expect(late.status).toBe(302);
     // The 302 sets the marker for the window, and no session cookie
+    const marker =
+      (late.setCookie ?? "")
+        .split("\n")
+        .find((line) => line.startsWith(`${RETRY_COOKIE}=`)) ?? "";
+    const attributes = marker.split(";").map((part) => part.trim());
+    expect(attributes).toContain(`${RETRY_COOKIE}=1`);
+    expect(attributes).toContain(`Max-Age=${REPLACED_ID_WINDOW_MS / 1000}`);
+    expect(attributes).toContain(
+      `Path=${new URL(config.url).pathname.replace(/\/$/, "")}`,
+    );
     const setCookie = late.setCookie ?? "";
-    expect(setCookie).toContain(`${RETRY_COOKIE}=1`);
-    expect(setCookie).toMatch(
-      new RegExp(`${RETRY_COOKIE}=1;.*Max-Age=${REPLACED_ID_WINDOW_MS / 1000}`),
-    );
-    expect(setCookie).toMatch(
-      new RegExp(
-        `${RETRY_COOKIE}=1;.*Path=${new URL(config.url).pathname.replace(/\/$/, "")}(;|$)`,
-      ),
-    );
     expect(setCookie).not.toContain("JSESSIONID=");
 
     // The redirect happens once: a page load that comes back with the old id
