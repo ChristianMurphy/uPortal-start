@@ -1,15 +1,16 @@
 # The javax to jakarta WAR transform (handoff)
 
-Topic branch `build/war-transform`, in uPortal-start only. uPortal has no branch of this name (see
-"Report"), so uPortal-start's runs build uPortal's integration branch. ADR 0011, step 4, and
+Topic branch `build/war-transform` in uPortal-start. uPortal's branch of the same name holds only
+the UPGRADING-6.0 section, which the coordinator applied from `.claude/handoff/war-transform/`
+(see "Report"). ADR 0011, step 4, and
 row P5-m of the readiness survey (`.claude/modernization/research/jakarta-readiness.md` in
 uPortal, sections 2.6 and 4).
 
 ## Report
 
-Status: ready for review. Pushed in uPortal-start only. Head: see the branch, the last commit is
-this note. CI: the push runs of that head. They build uPortal's integration branch, because uPortal
-has no `build/war-transform` branch.
+Status: review findings fixed (see "Review"), ready for a second look. Head: see the branch.
+CI: the push runs of that head. They build uPortal's `build/war-transform` (071974fd4f, the
+integration tip f3c9d78 plus the UPGRADING-6.0 section).
 
 * **Done.** An opt-in Gradle step transforms every bundled overlay WAR except uPortal from `javax`
   to `jakarta` (`-PjakartaTransform`, `jakartaWar`), with a narrow profile, per-WAR excludes
@@ -18,8 +19,11 @@ has no `build/war-transform` branch.
   unchanged.
 * **Tool.** Tomcat's migration tool 1.0.13 with a profile of our own (`NarrowProfile`). Eclipse
   Transformer 1.0.0 left renamed names in all 14 WARs (generic signatures), and Tomcat's own
-  `TOMCAT` profile renames parts of `javax.persistence`, `javax.transaction` and `javax.mail` that
-  the portlets need as `javax` (step 1).
+  `TOMCAT` profile renames all of `javax.persistence`, `javax.ejb` and `javax.mail`, `javax.transaction` except `javax.transaction.xa`, and the JSR-250 classes of `javax.annotation`, which the portlets need as `javax` (step 1).
+* **JSR-250.** Tomcat 10.1 doesn't provide `javax.annotation`, which Tomcat 9 did. Six bundled WARs
+  don't package it, and in esup-filemanager Spring then ignores `@Resource` without an error.
+  `javax.annotation-api` 1.3.2 belongs in `shared/lib`. The report and the deploy check now catch
+  it (step 3, "Review").
 * **Overlays.** All 14 transform: 8 cleanly, 6 with listed excludes (icu4j, Ehcache's agent files,
   bcutil, resource-server's `lib-provided`). Jars from uPortal are in WebProxyPortlet (5.17.3),
   CalendarPortlet and esup-filemanager (`uportal-search-api`) (step 2).
@@ -38,10 +42,10 @@ P6-2.
 
 Open:
 
-* **No uPortal branch.** `add_repo ChristianMurphy/uPortal` with push access was refused by this
-  session's permission check ("[Unauthorized Access]"). As the coordinator asked, the
-  UPGRADING-6.0 change is a patch in `.claude/handoff/war-transform/` to apply on uPortal, and
-  the LOG rows are in this note. The note stays at the path the guide gives for
+* **uPortal through patches.** `add_repo ChristianMurphy/uPortal` with push access was refused by
+  this session's permission check ("[Unauthorized Access]"). As the coordinator asked, the
+  uPortal changes are patches in `.claude/handoff/war-transform/`. 0001 is applied (071974fd4f).
+  0002, the JSR-250 correction to that section, is still to apply. The LOG rows are in this note. The note stays at the path the guide gives for
   uPortal-start-only work, and the coordinator moves it at landing.
 * No CI run of the deploy check (see "Evidence").
 * The branch's commits have no `Co-Authored-By` or session lines, as the brief says, although a
@@ -69,7 +73,7 @@ Open:
   renamed name fails the task unless an exclude accepts it.
 * `overlays/jakarta-transform-excludes.txt`: `webapp | jar glob | reason`, or
   `jar glob!/entry glob` to accept files inside a jar that the tool still transforms.
-* `WarTransformTest`: 6 tests with seeded WARs (see "Evidence").
+* `WarTransformTest`: 11 tests with seeded WARs (see "Evidence").
 * `tests/jakarta/deploy-check.sh` and `jakarta-verify.jspx`: deploy transformed WARs on a
   standalone Tomcat 10.1 and report on each (see step 3).
 * `docs/jakarta-war-transform.md`, for adopters and maintainers. It is added to `vale.sh docs`.
@@ -84,7 +88,7 @@ agent files and resource-server's `lib-provided` jars were accepted for every to
 | --- | --- | --- | --- | --- |
 | Run time per WAR | 4 to 10 s | 4 to 10 s | 6 to 20 s | 12 to 45 s |
 | icu4j 2.6.1's invalid class | stops with an error (exclude it) | stops | logs an error and exits 3, with the class copied | the same |
-| WARs with files still using renamed names | 0 of 14 | 0 of 14 | COMPARE_ET_NARROW | COMPARE_ET_DEFAULT |
+| WARs with files still using renamed names | 0 of 14 | 0 of 12 (2 stopped) | 14 of 14, in 1 to 8 jars each | 14 of 14, in 1 to 8 jars each |
 | Renames `javax.persistence`, `javax.transaction`, `javax.ejb`, `javax.mail` | no | yes: in Announcements 826 more classes use `jakarta.persistence` | no | yes, and `javax.annotation`, `javax.xml.bind`, `javax.validation` |
 
 The evidence for Tomcat's tool:
@@ -101,9 +105,8 @@ The evidence for Tomcat's tool:
   its default rules rename every Java EE package, which the portlets don't want.
 * Tomcat's tool rewrites every constant that starts with a renamed package, and its text converter
   covers XML, properties, JSON and service files. Its own `TOMCAT` profile is too wide for the
-  portlets: it renames the parts of `javax.persistence`, `javax.transaction`, `javax.ejb`,
-  `javax.mail` and `javax.annotation` that Tomcat's annotation scanner reads. The WARs package those
-  APIs themselves and Hibernate 3 to 5 reads them by their `javax` names. The tool's API takes any
+  portlets: it renames all of `javax.persistence`, `javax.ejb` and `javax.mail`, `javax.transaction` except `javax.transaction.xa`, and the JSR-250 classes of `javax.annotation`. The WARs that use JPA, mail or JTA package those APIs
+  themselves, and Hibernate 3 to 5 reads them by their `javax` names. The tool's API takes any
   `EESpecProfile`, so `NarrowProfile` gives the narrow profile ADR 0011 asked for. ADR 0011 says
   the narrow profile "renames only what Tomcat provides", and the tool's own profile doesn't do
   that.
@@ -165,8 +168,16 @@ Spring's startup or one of these classes loads it.
 Descriptors: no portlet's `web.xml`, `portlet.xml`, JSP or TLD needed a change. The `web.xml`
 files declare Servlet 2.3 (a DTD) to 3.0, which Tomcat 10.1 and 11 still accept, and
 resource-server has none. The `portlet.xml` files declare Portlet 1.0 or 2.0. cas-proxy-test-portlet
-and esup-filemanager name the 2.0 schema with `version="1.0"`, as they do on `javax`.
-VALIDATE_SENTENCE
+and esup-filemanager name the 2.0 schema with `version="1.0"`, as they do on `javax`. With
+`VALIDATE=1`, Tomcat 10.1 accepts every TLD and 12 of the 14 `web.xml` files. The other two fail
+on `javax` too (step 3).
+
+JSR-250: FeedbackPortlet, ResourceServingWebapp, basiclti-portlet, cas-proxy-test-portlet,
+esup-filemanager and pluto-testsuite package no `javax.annotation` API. On Tomcat 9 it came from
+Tomcat's `lib/annotations-api.jar`. Tomcat 10.1 has only `jakarta.annotation`. The report marks
+the four of them whose classes name `@Resource`, `@PostConstruct` or `@PreDestroy` (Feedback,
+ResourceServingWebapp, cas-proxy-test-portlet, esup-filemanager). basiclti-portlet and
+pluto-testsuite don't use the annotations.
 
 Jars from uPortal inside portlet WARs (they move to `jakarta` with uPortal, P6-1):
 
@@ -202,6 +213,8 @@ Setup, all local (no container was needed, so there is no CI job for this):
 | Without `portal.home` and the database | 10 of 14 | Calendar, NewsReader, SimpleContent and WebProxy stop in `ContextLoaderListener` on unresolved `portal.home` and `hibernate.*` placeholders: configuration, not the transform |
 | `portal.home` and HSQLDB | 14 of 14 | the results below |
 | The same with `VALIDATE=1` | 12 of 14 | WebProxyPortlet's and esup-filemanager's `web.xml` fail schema validation, unchanged by the transform (below) |
+| After the review, without `javax.annotation-api` in `shared/lib` | 14 of 14, check fails | `jsr250=MISSING` for the 6 WARs without the API. Spring's annotation processor isn't registered in esup-filemanager, Feedback, ResourceServingWebapp and cas-proxy-test-portlet |
+| After the review, with `javax.annotation-api` 1.3.2 in `shared/lib` | 14 of 14, check passes | every webapp sees `javax.annotation`. esup-filemanager's processor is registered. Feedback, ResourceServingWebapp and cas-proxy-test-portlet don't register it on Tomcat 9 and `javax` either (checked on the managed Tomcat 9.0.122) |
 
 With `portal.home` and HSQLDB:
 
@@ -268,9 +281,9 @@ provides (servlet, JSP, EL and WebSocket) and leaves each WAR's own `javax.persi
 
 What is true: none of the tool's own profiles does that. `SERVLET` renames only `javax.servlet`
 (JSP included) and leaves `javax.el` and `javax.websocket`, which JSTL 1.2.5 and Spring use.
-`TOMCAT`, the default and the one Tomcat's `legacyAppBase` uses, also renames the parts of
-`javax.annotation`, `javax.ejb`, `javax.mail`, `javax.persistence` and `javax.transaction` that
-Tomcat's annotation scanner reads. `EE` renames every Java EE package. The tool's API takes any
+`TOMCAT`, the default and the one Tomcat's `legacyAppBase` uses, also renames all of `javax.persistence`, `javax.ejb` and `javax.mail`, `javax.transaction` except `javax.transaction.xa`, and the JSR-250 classes of `javax.annotation` (its
+pattern: `annotation[/.](<the JSR-250 classes>)|ejb|el|mail|persistence|security[/.]auth[/.]message|servlet|transaction(?![/.]xa)|websocket`).
+`EE` renames every Java EE package. The tool's API takes any
 `EESpecProfile`, so the narrow profile is one uPortal-start supplies (`NarrowProfile`).
 
 Evidence: step 1 of this note. With `TOMCAT`, 72 to 838 more classes per Hibernate portlet WAR
@@ -285,17 +298,18 @@ Proposed text for item 4:
 >    uPortal-start's overlay build runs Tomcat's Jakarta migration tool on each bundled WAR with a
 >    profile of its own that renames only what Tomcat provides: `javax.servlet` (with JSP and
 >    JSTL), `javax.el`, `javax.websocket` and `javax.security.auth.message`. None of the tool's
->    own profiles does this: `TOMCAT` also renames parts of `javax.persistence`,
->    `javax.transaction`, `javax.ejb`, `javax.mail` and `javax.annotation`, which the WARs package
->    and use under their `javax` names. A per-WAR exclude list, each line with a reason, handles
+>    own profiles does this: `TOMCAT` also renames all of `javax.persistence`, `javax.ejb` and
+>    `javax.mail`, most of `javax.transaction` and the JSR-250 annotations, which the WARs package
+>    or get from `shared/lib` and use under their `javax` names. A per-WAR exclude list, each line with a reason, handles
 >    jars the tool can't read or must leave alone. The build fails when the tool stops, or when a
 >    file read at run time still uses a renamed name. A linkage scanner fails the build when a WAR
 >    references a class or method that Servlet 6 removed.
 
 Proposed addition under "Convert portlet WARs at deploy time with Tomcat's `legacyAppBase`":
 
-> * Bad, because its default profile (`TOMCAT`) also renames parts of `javax.persistence`,
->   `javax.transaction` and `javax.mail`, which the portlet WARs package themselves.
+> * Bad, because its default profile (`TOMCAT`) also renames all of `javax.persistence`,
+>   `javax.ejb` and `javax.mail`, and most of `javax.transaction`, which the portlet WARs package
+>   themselves.
 
 Proposed addition under "More Information":
 
@@ -313,6 +327,7 @@ To take the standalone check to a running portal once uPortal is on `jakarta` (P
 2. Fill `shared/lib` from the Jakarta build: uPortal's `uPortal-pluto-*` jars, and the portlet API
    jar passed through `jakartaTransformWar`, or a uPortal module that publishes it, as ADR 0011
    item 3 says. Run `jakartaTransformWar` on `ccpp` too. `person-directory-api` doesn't change.
+   Add `javax.annotation:javax.annotation-api:1.3.2` as it is, which Tomcat 9's lib provided.
 3. Have `tomcatDeploy` deploy `build/jakarta/<name>.war` for every overlay except uPortal when
    `-PjakartaTransform` is set. `GradleTomcatDeployPlugin` picks the file today.
 4. Run `portalInit` with the property, then `tests/jakarta/deploy-check.sh` against the managed
@@ -325,10 +340,32 @@ To take the standalone check to a running portal once uPortal is on `jakarta` (P
 
 ## UPGRADING-6.0.md (uPortal)
 
-The section "Portlet WARs are transformed from javax to jakarta" is a patch for uPortal in
-`.claude/handoff/war-transform/`, for the coordinator to apply on uPortal's
-`build/war-transform` (see its README). It goes after "Pluto's shared jars come from uPortal".
-`vale.sh docs` and `remark` pass on the patched file.
+The section "Portlet WARs are transformed from javax to jakarta" is patch 0001 in
+`.claude/handoff/war-transform/`, applied on uPortal's `build/war-transform` as 071974fd4f. Patch
+0002 corrects it after the review: `javax.annotation` comes from `shared/lib`. `vale.sh docs` and
+`remark` pass on the patched file.
+
+## Review
+
+The reviewer session reviewed 1484a87 and found the following. Each fix is a new commit.
+
+| # | Finding | Done |
+| --- | --- | --- |
+| 1 | JSR-250 is off on Tomcat 10.1 for the 6 WARs without `javax.annotation`, and esup-filemanager's `@Resource` field is never injected | Fixed. The report marks a WAR that names `@Resource`, `@PostConstruct` or `@PreDestroy` without the API. The deploy check fails when a webapp can't see `javax.annotation`, and records whether Spring registered its processor. The docs, the UPGRADING patch (0002) and P6-2's steps put `javax.annotation-api` 1.3.2 in `shared/lib`. Runs in step 3 |
+| 2 | An old `gradle.properties` breaks buildSrc | Already fixed in 42a559c: buildSrc takes the two keys from the example |
+| 3 | A JSP include named `.inc` keeps `javax.servlet`, and the check passes it | Fixed. The report reads every text file of the WAR itself, whatever its extension, and `!/<entry>` accepts one. JspC's "resolves to a package" error counts as a container API error |
+| 4 | The reviewer's seeded faults left the tests passing | Fixed. New tests fail on each of them (see "Evidence") |
+| 5 | The report doesn't show the tool's default excludes | Fixed. It lists the jars they copied unchanged, and still checks them |
+| 6 | A failed transform leaves its WAR in `build/jakarta` | Fixed. The task deletes it |
+| 7 | The `*` excludes apply to every WAR, and the Ehcache reason is incomplete | Fixed. Each exclude lists its overlays, and the Ehcache reason gives both triggers |
+| 8 | Unfilled placeholders in the note | Fixed |
+| 9 | FeedbackPortlet's `disableURLRewriting` is ignored on 10.1 | Not fixed here: a Tomcat 10.1 overlay fix, not the transform. Feedback's `web.xml` declares Servlet 2.3, so `<tracking-mode>` needs a new descriptor. It is a LOG row for P6-2 |
+| 10 | Rewritten entries get the current time | Noted. The entries are the same from run to run, and the zip bytes aren't |
+| 11 | `TOMCAT` renames all of `javax.persistence`, `ejb` and `mail`, not parts | Fixed in the docs, the javadoc and this note. Commit 52622ed's body is pushed and keeps "parts" |
+| 12 | Report wording for uPortal jars, `lib-provided` and the portlet API jar itself | Fixed |
+| 13 | A dead `failed=1` in a subshell, and inner classes counted as JSPs | Fixed |
+| 14 | No checksum step for Tomcat and Ant in the deploy check docs | Fixed in the docs. The migration tool itself is pinned by SHA-256 (42a559c) |
+
 
 ## Evidence
 
@@ -342,8 +379,12 @@ Google's mirror through an init script outside the repository (guide section 8).
   Mark Thomas, in Tomcat's KEYS). A wrong value in `gradle.properties` stops `:buildSrc:compileJava`
   with `Checksum mismatch for ...jakartaee-migration-1.0.13-shaded.jar`. A `gradle.properties`
   without the two new keys still builds, because buildSrc takes them from the example.
-* `./gradlew :buildSrc:test`: 17 tests pass (`WarTransformTest` 6, `RemovedApiScannerTest` 5,
+* `./gradlew :buildSrc:test`: 22 tests pass (`WarTransformTest` 11, `RemovedApiScannerTest` 5,
   `SnapshotComparisonTest` 6). CI's `CI.yml` already runs `:buildSrc:test`.
+* The reviewer's seeded faults, each now failing a test: `readAtRunTime` without
+  `jsp|tag|tld|xml|properties` and `RENAMED` limited to `servlet` fail
+  `findsLeftoversInEveryKindOfFileReadAtRunTime`, and an entry exclude that accepts every entry
+  fails `anEntryExcludeAcceptsOnlyTheEntriesItNames`.
 * Seeded faults, each reverted and never committed:
   * `readAtRunTime` no longer reads `*.class_*` files.
     `failsAnEntryTheToolDidNotTransformUnlessAccepted` fails with
@@ -388,11 +429,13 @@ The coordinator sets the numbers.
 
 | ID | Kind | Row |
 | --- | --- | --- |
-| MOD-I? | finding | Tomcat's migration tool 1.0.13 with its `TOMCAT` profile renames the parts of `javax.persistence`, `javax.transaction`, `javax.ejb`, `javax.mail` and `javax.annotation` that Tomcat's annotation scanner reads: 72 to 838 more classes per Hibernate portlet WAR use `jakarta.persistence`. The portlets package those APIs and Hibernate 3 to 5 reads them as `javax`. uPortal-start's transform passes the tool a narrow profile of its own (`NarrowProfile`): servlet, JSP, EL, WebSocket, JASPIC. (`build/war-transform`, notes/war-transform.md) |
+| MOD-I? | finding | Tomcat's migration tool 1.0.13 with its `TOMCAT` profile renames all of `javax.persistence`, `javax.ejb` and `javax.mail`, `javax.transaction` except `javax.transaction.xa`, and the JSR-250 classes of `javax.annotation`: 72 to 838 more classes per Hibernate portlet WAR use `jakarta.persistence`. The portlets package those APIs and Hibernate 3 to 5 reads them as `javax`. uPortal-start's transform passes the tool a narrow profile of its own (`NarrowProfile`): servlet, JSP, EL, WebSocket, JASPIC. (`build/war-transform`, notes/war-transform.md) |
 | MOD-I? | finding | Eclipse Transformer 1.0.0 doesn't rewrite generic signatures that start with type parameters, such as spring-web `WebUtils.getNativeRequest`, so reflection on those methods would fail after the transform. It left renamed names in 1 to 8 jars of each of the 14 overlay WARs, with its default rules and with narrow ones. Its default rules also rename every Java EE package. uPortal-start uses Tomcat's tool instead. (notes/war-transform.md, step 1) |
 | MOD-I? | finding | Ehcache 2.8 and 2.10 keep their REST management agent as `*.class_terracotta` files. The transform renames their paths, not their content. Accepted in `overlays/jakarta-transform-excludes.txt`: the agent is off in every bundled portlet. A site that turns it on loses it on Jakarta. |
 | MOD-I? | finding | icu4j 2.6.1 (Calendar, NewsReader) has a class file no tool can parse. Tomcat's tool stops, and Eclipse Transformer logs an error and goes on. Excluded: icu4j doesn't use a Java EE API. |
 | MOD-I? | finding | WebProxyPortlet 2.4.1's and esup-filemanager 4.0.0's `web.xml` declare Servlet 2.5 and 3.0 in the J2EE 1.4 namespace, so they fail schema validation (`xmlValidation`) on any Tomcat. Off by default. Unchanged by the transform. Fix upstream. |
 | MOD-I? | finding | cas-proxy-test-portlet 1.0.2 packages `servlet-api-2.3.jar`. Tomcat never loads it. It should go from the WAR. |
 | MOD-I? | result | P5-m: the opt-in WAR transform (`-PjakartaTransform`, `jakartaWar`, `jakartaTransformWar`) transforms all 14 bundled overlays (8 cleanly, 6 with listed excludes). On a standalone Tomcat 10.1.62 with a transformed `shared/lib` and 5.17.9's `portal.home` and HSQLDB, all 14 start, all 26 `PortletServlet`s initialize, 1,163 classes load with their members, and 116 of 120 JSPs compile (the other 4 fail the same way on Tomcat 9 and `javax`). Rendering needs uPortal on `jakarta` (P6-1). |
+| MOD-I? | finding | Tomcat 10.1 and 11 don't provide `javax.annotation`, which Tomcat 9's `annotations-api.jar` did. FeedbackPortlet, ResourceServingWebapp, basiclti-portlet, cas-proxy-test-portlet, esup-filemanager and pluto-testsuite package no such API. Spring then doesn't register `CommonAnnotationBeanPostProcessor`, and esup-filemanager's `@Resource` field is never injected, without an error. `javax.annotation-api` 1.3.2 goes in `shared/lib` (P6-2). Found by the review of `build/war-transform`. |
+| MOD-I? | finding | FeedbackPortlet 1.3.2's `META-INF/context.xml` sets `disableURLRewriting`, which Tomcat 10 removed ("failed to set property"). Its `web.xml` declares Servlet 2.3, which has no `<tracking-mode>`. P6-2 needs an overlay descriptor with `<tracking-mode>COOKIE</tracking-mode>`. |
 | MOD-D? | decision for the owner | Which of esup-filemanager, cas-proxy-test-portlet and ResourceServingWebapp 1.0.48 6.0 stops bundling. The transform doesn't block any of them (notes/war-transform.md, step 5). |
