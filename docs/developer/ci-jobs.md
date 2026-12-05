@@ -119,7 +119,10 @@ the aggregation of events, import and export, and the data source and cache cont
 
 The job summary and a notice annotation list the files that matched, or say
 `no matching changes, G-index skipped`, and the last step of that job prints a one-line report.
-Then the uPortal build and the G-index job are skipped. When the script can't fetch a branch or tell,
+Then the uPortal build and the G-index job are skipped. When G-index runs on a workstream push, it
+skips the step with seeded faults, a dropped and a duplicated index that must fail the audit. That
+step tests the audit rather than the pushed change and takes about 4 minutes. It still runs when
+the push changes G-index itself (`AUDIT_PATHS` in `gindex-changes.sh`). When the script can't fetch a branch or tell,
 G-index runs. `.github/scripts/gindex-changes.test.sh` checks the rule with a table of example
 pushes, and the workflow lint job runs it.
 

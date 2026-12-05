@@ -23,7 +23,8 @@
 #                (default .)
 #   UPORTAL_URL  where to fetch uPortal from; empty skips the uPortal check
 #
-# It writes run=true or run=false and a one-line report to $GITHUB_OUTPUT (to standard output when
+# It writes run=true or run=false, faults=true or faults=false and a one-line report to
+# $GITHUB_OUTPUT (to standard output when
 # that is unset), and the files that matched, or "no matching changes, G-index skipped", to the job
 # summary, the log and a notice annotation. Agents can't read job summaries, but the annotations of
 # a job come back through the API, and the workflow prints the report again in the last step of the
@@ -31,6 +32,11 @@
 #
 # Rule of thumb for the paths: when unsure, include the path. A false "run" costs an hour of a
 # runner; a false "skip" is caught by the next push to the integration branch, which always runs.
+# faults says whether the run repeats the audit with seeded faults (a dropped and a duplicated
+# index), which must fail it. That step checks the audit, not the pushed change, so a topic push
+# runs it only when it changes G-index itself (AUDIT_PATHS below); every other run, and a topic
+# push the script is unsure about, runs it.
+#
 # The table test is .github/scripts/gindex-changes.test.sh.
 set -uo pipefail
 
@@ -42,6 +48,9 @@ BRANCH=${BRANCH:?BRANCH is not set}
 START_DIR=${START_DIR:-.}
 UPORTAL_URL=${UPORTAL_URL:-}
 LIST_LIMIT=40
+FAULTS=true
+# uPortal-start: G-index itself, whose seeded faults check the audit
+AUDIT_PATHS='^(tests/db/gindex/|\.github/workflows/g-index\.yml$|\.github/scripts/gindex-changes(\.test)?\.sh$)'
 
 # uPortal-start: the tests/db scripts and vendor files, the data files, G-index's workflow and this
 # script, the Gradle tasks that gindex.sh runs (database, Tomcat, dataInit) and the build files they
@@ -63,9 +72,10 @@ finish() {  # finish <true|false> <heading> <one-line report> [markdown lines...
     note=${text//'%'/'%25'}; note=${note//$'\r'/'%0D'}; note=${note//$'\n'/'%0A'}
     echo "::notice title=G-index change check::$note"
     if [ -n "${GITHUB_OUTPUT:-}" ]; then
-        { echo "run=$run"; echo "report=$report"; } >> "$GITHUB_OUTPUT"
+        { echo "run=$run"; echo "faults=$FAULTS"; echo "report=$report"; } >> "$GITHUB_OUTPUT"
     else
         echo "run=$run"
+        echo "faults=$FAULTS"
         echo "report=$report"
     fi
     exit 0
@@ -127,6 +137,8 @@ if [ -n "$UPORTAL_URL" ]; then
             "Could not list the branches of uPortal, so G-index runs to be safe." ;;
     esac
 fi
+
+if ! printf '%s\n' "$start_files" | grep -q -E -- "$AUDIT_PATHS"; then FAULTS=false; fi
 
 if [ -z "$start_matched" ] && [ -z "$uportal_matched" ]; then
     finish false "skipped" "skipped: no matching changes, G-index skipped" "no matching changes, G-index skipped" "" \
