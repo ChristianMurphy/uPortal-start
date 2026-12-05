@@ -14,22 +14,27 @@
 #
 #   staged.sh key [<uPortal URL> <uPortal commit>]
 #       prints the key of HEAD, with the uPortal commit when one is given
-#   staged.sh find <workflow> <key>
+#   staged.sh find <workflow> <key> [<topic branch>]
 #       prints "<run id> <branch>" of the run that uploaded the marker. Exit status 0 when there is
-#       one, 1 when there is none, 2 when GitHub could not be asked
+#       one, 1 when there is none, 2 when GitHub could not be asked. With a topic branch, a marker
+#       from that branch counts too
 #   staged.sh check
 #       for the first job of a workflow. Writes skip, mark, key and report to $GITHUB_OUTPUT and a
-#       notice annotation. skip=true: the marker exists, so skip the slow jobs. mark=true: this is
-#       a full run without a marker, so upload one when the slow jobs pass
+#       notice annotation. skip=true: the marker exists, so skip the slow jobs. mark=true: no
+#       marker exists, so upload one when the slow jobs pass
 #   staged.sh landing
 #       for land-push.sh. Looks for the marker of every workflow of this repository for HEAD (in
 #       uPortal-start, with the tip of uPortal's integration branch). Exit status 1 when one is
 #       missing
 #
 # A marker counts only when a push run of the same workflow file uploaded it, in this repository,
-# on the integration branch or a staging branch. branches.sh has the names, the ones from before
-# 2026-11-10 included, so a marker from a run on an old name still counts. When anything is unclear (GitHub does not answer,
-# the tree cannot be listed, no uPortal commit), check says skip=false and the jobs run.
+# on the integration branch or a staging branch. A push to a topic branch also trusts the markers
+# of its own branch: a topic push runs the light profile, and the light profile already passed
+# for this tree there, or the full one did on the integration or a staging branch. The integration
+# and staging branches don't trust a topic's marker, and one topic doesn't trust another's.
+# branches.sh has the names, the ones from before 2026-11-10 included, so a marker from a run on
+# an old name still counts. When anything is unclear (GitHub does not answer, the tree cannot be
+# listed, no uPortal commit), check says skip=false and the jobs run.
 #
 # Environment:
 #   REPOSITORY    owner/name of this repository (check and find; landing takes it from OWNER)
@@ -89,8 +94,8 @@ key() {  # key [<uPortal URL> <uPortal commit>]
     printf 'own %s\nuPortal %s\n' "$own" "$uportal" | sha256sum | cut -d' ' -f1
 }
 
-find_marker() {  # find_marker <workflow> <key>
-    local name="staged-$1-$2" repository_id artifacts artifact run head branch run_info
+find_marker() {  # find_marker <workflow> <key> [<topic branch whose markers count too>]
+    local name="staged-$1-$2" topic="${3:-}" repository_id artifacts artifact run head branch run_info
     if ! repository_id=$(gh api "repos/$REPOSITORY" --jq .id 2>&1); then
         echo "Could not read $REPOSITORY: $repository_id" >&2
         return 2
@@ -109,6 +114,12 @@ find_marker() {  # find_marker <workflow> <key>
         fi
         case "$(branch_kind "$branch")" in
             integration | staging) ;;
+            topic)
+                if [ -z "$topic" ] || [ "$branch" != "$topic" ]; then
+                    echo "Artifact $artifact (run $run) comes from topic branch '$branch'; not used" >&2
+                    continue
+                fi
+                ;;
             *)
                 echo "Artifact $artifact (run $run) comes from branch '$branch'; not used" >&2
                 continue
@@ -134,8 +145,11 @@ check() {
     BRANCH=${BRANCH:?BRANCH is not set}
     WORKFLOW=${WORKFLOW:?WORKFLOW is not set}
     REPOSITORY=${REPOSITORY:?REPOSITORY is not set}
-    case "$EVENT_NAME:$(branch_kind "$BRANCH")" in
-        push:integration | push:staging)
+    local kind topic=
+    kind=$(branch_kind "$BRANCH")
+    if [ "$kind" = topic ]; then topic=$BRANCH; fi
+    case "$EVENT_NAME:$kind" in
+        push:integration | push:staging | push:topic)
             if [ -n "${UPORTAL_URL:-}" ]; then
                 key=$(key "$UPORTAL_URL" "${UPORTAL_SHA:-}")
             else
@@ -144,7 +158,7 @@ check() {
             if [ -z "$key" ]; then
                 report="run: could not work out the key of this tree"
             else
-                found=$(find_marker "$WORKFLOW" "$key")
+                found=$(find_marker "$WORKFLOW" "$key" "$topic")
                 status=$?
                 case "$status" in
                     0)
@@ -163,7 +177,7 @@ check() {
             fi
             ;;
         *)
-            report="run: $EVENT_NAME on $BRANCH is not a push to the integration branch or a staging branch"
+            report="run: $EVENT_NAME on $BRANCH is not a push to the integration branch, a staging branch or a topic branch"
             ;;
     esac
     echo "Staging check: $report"
@@ -212,12 +226,12 @@ case "${1:-}" in
         ;;
     find)
         REPOSITORY=${REPOSITORY:?REPOSITORY is not set}
-        find_marker "${2:?workflow}" "${3:?key}"
+        find_marker "${2:?workflow}" "${3:?key}" "${4:-}"
         ;;
     check) check ;;
     landing) landing ;;
     *)
-        echo "usage: staged.sh key [<uPortal URL> <uPortal commit>] | find <workflow> <key> | check | landing" >&2
+        echo "usage: staged.sh key [<uPortal URL> <uPortal commit>] | find <workflow> <key> [<topic branch>] | check | landing" >&2
         exit 2
         ;;
 esac
