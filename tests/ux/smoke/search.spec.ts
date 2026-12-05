@@ -176,12 +176,14 @@ test.describe("Search", () => {
         held.push(route);
       }
     });
+    // The page's timers run as usual, and runFor below moves them on at once
+    await page.clock.install();
     await loginViaUrl(page, config.users.student);
     const { box } = headerSearch(page);
     await expect.poll(() => held.length).toBeGreaterThan(0);
     await box.pressSequentially("cartoo", { delay: 50 });
-    // Let the pause after typing end while the list is still held
-    await page.waitForTimeout(1000);
+    // Let the pause after typing (200 ms) end while the list is still held
+    await page.clock.runFor(1000);
 
     release = true;
     await Promise.all(held.map((route) => route.continue()));
