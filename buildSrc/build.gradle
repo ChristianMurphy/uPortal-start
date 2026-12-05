@@ -13,6 +13,15 @@ ext {
     }
 
 }
+// A gradle.properties copied before the WAR transform was added lacks its two keys:  take them
+// from the example, so such a checkout still builds
+Properties exampleProperties = new Properties()
+exampleProperties.load(new FileInputStream(file('../gradle.properties.example')))
+['jakartaeeMigrationVersion', 'jakartaeeMigrationSha256'].each { name ->
+    if (!gradleProperties.containsKey(name)) {
+        ext.set(name, exampleProperties.getProperty(name))
+    }
+}
 
 repositories {
     mavenLocal()
@@ -37,6 +46,27 @@ dependencies {
     testRuntimeOnly servletApiDependency
     testRuntimeOnly "javax.servlet.jsp:javax.servlet.jsp-api:${jspApiVersion}"
     testRuntimeOnly "javax.el:javax.el-api:${elApiVersion}"
+}
+
+/*
+ * The migration tool rewrites the bytecode of every WAR it transforms:  pin the jar by checksum, as
+ * the scripts pin their downloads (vale.sh, tests/query-budget/run.sh).  Gradle checks only that
+ * the repository's own checksum file matches.
+ */
+String migrationSha256 = jakartaeeMigrationSha256
+tasks.named('compileJava') {
+    FileCollection classpath = configurations.compileClasspath
+    doFirst {
+        File jar = classpath.files.find { it.name == "jakartaee-migration-${jakartaeeMigrationVersion}-shaded.jar" }
+        if (jar == null) {
+            throw new GradleException("jakartaee-migration-${jakartaeeMigrationVersion}-shaded.jar is not on buildSrc's classpath")
+        }
+        String actual = java.security.MessageDigest.getInstance('SHA-256').digest(jar.bytes).encodeHex().toString()
+        if (actual != migrationSha256) {
+            throw new GradleException("Checksum mismatch for ${jar}:  SHA-256 ${actual}, expected ${migrationSha256} " +
+                    "(jakartaeeMigrationSha256 in gradle.properties)")
+        }
+    }
 }
 
 tasks.named('test') {

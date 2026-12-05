@@ -48,6 +48,9 @@ portletApiDependency=org.apache.portals:portlet-api_2.1.0_spec:1.0
 asmVersion=9.11
 # Tomcat's Jakarta EE migration tool, for the opt-in WAR transform (-PjakartaTransform)
 jakartaeeMigrationVersion=1.0.13
+# SHA-256 of jakartaee-migration-<version>-shaded.jar;  buildSrc refuses a jar that doesn't match.
+# 1.0.13:  Central's SHA-1 matches, and its PGP signature is good (Mark Thomas, Tomcat's KEYS).
+jakartaeeMigrationSha256=9bab60b247930663924d3abb8332922229da766d60cfd6b8d251a4668771e708
 junitJupiterVersion=5.13.4
 gradleDockerPluginVersion=10.0.0
 hsqldbVersion=2.7.4
