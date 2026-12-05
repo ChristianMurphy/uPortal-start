@@ -32,6 +32,10 @@
 # of its own branch: a topic push runs the light profile, and the light profile already passed
 # for this tree there, or the full one did on the integration or a staging branch. The integration
 # and staging branches don't trust a topic's marker, and one topic doesn't trust another's.
+# A topic's own marker leaves out one thing the key doesn't cover: which G-index form a topic push
+# runs (skipped, light or full) comes from its diff against the integration tip at that time. A
+# later push of the same tree trusts the earlier decision; the staging run, which never trusts a
+# topic's marker, runs G-index in full.
 # branches.sh has the names, the ones from before 2026-11-10 included, so a marker from a run on
 # an old name still counts. When anything is unclear (GitHub does not answer, the tree cannot be
 # listed, no uPortal commit), check says skip=false and the jobs run.
