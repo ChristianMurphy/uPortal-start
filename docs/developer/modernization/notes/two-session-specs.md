@@ -137,8 +137,12 @@ of one user (`curl`, two cookie jars), and no overlap in time:
 
 With a sign-in between steps 1 and 2, the layout keeps both edits, since every sign-in makes the user's
 other sessions reload the layout. A tab added in each session is lost the same way. Renaming the
-lost tab in the session that added it then answers HTTP 500, with `PortalException: Element with
-ID="s4" doesn't exist for e2e-pairtabs-0`. The layout save lock doesn't change this, since the
+lost tab in the session that added it then answers HTTP 500. All 6 such renames in portal.log
+failed the same way: `NullPointerException` at
+`TransientUserLayoutManagerWrapper.canUpdateNode(TransientUserLayoutManagerWrapper.java:228)`,
+called from `UpdatePreferencesServlet.renameTab(UpdatePreferencesServlet.java:1156)`. Removing a
+lost tab fails another way: `PortalException: Element with ID="s3" doesn't exist for
+e2e-pairtabs-0`, from `DistributedLayoutManager.getNode` through `canDeleteNode`. The layout save lock doesn't change this, since the
 saves don't overlap. `two-session-layout-lost-edits.red.spec.ts` expects the layout to keep
 every edit, and `two-session-tab-rename.red.spec.ts` expects both renames to answer 200. Both are
 red on every round. `two-session-layout.spec.ts` checks what holds today. Both saves answer
@@ -230,7 +234,7 @@ red on the tip for the lost-edits reason.
 | --- | --- |
 | MOD-I? | A page render that overlaps a logout of the same session answers 500: "No parent IPortletEntity found" in the theme's XSLT. Spec `tests/ux/auth/logout-page-load-race.red.spec.ts`. |
 | MOD-I? | A layout edit made in one session is lost when another session of the same user saves its own copy later, without any overlap. Spec `tests/ux/smoke/two-session-layout-lost-edits.red.spec.ts`. |
-| MOD-I? | Renaming a tab that its session added answers 500 ("Element with ID=... doesn't exist") after another session of the user saved its layout without the tab. Spec `tests/ux/smoke/two-session-tab-rename.red.spec.ts`. |
+| MOD-I? | Renaming a tab that its session added answers 500 (a `NullPointerException` in `TransientUserLayoutManagerWrapper.canUpdateNode`) after another session of the user saved its layout without the tab. Spec `tests/ux/smoke/two-session-tab-rename.red.spec.ts`. |
 | MOD-I? | A refused sign-in starts two sessions: one at `POST /Login` and another at the redirect to `/p/login`. There is no spec for it yet. |
 | MOD-I? | When the first portal page of a new browser opens in a pair of tabs at once, the tabs both run the first-visit cookie check, and one can end up without the Sign In button. No spec yet. |
 | MOD-I439 (update) | Reproduced on every round by a held-request spec (since replaced by the fix session's spec): the stale `layout.json` answers with a new guest session's cookie. `/api/portletList` does the same. |
