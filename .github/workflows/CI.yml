@@ -45,8 +45,9 @@ env:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # Prototype only (MOD-D30): a newer push to a workstream branch (<type>/<topic>)
-  # cancels the older run.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6') }}
+  # cancels the older run. A run on the integration branch or a staging branch is never cancelled:
+  # each one records the marker of its tree (staged.sh).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (!startsWith(github.ref_name, 'staging/landing-') && !startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-landing-') && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6'))) }}
 
 jobs:
   # Prototype only: on the integration branch and on a staging branch

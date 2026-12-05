@@ -84,8 +84,10 @@ env:
 concurrency:
   # Manual and scheduled runs get their own group, so a newer push doesn't cancel them.
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
-  # Prototype only (MOD-D30): a newer push to a workstream branch cancels the older run.
-  cancel-in-progress: ${{ startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6' && github.event_name != 'pull_request') }}
+  # Prototype only (MOD-D30): a newer push to a workstream branch cancels the older run. A run on
+  # the integration branch or a staging branch is never cancelled: each one records the marker of
+  # its tree (staged.sh).
+  cancel-in-progress: ${{ github.event_name != 'pull_request' && !startsWith(github.ref_name, 'staging/landing-') && !startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-landing-') && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6')) }}
 
 jobs:
   # Prototype only: on the integration branch and on a staging branch
