@@ -42,8 +42,8 @@ of the same name and run the jobs of the integration branch.
 
 `CI`, `Integration`, `G-index`, `Migration equivalence` and `HTTP replay` start with the
 `Staging check` job, which runs `.github/scripts/staged.sh check`. On a push to the integration
-branch or to a staging branch it looks for an earlier pass of the workflow's slow jobs on the same
-files. The slow jobs are the platform cells of `CI`, and in
+branch, a staging branch or a topic branch it looks for an earlier pass of the workflow's slow jobs
+on the same files. The slow jobs are the platform cells of `CI`, and in
 the other workflows the uPortal build and every job after it. When they passed, they are skipped,
 and the job's notice annotation gives the run that passed. On any other branch or event the job
 doesn't look anything up.
@@ -55,7 +55,9 @@ commit, without the Markdown files under `docs/developer/modernization` and
 `.claude/modernization`. In the workflows that build uPortal, the key also covers the uPortal
 commit that `choose-uportal.sh` chose, with the same files left out. A marker counts when a push
 run of the same workflow file uploaded it, in this repository, on the integration branch or a
-staging branch.
+staging branch. A push to a topic branch also counts the markers of its own branch: a topic push
+runs the light set, and the light set already passed there for this tree. The integration and
+staging branches don't count a topic's marker, and one topic doesn't count another topic's.
 
 The slow jobs run when the lookup fails: GitHub doesn't answer, the files can't be listed, or
 no uPortal commit was chosen. The marker isn't written when the build job chose another uPortal

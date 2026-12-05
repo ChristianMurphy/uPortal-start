@@ -87,8 +87,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'pull_request' && !startsWith(github.ref_name, 'staging/landing-') && !startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-landing-') && (startsWith(github.ref_name, 'ccr-43ba0785-hzlrj5-') || (contains(github.ref_name, '/') && github.ref_name != 'feat/uportal-6')) }}
 
 jobs:
-  # Prototype only: on the integration branch and on a staging branch
-  # (staging/landing-<n>), asks whether the slow jobs of this workflow already passed
+  # Prototype only: on the integration branch, a staging branch (staging/landing-<n>) and a
+  # topic branch, asks whether the slow jobs of this workflow already passed
   # for this tree and the uPortal commit it builds (.github/scripts/staged.sh). They are skipped
   # when they did, and the notice of this job gives the run that passed.
   staged:
@@ -123,7 +123,7 @@ jobs:
       # else the integration branch (choose-uportal.sh).
       - name: Choose the uPortal repository and ref
         id: source
-        if: ${{ github.event_name == 'push' && (steps.branch.outputs.kind == 'integration' || steps.branch.outputs.kind == 'staging') }}
+        if: ${{ github.event_name == 'push' && (steps.branch.outputs.kind == 'integration' || steps.branch.outputs.kind == 'staging' || steps.branch.outputs.kind == 'topic') }}
         env:
           OWNER: ${{ github.repository_owner }}
           BRANCH: ${{ github.ref_name }}
@@ -453,9 +453,10 @@ jobs:
             .gradle/tomcat/logs/
           retention-days: 7
 
-  # Prototype only: a full run on the integration branch or a staging branch records that the slow
-  # jobs passed for this tree. The marker is an artifact that staged.sh looks for. This job runs
-  # only when every job it needs passed.
+  # Prototype only: a push run on the integration branch, a staging branch or a topic branch
+  # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
+  # for, and a topic's marker counts for that topic branch alone. This job runs only when every job
+  # it needs passed.
   staged-mark:
     name: Record the pass for this tree
     needs: [staged, uportal, g-index]
