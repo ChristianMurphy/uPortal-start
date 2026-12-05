@@ -207,6 +207,10 @@ Firefox's. So Arabic and Hebrew users on Firefox and Safari get the arrow over t
 selected text. It is a product bug in the uPortal web components, and the test is right. Proposed
 fix (uPortal, not made): `select.form-control:dir(rtl)` instead of, or beside, the `:lang()` list.
 
+Result with the uPortal fix (0eb93d0, `:host([dir='rtl'])`): in Integration nightly run
+47535788504, built on uPortal 3e99142, `up-popular-portlets in ar-XB` passed on its first attempt in
+Browsers: firefox (job 145724689578) and Browsers: webkit passed (job 145724689476).
+
 ## 7. Browsers: firefox, the password manager check (fixed)
 
 `tests/ux/smoke/self-edit-account-component.spec.ts:296`, all three attempts: every
@@ -216,7 +220,9 @@ set. In the same session, Firefox 157 gives `input.autocomplete === ""` and
 `getAttribute("autocomplete") === "username"` for `<input autocomplete=username>`; Chromium gives
 `"username"` for both. The check now reads the attribute, as a password manager does.
 
-Evidence of the fix: pending, an Integration nightly run on this branch.
+Evidence of the fix: Integration nightly run 47535788504 on this branch (uPortal 3e99142), job
+145724689578, Browsers: firefox: the check passed on its first attempt, and the job passed with
+368 tests and none failed.
 
 ## 8. Browsers: visual
 
