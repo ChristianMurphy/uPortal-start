@@ -1,0 +1,185 @@
+# Faster and steadier CI in uPortal-start (`ci/faster-builds`)
+
+## Report
+
+Branch `ci/faster-builds` in uPortal-start, from `feat/uportal-6` at `56c8c36c9`. The uPortal
+half is the branch of the same name in uPortal (another session). Seven commits, each with its
+own reason and numbers. Status: in progress, the proof run is waiting for runners.
+
+Ranked by runner minutes saved per day, at about 40 topic pushes a day:
+
+| # | Commit | What | Saves |
+| --- | --- | --- | --- |
+| 1 | `ci: let a topic push skip slow jobs that passed for its tree` | Port of the uPortal half's rule (item 6) | About 115 runner minutes for each topic push whose tree and uPortal commit already passed |
+| 2 | `ci: seed topic and staging Gradle homes from integration` | Item 2 | About 7 runner minutes for each new branch, and the 429 failures from Maven Central: 2 jobs on 2026-12-05 |
+| 3 | `ci: skip G-index's seeded faults on topic pushes that keep the audit` | Item 5, the part that loses no coverage | 238 s of the 40 minute G-index job, about 70 runner minutes a day |
+| 4 | `ci: wait for Integration's uPortal build of the same push` | Item 1 | 57 % fewer uPortal builds (each one goes to Maven Central without a cache); no runner minutes |
+| 5 | `ci: give the Playwright install a time limit and one more try` | Item 3 | A hung install costs 10 minutes at most instead of up to 58 (3 jobs on 2026-11-10) |
+| 6 | `ci: run at most 4 nightly G-migrate pairs at once` | Item 4 | A push during a nightly run no longer waits behind 36 pairs (88 minutes instead of 24 on 2026-11-10) |
+| 7 | `ci: never cancel a run on a staging branch` | Item 7 | 5 staging runs cancelled before they recorded a marker |
+
+Item 5, G-index on topic pushes: a proposal for the coordinator below, not a change.
+Proof runs and what is still unproven: see "Proof runs".
+
+## Measurements (2026-11-08 to 2026-12-05)
+
+From the Actions API of uPortal-start: 458 runs and 2,954 jobs created from 2026-11-08 06:36 UTC
+to 2026-12-05 15:40 UTC. The runs fall on four days: 2026-11-08 (215), 2026-11-09 (50),
+2026-11-10 (133) and 2026-12-05 (60 by 15:40). No scheduled run happened: a schedule runs on the
+default branch (`master`), which doesn't have these workflows, so every nightly set was a manual
+run.
+
+Runs by workflow and kind of push, minutes from start to end of the passing and failing ones:
+
+| Workflow | Kind | Runs | Cancelled | Failed | Median | p90 |
+| --- | --- | --- | --- | --- | --- | --- |
+| CI | topic | 60 | 6 | 5 | 5 | 19 |
+| CI | integration | 14 | 0 | 0 | 7 | 9 |
+| Integration | topic | 61 | 8 | 17 | 24 | 38 |
+| Integration | integration | 14 | 0 | 4 | 30 | 46 |
+| Integration | staging | 8 | 5 | 0 | 35 | 68 |
+| Integration | manual | 9 | 1 | 3 | 28 | 165 |
+| G-index | topic | 61 | 6 | 2 | 1 | 50 |
+| G-index | integration | 14 | 0 | 0 | 44 | 78 |
+| Migration equivalence | topic | 58 | 6 | 4 | 14 | 41 |
+| HTTP replay | topic | 59 | 4 | 7 | 6 | 21 |
+
+The longest jobs of a topic push, median minutes (runs):
+
+| Job | Median | p90 | Runs on topic pushes | Runner minutes on topic pushes |
+| --- | --- | --- | --- | --- |
+| G-index: postgres-18 at 0.01 | 38.8 | 41.6 | 23 of 54 (the change check skipped 28) | 783 |
+| Playwright: hsqldb | 18.0 | 21.7 | 55 | 858 |
+| Playwright: postgres-18 | 17.3 | 21.5 | 49 | 812 |
+| Cluster: two nodes | 11.1 | 11.6 | 49 | 516 |
+| Copy (Migration equivalence) | 9.4 | 10.3 | 59 | 421 |
+| G-migrate (one pair) | 8.1 | 10.3 | 55 | 403 |
+| In place: postgres-18 | 7.9 | 9.5 | 49 | 375 |
+| Playwright: hsqldb, CAS | 6.8 | 8.0 | 55 | 312 |
+| Replay against 5.17 | 5.4 | 6.3 | 33 | 152 |
+| CI ubuntu cell | 4.2 | 4.6 | 55 | 198 |
+
+A topic push costs about 115 runner minutes, and about 155 when G-index runs. The G-index job
+spends 34 minutes in one step (job 145691213341): deploying (5 minutes), loading 3.26 million rows
+(4 minutes), the whole Playwright suite as the workload (20.5 minutes), the driver (4 minutes) and
+the audit; then the seeded faults take 4 more.
+
+### Waiting for a runner
+
+Median and 90th percentile minutes from a job's creation to its start: 2026-11-08 0.0 and 5.8,
+2026-11-09 0.9 and 7.1, 2026-11-10 2.2 and 30.2 (maximum 139), 2026-12-05 0.0 and 4.5. The bad day
+is the day of the nightly run 42823115932, whose 36 G-migrate pairs (419 runner minutes) were
+queued at once. The push run 42834357600, started an hour later, took 88 minutes from its first
+pair to its last instead of the usual 24.
+
+### Cancelled runs
+
+50 of 458 (11 %, not one in five). 30 were superseded by a newer push to the same branch, a median
+of 17 s after that push. 20 were cancelled by hand: proof runs of `ci/semantic-proof`,
+`staging/landing-semantic-proof` and the `ccr-…-landing-ci-test*` branches, and one manual run.
+5 of the superseded runs were on the staging branch `ccr-43ba0785-hzlrj5-landing-ci-test`: the old
+staging prefix starts like an old topic name, and the new one has a slash, so the cancel rule took
+both for topic branches. A macOS job cancelled before its first step isn't in this window.
+
+### Failures from causes outside the change
+
+| Cause | Jobs | When |
+| --- | --- | --- |
+| Gradle wrapper download from services.gradle.org, timeout or 504 | 34 | 2026-11-08, before the `gradle-download` fix |
+| Maven Central 429 | 2 (145715879601 Build uPortal, 145702668125 DB harness: mysql-9.7) | 2026-12-05 |
+| `npx playwright install --with-deps chromium` hung in apt-get update until cancelled | 3 (129639358458, 129639358418, 129648388820) | 2026-11-10 |
+| Tomcat didn't start (G-index) | 1 (128682000822) | 2026-11-08 |
+
+The 429 also reached this session's own `./gradlew` on 2026-12-05: Maven Central limits by address.
+
+### The same work done twice
+
+* uPortal builds: 168 builds ran the "Build and install uPortal" step (3 minutes each, 461 runner
+  minutes). Grouped by push, 96 of them built a commit that another workflow of the same push was
+  building: the four workflows start together, so none finds the others' artifact.
+  `find-uportal-build.sh` reused an earlier build in 93 jobs.
+* Gradle cache: the first push of a branch finds no cache ("Basic caching did not find an entry
+  to restore", job 145702668034). Its "Initialize portal" step took a median of 188 s in 23 first
+  pushes against 144 s in 27 later ones. Each branch then saves its own 1.2 GB entry (job
+  145718309703 sent 1,208,537,239 bytes) into the repository's 10 GB.
+* Trees: of 83 Integration push runs, 32 tested a uPortal-start tree that an earlier push had
+  already tested. Today's topic pushes are mostly the integration tip, pushed to test the uPortal
+  branch of the same name, so the key (which covers the uPortal commit) matches far less often.
+
+## What each commit does
+
+1. Staging never cancelled. Every workflow's `cancel-in-progress` leaves out `staging/landing-`
+   and the old `ccr-43ba0785-hzlrj5-landing-` prefix, Workflow lint gets the same rule, and
+   `branches.test.sh` checks the line in every workflow.
+2. Playwright install. The local action `.github/actions/playwright-browsers` caches the browsers
+   by Playwright version, runs `npx playwright install-deps` and `npx playwright install` as two
+   commands, each with a 5 minute limit and one more try. Only the install is tried again. zizmor's
+   latest release asks for the new `$/` form of a local action, which the pinned actionlint 1.7.12
+   rejects, so the `uses:` lines keep `./` with an inline ignore.
+3. Nightly cap. The G-migrate matrix has `max-parallel` 4 in the nightly set. The 36 pairs take
+   about 105 minutes with free runners instead of 25; run 42823115932 took 155 anyway.
+4. Gradle seed. On a passing push to the integration branch, `Playwright: postgres-18` resolves
+   the JDBC driver of each vendor and uploads `~/.gradle/caches/modules-2` and
+   `~/.gradle/wrapper/dists` as `gradle-home-seed` (5 days). The local action
+   `.github/actions/gradle-seed` runs after setup-gradle in every Linux job: on a topic or staging
+   branch it turns off the cache save and, when the Gradle home is empty, downloads the newest seed
+   from an integration push run of this repository. `find-gradle-seed.test.sh` has 17 rows.
+5. uPortal build once per push. `find-uportal-build.sh` takes `LEADER_WORKFLOW` and `HEAD_SHA`.
+   G-index, Migration equivalence and HTTP replay wait for Integration's `Build uPortal` job of
+   the same push when it is in progress (every 20 s, at most 6 minutes, until the job ends).
+   Integration never waits. The waiting job holds a runner about as long as a build: the gain is
+   fewer builds and fewer requests to Maven Central, not minutes. 8 new rows in
+   `find-uportal-build.test.sh`.
+6. G-index seeded faults. `gindex-changes.sh` writes `faults`; a topic push gets `false` unless
+   it changes `tests/db/gindex`, the G-index workflow or the change check.
+7. Topic markers (item 6). `staged.sh check` looks up markers on a topic push too. A topic trusts
+   the integration branch, staging branches and its own branch; integration and staging trust no
+   topic, and one topic doesn't trust another. A topic run records its marker. 13 new rows in
+   `staged.test.sh`, 4 changed: a topic push now asks. I wrote this from the brief before the
+   uPortal commit `0347832f5` reached me, and it still has to be compared with that commit.
+
+## Item 5: G-index on topic pushes, a proposal
+
+What G-index caught in this window: nothing. 23 topic push jobs ran it (20 passed, 1 cancelled,
+2 failed: 128682000822 on `tomcatStart` and 128690216397 on the Gradle download, both outside the
+change), and 11 integration and 4 staging jobs passed. That is about 1,370 runner minutes for no
+finding. Its earlier catches are in `g-index.md`: the R8 experiment (dropping the
+`idx_up_*_grp` indexes turned the aggregation query into a full scan), the first runs that wrote
+R12 to R15, and run 38130071085, where Hibernate 5.2 renumbered aliases and the allowlist stopped
+matching.
+
+Options, from cheapest to dearest in coverage:
+
+* A. Keep the rule (topic runs it when persistence paths change), without the seeded faults.
+  This branch does that. About 35 minutes a run.
+* B. On a topic push, run the audit without the Playwright suite (`gindex.sh --no-suite`): the
+  driver, the analytics jobs and the audit, about 15 minutes. The topic push already runs the whole
+  suite on PostgreSQL 18 in `Playwright: postgres-18`, though on the small dataset; the statements
+  only the suite runs would be audited on staging, before the landing.
+* C. G-index on staging and integration only. Every landing still passes it before it reaches the
+  integration branch; the topic agent hears of a finding at landing instead of at push.
+
+I recommend B: it halves the job that sets a topic push's floor and keeps an index audit on every
+persistence change, while the full workload stays on staging. It needs your call, since the suite
+does reach statements the driver doesn't.
+
+## Proof runs
+
+Pending: the first run of the branch with every commit is queued.
+
+## Proposed log rows
+
+* MOD-I?: CI measured over 2026-11-08 to 2026-12-05 (458 runs): a topic push is about 115 runner
+  minutes, 155 with G-index; 11 % of runs cancelled (30 superseded, 20 by hand); outside causes:
+  34 Gradle download failures, 2 Maven Central 429s, 3 hung Playwright installs.
+* MOD-I?: staging runs are never cancelled by a newer push (5 were).
+* MOD-I?: Playwright browser install in a local action with a 5 minute limit and one more try of
+  the install alone.
+* MOD-I?: the nightly G-migrate set runs at most 4 pairs at once.
+* MOD-I?: topic and staging branches read the integration branch's Gradle home from the artifact
+  `gradle-home-seed` and save no Gradle cache.
+* MOD-I?: G-index, Migration equivalence and HTTP replay wait for Integration's uPortal build of
+  the same push (96 of 168 builds were duplicates).
+* MOD-I?: G-index skips its seeded faults on a topic push that doesn't change G-index.
+* MOD-I?: a topic push skips slow jobs whose marker it finds on the integration branch, a staging
+  branch or its own branch.
