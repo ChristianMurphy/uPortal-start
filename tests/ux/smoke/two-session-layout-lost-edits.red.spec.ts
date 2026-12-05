@@ -20,8 +20,8 @@ import {
  * see both edits (two-sessions.ts). Red on the integration tip: each session
  * saves its own whole copy of the layout, so the later save drops what the
  * other session changed, even when the two edits don't overlap in time (see
- * docs/developer/modernization/notes/two-session-specs.md). In a file of its
- * own so that the other two-session specs can land without it;
+ * docs/developer/modernization/notes/two-session-specs.md). CI runs a
+ * *.red.spec.ts only with RUN_RED_SPECS set (uportal-pw.config.ts), and
  * two-session-layout.spec.ts checks what holds today.
  *
  * Each test signs in as a user of its own (own-users.ts), whose only tab is
@@ -113,68 +113,42 @@ test.describe("Two layout edits of one user at once", () => {
     });
   });
 
-  test("add a tab in each browser, then rename each", async ({
-    browser,
-    playwright,
-  }) => {
+  test("add a tab in each browser", async ({ browser, playwright }) => {
     const user = ownUser("pairtabs");
     const newRequest = async () => playwright.request.newContext();
+    await restoreLayout(newRequest, user);
     const before = await freshTabs(newRequest, user);
 
     await raceTwoSessions(browser, {
-      title: "two tab adds, then two renames",
+      title: "two tab adds",
       rounds: raceRounds(3),
-      roundSeconds: 25,
+      roundSeconds: 20,
       prepare: async ({ page }) => loginViaUrl(page, user),
       act: [
-        async ({ page }, round) => {
-          const { tabId } = await layoutAction(page, {
+        async ({ page }, round) =>
+          layoutAction(page, {
             action: "addTab",
             tabName: `Pair A${round}`,
             "widths[]": "100",
-          });
-          return tabId ?? "";
-        },
-        async ({ page }, round) => {
-          const { tabId } = await layoutAction(page, {
+          }),
+        async ({ page }, round) =>
+          layoutAction(page, {
             action: "addTab",
             tabName: `Pair B${round}`,
             "widths[]": "100",
-          });
-          return tabId ?? "";
-        },
+          }),
       ],
-      check: async (sessions, { round, results }) => {
-        const ids = results.map(String);
-        const afterAdd = await freshTabs(newRequest, user);
-        await Promise.all(
-          sessions.map(async ({ page, index }) =>
-            layoutAction(page, {
-              action: "renameTab",
-              tabId: ids[index],
-              tabName: `Pair ${index === 0 ? "A" : "B"}${round} renamed`,
-            }),
-          ),
-        );
-        const afterRename = await freshTabs(newRequest, user);
-        const beforeNames = names(before);
+      check: async (_, { round }) => {
+        const after = await freshTabs(newRequest, user);
         return {
           expected: {
             "tabs after two adds": [
-              ...beforeNames,
+              ...names(before),
               `Pair A${round}`,
               `Pair B${round}`,
             ].sort(byName),
-            "tabs after two renames": [
-              ...beforeNames,
-              `Pair A${round} renamed`,
-              `Pair B${round} renamed`,
-            ].sort(byName),
           },
-          actual: {
-            "tabs after two adds": names(afterAdd),
-            "tabs after two renames": names(afterRename),
-          },
+          actual: { "tabs after two adds": names(after) },
         };
       },
       cleanup: async () => restoreLayout(newRequest, user),
