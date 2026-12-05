@@ -15,7 +15,7 @@ for workflow in "$WORKFLOWS"/*.yml; do
     missing=$(awk '
         /uses: gradle\/actions\/setup-gradle@/ { open = NR; next }
         open && /^ *- name: Use the Maven Central mirror$/ { mirror = NR; next }
-        mirror && /run: (\.github\/scripts\/central-mirror\.sh|"\$RUNNER_TEMP\/central-mirror\/scripts\/central-mirror\.sh")$/ { open = 0; mirror = 0; next }
+        mirror && /run: (\.github\/scripts\/central-mirror\.sh|\047"\$RUNNER_TEMP\/central-mirror\/scripts\/central-mirror\.sh"\047)$/ { open = 0; mirror = 0; next }
         open && /^ *- name:/ { print open; open = 0; mirror = 0 }
         END { if (open) print open }' "$workflow")
     if [ -z "$missing" ]; then
