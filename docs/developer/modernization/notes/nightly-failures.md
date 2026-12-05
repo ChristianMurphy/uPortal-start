@@ -274,9 +274,10 @@ A report for uPortal-Project/uPortal could say:
 
 ## Not done
 
-- uPortal: the permission check refused both adding the repository and cloning it, so the three
-  product fixes (sections 1, 4 and 6), their tests and their failing-then-passing runs are not
-  made. Each section says what the fix is.
+- uPortal: the permission check refused both adding the repository and cloning it here. A session
+  in uPortal made the three product fixes on its branch `fix/nightly-failures` (79707c0, 009351a,
+  0eb93d0; head 2388b2c). Their proof is the Integration nightly run 47535788504 and a Migration
+  equivalence nightly run after it, both on this branch.
 - G-index run 47533541268 on this branch failed in Build uPortal: Maven Central answered 429 Too
   Many Requests. Infrastructure, not re-run.
 
@@ -285,8 +286,8 @@ A report for uPortal-Project/uPortal could say:
 | ID | Row |
 | --- | --- |
 | MOD-I? | The nightly sets never ran on schedule: GitHub runs `schedule` only on the default branch (`master`), which has only `CI.yml`. They ran only by hand (2026-10-11, 2026-11-10) |
-| MOD-I? | PAGS `dataExport` fails on Oracle for every site: the empty attribute name and test value of "All Users (PAGS)" are NULL on Oracle, and `PersonAttributesGroupTestDefinitionImpl.toElement` adds null text. In 5.17.9 too. Fix proposed for uPortal |
-| MOD-I? | Equivalence copies from oracle-xe-21 ran 5.17's export, which MOD-I200 skips on Oracle: `family` gave `oracle-xe`. Fixed in uPortal-start (`test(db)`) |
-| MOD-I? | dbMigrate into HSQLDB fails on an Oracle source: its length check calls `LENGTH()` on `TOPIC.DESCRP`, a `LONG` (ORA-00932). Fix proposed for uPortal-db-migrate |
-| MOD-I? | `up-popular-portlets` keeps the select arrow on the right in RTL on Firefox and WebKit: the stylesheet flips it with `:lang()`, which doesn't match in a shadow root there; `:dir(rtl)` does. Fix proposed for uPortal |
+| MOD-I? | PAGS `dataExport` fails on Oracle for every site: the empty attribute name and test value of "All Users (PAGS)" are NULL on Oracle, and `PersonAttributesGroupTestDefinitionImpl.toElement` adds null text. In 5.17.9 too. Fixed in uPortal `fix/nightly-failures` (79707c0) |
+| MOD-I? | Equivalence copies from oracle-xe-21 ran 5.17's export, which MOD-I200 skips on Oracle: `family` gave `oracle-xe`. Fixed in uPortal-start (`test(db)`); run 47533546049 then reached dbMigrate and met the `LONG` bug on `NEWS_PARAMETER.NEWS_PARAMETER_VALUE` |
+| MOD-I? | dbMigrate into HSQLDB fails on an Oracle source: its length check calls `LENGTH()` on `LONG` columns (`TOPIC.DESCRP`, `NEWS_PARAMETER.NEWS_PARAMETER_VALUE`; ORA-00932). Fixed by column type in uPortal `fix/nightly-failures` (009351a) |
+| MOD-I? | `up-popular-portlets` keeps the select arrow on the right in RTL on Firefox and WebKit: the stylesheet flips it with `:lang()`, which doesn't match in a shadow root there; Vite's minifier had lowered the source's `:dir(rtl)` to that list. Fixed in uPortal `fix/nightly-failures` with `:host([dir='rtl'])` (0eb93d0) |
 | MOD-I? | The password manager check read the `autocomplete` property, empty on Firefox; it reads the attribute now (uPortal-start `test(e2e)`) |
