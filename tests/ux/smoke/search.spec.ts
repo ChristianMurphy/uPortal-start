@@ -162,11 +162,16 @@ test.describe("Search", () => {
   });
 
   test("type-ahead suggests portlets when the list arrives after the pause", async ({
-    page,
+    browser,
   }) => {
     // The box matches 200 ms after the last keystroke. On a busy portal the
     // portlet list can arrive later than that, as in Integration run
     // 42826113950 (MOD-I448): the suggestions must show once it arrives.
+    // The test has a context of its own, closed at the end: a page keeps the
+    // clock installed below, and with it the navigation to the portal in
+    // afterEach's sign-out sometimes got its answer but never loaded.
+    const context = await browser.newContext();
+    const page = await context.newPage();
     const held: Route[] = [];
     let release = false;
     await page.route(`${config.url}api/portletList`, async (route) => {
@@ -191,5 +196,6 @@ test.describe("Search", () => {
     await expect(
       page.getByText("Daily Business Cartoon", { exact: true }),
     ).toBeVisible();
+    await context.close();
   });
 });
