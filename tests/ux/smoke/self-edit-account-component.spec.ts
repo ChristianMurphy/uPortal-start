@@ -99,7 +99,9 @@ interface CredentialField {
 /**
  * Run in the page: the user name and password inputs, found from the document
  * as a password manager finds them, without piercing shadow roots. Password
- * values are left out.
+ * values are left out. The autocomplete hint is read from the attribute:
+ * Playwright's Firefox leaves the autocomplete property empty when the
+ * attribute is set (run 42823115932).
  */
 function credentialFields(): CredentialField[] {
   const usernameForm = document
@@ -112,7 +114,7 @@ function credentialFields(): CredentialField[] {
   ].map((input) => ({
     name: input.name,
     type: input.type,
-    autocomplete: input.autocomplete,
+    autocomplete: input.getAttribute("autocomplete") ?? "",
     value: input.type === "password" ? "" : input.value,
     sameForm: usernameForm !== undefined && input.form === usernameForm,
   }));
