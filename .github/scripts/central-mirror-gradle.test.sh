@@ -17,7 +17,14 @@ set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 INIT="$ROOT/.github/gradle/central-mirror.init.gradle"
 WORK=$(mktemp -d)
-trap 'rm -rf "$WORK"' EXIT
+# The daemon row's daemon goes too when the script stops early
+cleanup() {
+    if [ -d "$WORK/home-daemon" ]; then
+        JAVA_HOME="$JAVA" "$ROOT/gradlew" --stop -g "$WORK/home-daemon" > /dev/null 2>&1
+    fi
+    rm -rf "$WORK"
+}
+trap cleanup EXIT
 failures=0
 cases=0
 JAVA=${JAVA_HOME_21_X64:-${JAVA_HOME:-}}
