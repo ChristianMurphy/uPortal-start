@@ -70,9 +70,10 @@ jobs:
       # Google's mirror of Maven Central in front of Maven Central, for every Gradle build of the
       # job (prototype only); the repository variable CENTRAL_MIRROR=off turns it off
       - name: Use the Maven Central mirror
-        if: ${{ vars.CENTRAL_MIRROR != 'off' }}
         shell: bash
-        run: .github/scripts/install-central-mirror.sh
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
       - name: Point Gradle at the JDK 21 for its daemon
         run: |
           # setup-gradle may move GRADLE_USER_HOME (D:\a\.gradle on Windows runners)
@@ -159,9 +160,10 @@ jobs:
       # Google's mirror of Maven Central in front of Maven Central, for every Gradle build of the
       # job (prototype only); the repository variable CENTRAL_MIRROR=off turns it off
       - name: Use the Maven Central mirror
-        if: ${{ vars.CENTRAL_MIRROR != 'off' }}
         shell: bash
-        run: .github/scripts/install-central-mirror.sh
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
       - name: Point Gradle at the JDK 21 for its daemon
         run: |
           # setup-gradle may move GRADLE_USER_HOME (D:\a\.gradle on Windows runners)
@@ -232,9 +234,10 @@ jobs:
       # Google's mirror of Maven Central in front of Maven Central, for every Gradle build of the
       # job (prototype only); the repository variable CENTRAL_MIRROR=off turns it off
       - name: Use the Maven Central mirror
-        if: ${{ vars.CENTRAL_MIRROR != 'off' }}
         shell: bash
-        run: .github/scripts/install-central-mirror.sh
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
       - name: Point Gradle at the JDK 21 for its daemon
         run: |
           # setup-gradle may move GRADLE_USER_HOME (D:\a\.gradle on Windows runners)
