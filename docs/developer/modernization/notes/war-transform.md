@@ -44,8 +44,10 @@ Open:
 
 * **uPortal through patches.** `add_repo ChristianMurphy/uPortal` with push access was refused by
   this session's permission check ("[Unauthorized Access]"). As the coordinator asked, the
-  uPortal changes are patches in `.claude/handoff/war-transform/`. 0001 is applied (071974fd4f).
-  0002, the JSR-250 correction to that section, is still to apply. The LOG rows are in this note. The note stays at the path the guide gives for
+  uPortal changes are patches in `.claude/handoff/war-transform/`. 0001 and 0002 are applied
+  (uPortal `build/war-transform` at 4095a32000). 0003, which says that uPortal-start adds
+  `javax.annotation-api` to `shared/lib` only in P6-2, is still to apply. The LOG rows are in
+  this note. The note stays at the path the guide gives for
   uPortal-start-only work, and the coordinator moves it at landing.
 * No CI run of the deploy check (see "Evidence").
 * The branch's commits have no `Co-Authored-By` or session lines, as the brief says, although a
@@ -365,6 +367,8 @@ The reviewer session reviewed 1484a87, then 462616b (finding A), and found the f
 | 12 | Report wording for uPortal jars, `lib-provided` and the portlet API jar itself | Fixed |
 | 13 | A dead `failed=1` in a subshell, and inner classes counted as JSPs | Fixed |
 | A | The pin ran inside `compileJava`, which compile avoidance skips for a jar whose API didn't change | Fixed. `verifyMigrationTool` never counts as up to date, and `compileJava` depends on it |
+| B | Patch 0002 says uPortal-start already puts `javax.annotation-api` in `shared/lib` | Fixed in patch 0003: P6-2 adds it. Until then a site adds it to `shared/lib` or to the WAR |
+| Minor | A FreeMarker or Velocity comment that names `javax.servlet` fails the transform | Fixed. `.ftl` and `.vm` comments are stripped before the scan, with a test |
 | 14 | No checksum step for Tomcat and Ant in the deploy check docs | Fixed in the docs. The migration tool itself is pinned by SHA-256 (42a559c) |
 
 

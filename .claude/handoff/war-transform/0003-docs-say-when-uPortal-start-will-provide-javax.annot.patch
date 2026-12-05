@@ -1,0 +1,36 @@
+From 8f4d74398620796327a999d92ec19ba74ea9c3a3 Mon Sep 17 00:00:00 2001
+From: Christian Murphy <christian.murphy.42@gmail.com>
+Date: Sat, 5 Dec 2026 16:18:40 +0000
+Subject: [PATCH] docs: say when uPortal-start will provide javax.annotation
+
+The UPGRADING-6.0 section said that uPortal-start puts
+javax.annotation-api in Tomcat's shared/lib. It doesn't yet: the step
+that moves it to Tomcat 10.1 will.
+
+The section now says so, and that until then a site adds the jar to
+shared/lib or to its WAR.
+---
+ docs/UPGRADING-6.0.md | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/docs/UPGRADING-6.0.md b/docs/UPGRADING-6.0.md
+index 4e3c3b5..9e3672b 100644
+--- a/docs/UPGRADING-6.0.md
++++ b/docs/UPGRADING-6.0.md
+@@ -293,9 +293,10 @@ The step renames and keeps these packages:
+   `javax.transaction` and `javax.xml.bind` as they are. A WAR that uses them keeps packaging those
+   APIs, with one exception, `javax.annotation`.
+ * Tomcat 9 gave every webapp the JSR-250 API (`javax.annotation.Resource`, `PostConstruct`,
+-  `PreDestroy`). Tomcat 10.1 and 11 give only `jakarta.annotation`. uPortal-start puts
+-  `javax.annotation-api` in Tomcat's `shared/lib` for that reason. A site that fills `shared/lib`
+-  itself adds that jar there or to its WAR. Without it, Spring ignores `@Resource` and
++  `PreDestroy`). Tomcat 10.1 and 11 give only `jakarta.annotation`. The step that moves
++  uPortal-start to Tomcat 10.1 adds `javax.annotation-api` to `shared/lib` for that reason. Until
++  then, and on a site that fills `shared/lib` itself, add `javax.annotation:javax.annotation-api`
++  1.3.2 to `shared/lib`, or package it in the WAR. Without it, Spring ignores `@Resource` and
+   `@PostConstruct` without an error. The report says when a WAR uses them without the API.
+ * It drops the signature of each jar it changes.
+ * It doesn't see class names that your code builds from strings at run time, such as
+-- 
+2.43.0
+
