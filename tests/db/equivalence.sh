@@ -139,8 +139,9 @@ step() {  # step <name> <log> <command...>: run, log and time a step (see phase_
     return "$status"
 }
 
-family() {  # family <vendor>: the vendor without its version
-    echo "${1%%-[0-9]*}"
+family() {  # family <vendor>: the vendor without its version or edition (oracle-xe-21 is oracle)
+    local name="${1%%-[0-9]*}"
+    echo "${name%-xe}"
 }
 
 vendor_diff() {  # vendor_diff <vendor>: the recorded difference of 5.17's export on the vendor
