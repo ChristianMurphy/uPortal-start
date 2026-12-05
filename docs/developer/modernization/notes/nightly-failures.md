@@ -6,7 +6,14 @@ In progress. Triage of all nine failed jobs is done (summary below). Pushed in u
 equivalence harness fix for oracle-xe-21, the Firefox password manager test fix, and the upload of
 failed browser jobs' results. Three product bugs need uPortal, which this session can't reach:
 PAGS export on Oracle, dbMigrate on an Oracle `LONG` column, and the RTL select arrow on Firefox and
-WebKit. The verification runs are not finished yet.
+WebKit. A coordinator-started session in uPortal makes those on its branch `fix/nightly-failures`.
+
+Verified: Migration equivalence nightly run 47533546049 on this branch (uPortal `feat/uportal-6`
+tip). The oracle-xe-21 copy now skips 5.17's export and reaches dbMigrate, which fails on a second
+`LONG` column. The two oracle-23 jobs fail on the PAGS export as before; the SQL Server copy shows
+the known `varchar` gap; the other eight jobs pass. Pending: the Integration nightly set, held until
+the uPortal branch is pushed so one run proves all fixes and keeps the visual images (started at
+18:00 UTC at the latest).
 
 ## Scope
 
