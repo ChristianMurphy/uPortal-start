@@ -46,8 +46,9 @@ because they show live data; the portal chrome, layout and portlet title bars ar
 
 Snapshots depend on the fonts and rendering of the machine, so record them on the CI runner
 image (`ubuntu-latest`), not on a workstation. A snapshot that does not exist is written instead
-of compared, and the CI job prints every snapshot it wrote into its log as base64. To
-re-baseline after an intended change:
+of compared, and the CI job prints every snapshot it wrote into its log as base64. When a
+snapshot fails, the job's `integration-browsers-visual` artifact holds the expected, actual and
+diff images; look at them before you re-baseline. To re-baseline after an intended change:
 
 ```bash
 # delete the snapshots that changed, push, and let the nightly "Browsers: visual" job run; then
