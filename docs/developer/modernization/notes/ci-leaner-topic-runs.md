@@ -66,13 +66,13 @@ that touches `tests/replay`. The uPortal half updates the guide.
 
 ## Proposed log rows
 
-* MOD-I?: a push to a topic branch starts `CI` and `Workflow lint` only in uPortal-start;
+* MOD-I561: a push to a topic branch starts `CI` and `Workflow lint` only in uPortal-start;
   `Integration`, `G-index`, `Migration equivalence` and `HTTP replay` run on the integration and
   staging branches, the schedule and manual runs. The staging branch of a landing is its proof; the
   agent guide's topic checks come from manual runs.
-* MOD-I?: a newer push cancels the older push run of a topic or staging branch in every
+* MOD-I562: a newer push cancels the older push run of a topic or staging branch in every
   uPortal-start workflow (reverses MOD-I500 for staging); a running integration run is never
   cancelled, and a push never cancels a manual or scheduled run (one concurrency group per event).
   Follows MOD-D64.
-* MOD-I?: a manual `Integration` run on a topic branch runs the workstream set, or with the input
+* MOD-I563: a manual `Integration` run on a topic branch runs the workstream set, or with the input
   `full` ticked the set of the integration branch.
