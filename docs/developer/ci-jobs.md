@@ -11,7 +11,7 @@ schedule. Its nightly set runs only from a manual run.
 | --- | --- | --- | --- |
 | `CI` | Linux with Temurin, one cell | Linux, Windows and macOS with Temurin | Those, plus Linux with Zulu and Corretto |
 | `Integration` | The uPortal build, Playwright on HSQLDB (local login, and the auth specs with CAS), the harness and Playwright on PostgreSQL 18, the two-node cluster, the query budgets, one G-migrate pair | Everything on the left, the harness on every 6.0 database, Playwright on MariaDB 12.3, the small G-migrate set | Also MySQL 9.7 and the wide G-migrate set, at most 6 pairs at once |
-| `G-index` | Only when the push changes persistence, SQL, schema, data files or G-index itself (see below) | PostgreSQL 18 at scale 0.01, then the seeded faults | PostgreSQL 18 and MariaDB 12.3 at scale 0.05 |
+| `G-index` | Only when the push changes persistence, SQL, schema, data files or G-index itself, and then the light form (see below) | PostgreSQL 18 at scale 0.01, then the seeded faults | PostgreSQL 18 and MariaDB 12.3 at scale 0.05 |
 | `Migration equivalence` | PostgreSQL 18 in place and one copy | HSQLDB, PostgreSQL 18 and MariaDB 12.3 in place, two copies | Every runtime server in place, a copy from and into every vendor |
 | `HTTP replay` | Only when the push changes `tests/replay` or the workflow | Every push | Not scheduled |
 
@@ -121,11 +121,18 @@ the aggregation of events, import and export, and the data source and cache cont
 
 The job summary and a notice annotation list the files that matched, or say
 `no matching changes, G-index skipped`, and the last step of that job prints a one-line report.
-Then the uPortal build and the G-index job are skipped. When G-index runs on a workstream push, it
-skips the step with seeded faults, a dropped and a duplicated index that must fail the audit. That
-step tests the audit rather than the pushed change and takes about 4 minutes. It still runs when
-the push changes G-index itself (`AUDIT_PATHS` in `gindex-changes.sh`). When the script can't fetch a branch or tell,
-G-index runs. `.github/scripts/gindex-changes.test.sh` checks the rule with a table of example
+Then the uPortal build and the G-index job are skipped. When the script can't fetch a branch or
+tell, G-index runs.
+
+When G-index runs on a workstream push, it runs the light form, `G-index: postgres-18 at 0.01,
+light`. It loads the same campus and audits the statements of the driver and the analytics jobs,
+but leaves out the whole Playwright suite and the seeded faults. It takes about 15 minutes instead
+of 39. It still finds a new sequential scan or a missing index on a foreign key in the statements
+it runs, 176 distinct statements in job 145691213341 against 379 with the suite. The statements
+that only the suite runs, and the seeded faults that test the audit itself, run on the staging
+branch, which runs G-index in full before every landing. A workstream push runs it in full when it
+changes G-index or its allowlist, the schema snapshots in `tests/db/snapshots`, or a SQL, `hbm.xml`
+or `orm.xml` file in uPortal (`FULL_START_PATHS` and `FULL_UPORTAL_PATHS` in `gindex-changes.sh`). `.github/scripts/gindex-changes.test.sh` checks the rule with a table of example
 pushes, and the workflow lint job runs it.
 
 ## Workflow lint
