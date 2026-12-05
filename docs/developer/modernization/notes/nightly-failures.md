@@ -2,23 +2,32 @@
 
 ## Report
 
-In progress. Triage of all nine failed jobs is done (summary below). Pushed in uPortal-start: the
-equivalence harness fix for oracle-xe-21, the Firefox password manager test fix, and the upload of
-failed browser jobs' results. Three product bugs need uPortal, which this session can't reach:
-PAGS export on Oracle, dbMigrate on an Oracle `LONG` column, and the RTL select arrow on Firefox and
-WebKit. A coordinator-started session in uPortal makes those on its branch `fix/nightly-failures`.
+Done, apart from the header baselines (see the end of this section). All nine failed jobs are
+triaged (summary below).
 
-Verified: Migration equivalence nightly run 47533546049 on this branch (uPortal `feat/uportal-6`
-tip). The oracle-xe-21 copy now skips 5.17's export and reaches dbMigrate, which fails on a second
-`LONG` column. The two oracle-23 jobs fail on the PAGS export as before; the SQL Server copy shows
-the known `varchar` gap; the other eight jobs pass. Pending: Integration nightly run 47535788504
-on this branch, which built uPortal `fix/nightly-failures` at 3e99142 (the later 2388b2c adds
-only a test and a note), then a Migration equivalence nightly run for the PAGS fix.
+Fixed in uPortal-start on this branch: the equivalence harness for oracle-xe-21 (`test(db)`), the
+Firefox password manager check (`test(e2e)`), and the upload of failed browser jobs' results
+(`ci`). Fixed in uPortal by the uPortal session: PAGS export on Oracle (79707c0), dbMigrate on
+Oracle `LONG` columns (009351a), the RTL select arrow on Firefox and WebKit (0eb93d0), all on its
+`fix/nightly-failures`; and a new finding, `ORA-00960` from an Oracle source into SQL Server, on
+`fix/code-page-scan-order` (29fefb08c).
 
-Run 47535788504 proved the RTL arrow and password manager fixes (section 6 and 7) and the `LONG`
-fix on the XE source (XE into oracle-23 and mysql-9.7 passed). It also found a new bug: XE into
-sqlserver-2025 now reaches dbMigrate and fails with `ORA-00960` (section 5). The run was cancelled
-before XE into hsqldb finished.
+Proven:
+
+- Migration equivalence nightly run 47533546049: the oracle-xe-21 copy skips 5.17's export and
+  reaches dbMigrate.
+- Integration nightly run 47535788504: Firefox (368 passed, none failed) and WebKit pass with the
+  RTL and password manager fixes; XE into oracle-23 and mysql-9.7 pass with the `LONG` fix.
+- Integration nightly run 47573931522: with the 5.17 search size restored, every desktop snapshot
+  passes, and the tab and footer changes are gone (section 8).
+
+Not proven yet, held by the coordinator while the runners are busy: the PAGS fix (needs a Migration
+equivalence nightly with uPortal `fix/nightly-failures`), XE into hsqldb and the other XE pairs
+cancelled in 47535788504, XE into sqlserver-2025 with `fix/code-page-scan-order`, and the
+mariadb-12.3 Playwright job that hit a Maven Central 429.
+
+Visual baselines: the old phone baselines are broken and need re-recording. They are to be recorded
+from Integration nightly run 47577150697 on staging/landing-20, which adds the 1.4 component scale.
 
 ## Scope
 
