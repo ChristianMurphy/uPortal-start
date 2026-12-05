@@ -137,6 +137,12 @@ jobs:
           cache-provider: basic
           # Read-only for the post step once a step of this job failed (see the job's last step)
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY == 'true' || (env.GRADLE_CACHE_READ_ONLY_SHARED == 'true' && matrix.platform == 'ubuntu-latest') || env.GRADLE_CACHE_JOB_FAILED == 'true' || env.GRADLE_CACHE_SEEDED == 'true' }}
+      # Google's mirror of Maven Central in front of Maven Central, for every Gradle build of the
+      # job (prototype only); the repository variable CENTRAL_MIRROR=off turns it off
+      - name: Use the Maven Central mirror
+        if: ${{ vars.CENTRAL_MIRROR != 'off' }}
+        shell: bash
+        run: .github/scripts/install-central-mirror.sh
       # Topic and staging branches read the integration branch's Gradle home and save no cache
       - name: Seed the Gradle home
         if: ${{ runner.os == 'Linux' }}
@@ -252,6 +258,12 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Google's mirror of Maven Central in front of Maven Central, for every Gradle build of the
+      # job (prototype only); the repository variable CENTRAL_MIRROR=off turns it off
+      - name: Use the Maven Central mirror
+        if: ${{ vars.CENTRAL_MIRROR != 'off' }}
+        shell: bash
+        run: .github/scripts/install-central-mirror.sh
       # Topic and staging branches read the integration branch's Gradle home and save no cache
       - name: Seed the Gradle home
         uses: ./.github/actions/gradle-seed # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
