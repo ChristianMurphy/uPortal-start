@@ -86,6 +86,37 @@ row "mirror off: the script plugin asks Maven Central" fail off "apply from: 'ap
     "$(buildscript_block 'mavenCentral()')
 $TASK"
 
+# Two builds in one daemon: each has exactly one mirror in front of the portal. The hook outlives
+# a build in the daemon, so the second build must replace it, not run it beside its own. The daemon
+# has its own Gradle home and is stopped by its process id afterwards.
+cases=$((cases + 1))
+dir="$WORK/daemon"
+mkdir -p "$dir" "$WORK/home-daemon"
+ln -s "$WORK/wrapper" "$WORK/home-daemon/wrapper"
+echo "rootProject.name = 'daemon'" > "$dir/settings.gradle"
+printf '%s\n' "println \"daemon \${ProcessHandle.current().pid()}\"" \
+    "println \"plugin repositories: \${gradle.settings.pluginManagement.repositories*.name}\"" \
+    "apply from: 'applied.gradle'" > "$dir/build.gradle"
+printf '%s\n' "$(buildscript_block 'gradlePluginPortal()')" "$TASK" > "$dir/applied.gradle"
+expected="plugin repositories: [mavenCentralMirrorBeforePluginPortal, Gradle Central Plugin Repository]"
+got=ok
+for build in 1 2; do
+    (cd "$dir" && JAVA_HOME="$JAVA" "$ROOT/gradlew" --daemon --offline -p "$dir" -g "$WORK/home-daemon" \
+        --init-script "$INIT" -DcentralMirror.mirror="file://$WORK/mirror" hello > "$dir/out$build" 2>&1)
+    if ! grep -qxF "$expected" "$dir/out$build" || ! grep -q "from the mirror" "$dir/out$build"; then
+        got="build $build: $(grep -E '^plugin repositories|FAIL' "$dir/out$build" | head -2 | tr '\n' ' ')"
+    fi
+done
+pids=$(sed -n 's/^daemon //p' "$dir/out1" "$dir/out2" | sort -u)
+if [ "$(wc -w <<< "$pids")" != 1 ]; then got="$got; the builds ran in daemons $(tr '\n' ' ' <<< "$pids")"; fi
+for pid in $pids; do kill "$pid" 2> /dev/null; done
+if [ "$got" = ok ]; then
+    printf 'ok    %-58s one mirror in each build\n' "two builds in one daemon"
+else
+    printf 'FAIL  %-58s %s\n' "two builds in one daemon" "$got"
+    failures=$((failures + 1))
+fi
+
 if [ -n "${GRADLE_6_HOME:-}" ] && [ -x "$GRADLE_6_HOME/bin/gradle" ] && [ -n "$JAVA11" ]; then
     row "Gradle 6.9.4: script plugin unchanged, with a warning" fail on "apply from: 'applied.gradle'" \
         "$(buildscript_block 'mavenCentral()')
