@@ -35,7 +35,7 @@
 # full says whether G-index runs in full: the whole Playwright suite as part of the workload, then
 # the audit again with seeded faults (a dropped and a duplicated index), which must fail it. A
 # topic push that runs G-index runs it in full only when it changes G-index itself, its allowlist,
-# the schema snapshots or the files that define indexes in uPortal (FULL_START_PATHS and
+# the schema snapshots or the files that can define indexes in uPortal (FULL_START_PATHS and
 # FULL_UPORTAL_PATHS below). Otherwise it runs the light form: the driver, the analytics jobs and
 # the audit, about 15 minutes instead of 39. The staging branches, the integration branch, manual
 # and nightly runs, and a topic push the script is unsure about run it in full, and a staging
@@ -55,8 +55,9 @@ LIST_LIMIT=40
 FULL=true
 # uPortal-start: G-index itself with its allowlist, and the schema snapshots of the harness
 FULL_START_PATHS='^(tests/db/gindex/|tests/db/snapshots/|\.github/workflows/g-index\.yml$|\.github/scripts/gindex-changes(\.test)?\.sh$)'
-# uPortal: the files that define tables and indexes outside the Java entities
-FULL_UPORTAL_PATHS='(\.sql$|\.hbm\.xml$|(^|/)orm\.xml$)'
+# uPortal: the files that can define tables and indexes: SQL, the Hibernate mappings and
+# configuration, orm.xml, and the JPA packages, where the entities and their @Index annotations live
+FULL_UPORTAL_PATHS='(\.sql$|\.hbm\.xml$|\.cfg\.xml$|(^|/)orm\.xml$|(^|/)hibernate[^/]*\.(xml|properties)$|(^|/)(jpa|entity|entities)/)'
 
 # uPortal-start: the tests/db scripts and vendor files, the data files, G-index's workflow and this
 # script, the Gradle tasks that gindex.sh runs (database, Tomcat, dataInit) and the build files they
