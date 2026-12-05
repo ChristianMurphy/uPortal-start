@@ -329,8 +329,10 @@ prepare() {
     step "deploy and dataInit"
     local tasks=(dbWait dbSetup dataInit)
     if [ "$DEPLOY" = true ]; then tasks=(tomcatInstall tomcatDeploy "${tasks[@]}"); else tasks=(tomcatConfig "${tasks[@]}"); fi
-    gradle -PdbVendor="$VENDOR" "${tasks[@]}" 2>&1 | tee "$OUT/deploy.log" | grep -E '^> Task|BUILD|FAIL|rror' || true
-    [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "deploy or dataInit failed; see $OUT/deploy.log" >&2; return 1; }
+    # grep's "|| true" stays inside the pipeline, so PIPESTATUS still has Gradle's status (MOD-I353)
+    gradle -PdbVendor="$VENDOR" "${tasks[@]}" 2>&1 | tee "$OUT/deploy.log" | { grep -E '^> Task|BUILD|FAIL|rror' || true; }
+    local st=("${PIPESTATUS[@]}")
+    [ "${st[0]}" -eq 0 ] || { echo "deploy or dataInit failed (Gradle exit status ${st[0]}); see $OUT/deploy.log" >&2; return 1; }
     portal_properties
 
     step "template user"
