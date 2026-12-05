@@ -7,11 +7,11 @@ import org.apache.tomcat.jakartaee.EESpecProfile;
  * The packages the WAR transform renames from javax to jakarta:  the APIs that Tomcat 10.1 and 11
  * provide to every webapp, and nothing else (ADR 0011).
  *
- * <p>The tool's own TOMCAT profile is wider.  It also renames the parts of javax.annotation,
- * javax.ejb, javax.mail, javax.persistence and javax.transaction that Tomcat's annotation scanner
- * reads, such as javax.persistence.PersistenceContext.  The portlet WARs bring their own
- * javax.persistence and javax.mail jars, and Hibernate 3 to 5 inside them reads those annotations
- * under the javax names, so they keep them.  javax.portlet is never renamed:  the portal provides
+ * <p>The tool's own TOMCAT profile is wider.  It also renames all of javax.ejb, javax.mail and
+ * javax.persistence, javax.transaction except javax.transaction.xa, and the javax.annotation
+ * classes that Jakarta Annotations defines (Resource, PostConstruct and others).  The
+ * portlet WARs package their own javax.persistence and javax.mail jars, and Hibernate 3 to 5
+ * inside them reads those APIs under the javax names, so they keep them.  javax.portlet is never renamed:  the portal provides
  * a javax.portlet API compiled against jakarta.servlet.
  */
 public final class NarrowProfile implements EESpecProfile {

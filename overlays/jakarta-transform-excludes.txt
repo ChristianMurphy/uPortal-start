@@ -5,23 +5,30 @@
 #   webapp | jar glob | reason
 #
 # 'webapp' is a glob on the overlay's name (or, for jakartaTransformWar, the WAR's file name
-# without .war).  The jar glob takes * and ? and matches the jar's file name.  The tool already
-# skips jars it knows have no Java EE references (asm, bcprov, jackson-core and others).  Exclude a
-# jar only when transforming it breaks it, or when it must keep its javax names, and say which.
+# without .war or .jar).  The jar glob takes * and ? and matches the jar's file name.
+# 'jar!/entry' accepts files inside a jar that the tool still transforms, and '!/entry' files of the
+# WAR itself.  The tool already skips jars it knows have no Java EE references (asm, bcprov,
+# jackson-core and others), and the report lists them.  Exclude a jar only when transforming it
+# breaks it, or when it must keep its javax names, and say which.
 
 # Bouncy Castle signs its jars.  The tool drops the signature of every jar it rewrites, and it already
 # copies bcprov and bcpkix unchanged.  bcutil has no Java EE references either, so it keeps its signature.
-* | bcutil-*.jar | signed, and uses no Java EE API;  copied unchanged so that it keeps its signature
+CalendarPortlet | bcutil-*.jar | signed, and uses no Java EE API;  copied unchanged so that it keeps its signature
+WebProxyPortlet | bcutil-*.jar | signed, and uses no Java EE API;  copied unchanged so that it keeps its signature
 
 # icu4j 2.6.1 has a class file the tool cannot read (LocaleElements_zh__PINYIN.class), and the tool
 # stops on it.  icu4j has no Java EE references, so copying it unchanged is the same as transforming it.
 CalendarPortlet | icu4j-2.6.1.jar | the tool stops on an invalid class file in it;  icu4j uses no Java EE API
 NewsReaderPortlet | icu4j-2.6.1.jar | the tool stops on an invalid class file in it;  icu4j uses no Java EE API
 
-# Ehcache 2.8 and 2.10 keep its REST management agent as classes named *.class_terracotta, which it loads in
-# a private class loader.  The tool renames their paths but not their content.  The agent starts only
-# when ManagementRESTServiceConfiguration is enabled, which no bundled portlet does.
-* | ehcache-2.*.jar!/rest-management-private-classpath/* | Ehcache's REST management agent;  the tool does not transform *.class_terracotta files, and no bundled portlet enables the agent
+# Ehcache 2.8 and 2.10 keep their REST management agent as classes named *.class_terracotta, which
+# they load in a private class loader.  The tool renames their paths but not their content.  Ehcache
+# starts the agent for a managementRESTService element or a Terracotta-clustered cache;  these
+# portlets' ehcache.xml has neither.  A site that adds one must not accept these files.
+Announcements | ehcache-2.*.jar!/rest-management-private-classpath/* | Ehcache's REST management agent, which the tool doesn't transform;  WEB-INF/classes/ehcache.xml has no managementRESTService and no Terracotta clustering
+BookmarksPortlet | ehcache-2.*.jar!/rest-management-private-classpath/* | Ehcache's REST management agent, which the tool doesn't transform;  WEB-INF/classes/ehcache.xml has no managementRESTService and no Terracotta clustering
+CalendarPortlet | ehcache-2.*.jar!/rest-management-private-classpath/* | Ehcache's REST management agent, which the tool doesn't transform;  WEB-INF/classes/ehcache.xml has no managementRESTService and no Terracotta clustering
+NotificationPortlet | ehcache-2.*.jar!/rest-management-private-classpath/* | Ehcache's REST management agent, which the tool doesn't transform;  WEB-INF/classes/ehcache.xml has no managementRESTService and no Terracotta clustering
 
 # Spring Boot's executable WAR puts the embedded Tomcat 9 in WEB-INF/lib-provided, for java -jar only.
 # Tomcat never loads WEB-INF/lib-provided, so these keep the javax names they implement.

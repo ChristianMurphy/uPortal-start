@@ -140,7 +140,88 @@ class WarTransformTest {
         assertTrue(run.result.archives.get("WEB-INF/lib/servlet-api-2.3.jar").bundlesTomcatApi);
         assertTrue(run.result.archives.get("WEB-INF/lib/portlet-api.jar").bundlesPortletApi);
         assertNull(run.result.archives.get("WEB-INF/lib/portlet-api.jar").excludedBy);
-        assertTrue(run.report.contains("from uPortal:  moves to Jakarta with uPortal"), run.report);
+        assertTrue(run.report.contains("uPortal-persondir-5.17.3.jar  a uPortal jar, transformed here"), run.report);
+    }
+
+    @Test
+    void findsLeftoversInEveryKindOfFileReadAtRunTime() throws Exception {
+        Map<String, byte[]> war = new TreeMap<>();
+        // Excluded, so the tool copies it unchanged and every entry keeps its javax name
+        war.put("WEB-INF/lib/kept.jar", jar(
+                "seed/UsesEl.class", referencing("seed/UsesEl", "Ljavax/el/ELContext;"),
+                "seed/UsesWebSocket.class", referencing("seed/UsesWebSocket", "Ljavax/websocket/Session;"),
+                "seed/UsesJaspic.class", referencing("seed/UsesJaspic", "Ljavax/security/auth/message/AuthStatus;"),
+                "META-INF/x.tld", text("<tag-class>javax.servlet.jsp.tagext.TagSupport</tag-class>"),
+                "META-INF/x.tag", text("<%@ tag import=\"javax.servlet.http.Cookie\" %>"),
+                "META-INF/resources/x.jsp", text("<%@ page import=\"javax.servlet.http.Cookie\" %>"),
+                "spring/context.xml", text("<bean class=\"javax.servlet.ServletContext\"/>"),
+                "x.properties", text("filter=javax.servlet.Filter"),
+                "META-INF/services/javax.servlet.ServletContainerInitializer", text("seed.Init # javax.servlet")));
+
+        Run run = transform(war, List.of(new WarTransform.Exclude("kept.jar", "copied unchanged")));
+        assertEquals(
+                List.of("META-INF/resources/x.jsp", "META-INF/services/javax.servlet.ServletContainerInitializer",
+                        "META-INF/x.tag", "META-INF/x.tld", "seed/UsesEl.class", "seed/UsesJaspic.class",
+                        "seed/UsesWebSocket.class", "spring/context.xml", "x.properties"),
+                List.copyOf(run.result.archives.get("WEB-INF/lib/kept.jar").leftovers.keySet()));
+    }
+
+    @Test
+    void anEntryExcludeAcceptsOnlyTheEntriesItNames() throws Exception {
+        Map<String, byte[]> war = new TreeMap<>();
+        war.put("WEB-INF/lib/ehcache-2.10.6.jar", jar(
+                "agent/Filter.class_terracotta", servlet("agent/Filter"),
+                "other/Hidden.class_terracotta", servlet("other/Hidden")));
+
+        Run run = transform(war, List.of(new WarTransform.Exclude("ehcache-2.*.jar!/agent/*", "agent off")));
+        WarTransform.Archive archive = run.result.archives.get("WEB-INF/lib/ehcache-2.10.6.jar");
+        assertEquals(List.of("agent/Filter.class_terracotta"), List.copyOf(archive.accepted.keySet()));
+        assertEquals(List.of("other/Hidden.class_terracotta"), List.copyOf(archive.leftovers.keySet()));
+        assertEquals(List.of(archive), run.result.notTransformed());
+    }
+
+    @Test
+    void checksTheWarsOwnFilesWhateverTheirExtension() throws Exception {
+        Map<String, byte[]> war = new TreeMap<>();
+        // A static include:  <%@ include file="/WEB-INF/frag.inc" %>.  The tool leaves .inc alone.
+        war.put("WEB-INF/frag.inc", text("<%@ page import=\"javax.servlet.http.HttpSession\" %>"));
+        war.put("WEB-INF/images/logo.png", text("javax.servlet in a binary file is not a leftover"));
+
+        Run failed = transform(war, List.of());
+        assertEquals(List.of("WEB-INF/frag.inc"), List.copyOf(failed.result.archives.get("/").leftovers.keySet()));
+        assertEquals(1, failed.result.notTransformed().size());
+
+        Run accepted = transform(war, List.of(new WarTransform.Exclude("!/WEB-INF/frag.inc", "never included")));
+        assertTrue(accepted.result.notTransformed().isEmpty(), accepted.report);
+    }
+
+    @Test
+    void flagsAWarThatUsesJsr250WithoutTheApi() throws Exception {
+        Map<String, byte[]> war = new TreeMap<>();
+        war.put("WEB-INF/classes/seed/Bean.class", annotated("seed/Bean", "Ljavax/annotation/PostConstruct;"));
+
+        Run without = transform(war, List.of());
+        assertTrue(without.result.needsJsr250Api());
+        assertTrue(without.report.contains("uses javax.annotation"), without.report);
+
+        war.put("WEB-INF/lib/javax.annotation-api-1.3.2.jar",
+                jar("javax/annotation/Resource.class", plain("javax/annotation/Resource")));
+        assertFalse(transform(war, List.of()).result.needsJsr250Api());
+    }
+
+    @Test
+    void listsTheToolsDefaultExcludesAndStillChecksThem() throws Exception {
+        assertTrue(WarTransform.toolDefaultExcludes().contains("bcprov*.jar"), WarTransform.toolDefaultExcludes().toString());
+
+        Map<String, byte[]> war = new TreeMap<>();
+        // commons-lang-*.jar is one of the tool's default excludes
+        war.put("WEB-INF/lib/commons-lang-2.6-fork.jar", jar("seed/S.class", servlet("seed/S")));
+        Run run = transform(war, List.of());
+        WarTransform.Archive archive = run.result.archives.get("WEB-INF/lib/commons-lang-2.6-fork.jar");
+        assertEquals("commons-lang-*.jar", archive.toolExclude);
+        assertEquals(List.of(archive), run.result.notTransformed());
+        assertTrue(run.report.contains("The tool's own default excludes copied these unchanged:  commons-lang-2.6-fork.jar"),
+                run.report);
     }
 
     // --- Helpers -----------------------------------------------------------------------------------
@@ -202,6 +283,26 @@ class WarTransformTest {
     private static byte[] plain(String name) {
         ClassWriter cw = new ClassWriter(0);
         cw.visit(Opcodes.V11, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class with a field of the given type. */
+    private static byte[] referencing(String name, String descriptor) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V11, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        cw.visitField(Opcodes.ACC_PRIVATE, "f", descriptor, null, null).visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class with a method that carries the given annotation. */
+    private static byte[] annotated(String name, String annotation) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V11, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "init", "()V", null, null);
+        mv.visitAnnotation(annotation, true).visitEnd();
+        mv.visitEnd();
         cw.visitEnd();
         return cw.toByteArray();
     }
