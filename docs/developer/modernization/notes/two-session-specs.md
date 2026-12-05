@@ -2,8 +2,8 @@
 
 ## Report
 
-Status on 2026-12-05: specs written, run locally and pushed. No CI run of this branch has been
-looked at yet. Local portal: uPortal `feat/uportal-6` at `f3c9d787` (the CI artifact
+Status on 2026-12-05: specs written, run locally and pushed. The branch's CI runs leave the red
+specs out. None has finished yet. Local portal: uPortal `feat/uportal-6` at `f3c9d787` (the CI artifact
 `uportal-m2-f3c9d787...`, version 5.17.10-SNAPSHOT), uPortal-start `56c8c36`, HSQLDB, JDK 11,
 Chromium 1243, retries 0.
 
@@ -11,10 +11,17 @@ Chromium 1243, retries 0.
   or in two tabs of one browser. Both sides start together once both are prepared. With `hold`,
   a chosen request of one side waits until the other side is done. It repeats for `TWO_SESSION_ROUNDS`
   rounds (default 3) and fails naming the round and each value that differed.
-* MOD-I439 is reproduced on every round: `tests/ux/auth/sign-in-session-race.red.spec.ts`, red
-  until the fix on uPortal `fix/sign-in-session-race` lands. The fix session's own spec on the
-  uPortal-start branch of that name (`tests/ux/smoke/sign-in-race.spec.ts`) forces the same race
-  another way. Which of the two is merged is up to the coordinator.
+* MOD-I439 was reproduced on every round by `sign-in-session-race.red.spec.ts` (evidence below).
+  The coordinator chose the fix session's spec for the same race (`tests/ux/smoke/sign-in-race.spec.ts`
+  on the uPortal-start branch `fix/sign-in-session-race`), so this branch deleted its own. The
+  helper keeps `hold` and `staleCookie`, which the brief asked for, though no spec here uses them
+  now.
+* Review (reviewer session, at `3988582`): CI proof of the landable set, which the
+  `RUN_RED_SPECS` switch gives, since this branch's runs now leave the red specs out. Also done:
+  a race's prepare now waits for the page and reads the CSRF token (`readyToRace`), so both
+  requests leave right after the start; the race on window states returns both portlets after each
+  round; the preference reset checks its two saves; `raceTwoSessions` counts as an assertion for
+  ESLint; the own user `stale` is gone.
 * Red specs for faults found on the way: `tests/ux/auth/logout-page-load-race.red.spec.ts`
   (HTTP 500 when a page render overlaps a logout of the same session),
   `tests/ux/smoke/two-session-layout-lost-edits.red.spec.ts` (an edit made in one session is lost
@@ -31,8 +38,8 @@ Chromium 1243, retries 0.
 
 | Spec | Sessions | Race | Result on the tip | 20 rounds |
 | --- | --- | --- | --- | --- |
-| `auth/sign-in-session-race.red.spec.ts`, right password | 2 tabs | The login page's `layout.json` held with the guest session id; the other tab signs in; the request then goes on | Red, round 1: the browser gets a new guest session, the user is a guest after a reload | Red |
-| `auth/sign-in-session-race.red.spec.ts`, wrong password | 2 tabs | The same, with a refused sign-in | Red, round 1: the browser loses the refused sign-in's session | Red |
+| `auth/sign-in-session-race.red.spec.ts` (deleted), right password | 2 tabs | The login page's `layout.json` held with the guest session id; the other tab signs in; the request then goes on | Red, round 1: the browser gets a new guest session, the user is a guest after a reload | Red |
+| `auth/sign-in-session-race.red.spec.ts` (deleted), wrong password | 2 tabs | The same, with a refused sign-in | Red, round 1: the browser loses the refused sign-in's session | Red |
 | `auth/two-session-auth.spec.ts`, two sign-ins | 2 browsers | `/Login` in both at once | Passes | 20 of 20 |
 | `auth/two-session-auth.spec.ts`, logout and page load | 2 browsers | `/Logout` in one while the other loads Welcome | Passes | 20 of 20 |
 | `auth/logout-page-load-race.red.spec.ts` | 2 tabs | `/Logout` in one tab while the other loads Welcome | Red, by round 5 in each of three runs: the page load answers 500 | Red |
@@ -45,7 +52,7 @@ Chromium 1243, retries 0.
 | `smoke/two-session-preferences.spec.ts`, the same language | 2 browsers | `PUT` fr_FR in both at once (MOD-I391) | Passes | 20 of 20 |
 | `smoke/two-session-window-state.spec.ts` | 2 browsers | Calendar minimized in one and Bookmarks in the other, then Return to dashboard in each | Passes | 20 of 20 |
 
-Each spec signs in as a user of its own, one per worker slot, added to `own-users.ts`: `stale`,
+Each spec signs in as a user of its own, one per worker slot, added to `own-users.ts`:
 `pairsignin`, `pairlogout`, `pairlayout`, `pairtabs`, `pairprefs` and `pairwindow`.
 `global-setup.ts` imports and signs in each of them, as for the other own users. A run with
 2 workers passed all landable specs together.
@@ -181,15 +188,14 @@ default 3 rounds from a run of all landable specs with 2 workers (sign-ins and s
 | Layout: add and move | 3.3 | 15 |
 | Layout: two tab adds | 3.3 | 15 |
 | Preferences, each of 3 | 3.6 | 10 to 14 |
-| Window state in each browser | 5.4 | 23 |
-| MOD-I439, each of 2 | 3.5 | stops at round 1 |
+| Window state in each browser | 7.8 with its cleanup | 34 |
 
 Proposal:
 
 * Topic profile (workstream push): the landable specs at the default 3 rounds, about 2 minutes of
-  worker time in each Playwright job, about 1 minute of wall time with 2 workers.
-* Staging and nightly: `TWO_SESSION_ROUNDS=20` in a step of its own that runs only these files,
-  about 10 minutes of worker time, before or after the full suite.
+  worker time in each Playwright job, 1.5 minutes of wall time with 2 workers.
+* Staging and nightly: `TWO_SESSION_ROUNDS=20` in a job of its own that runs only these files,
+  about 12 minutes of worker time, off the critical path, as the coordinator chose.
 * The red specs run only with `RUN_RED_SPECS` set: in the fix session's runs, and on a branch
   with a fix.
 
@@ -221,4 +227,4 @@ red on the tip for the lost-edits reason.
 | MOD-I? | Renaming a tab that its session added answers 500 ("Element with ID=... doesn't exist") after another session of the user saved its layout without the tab. Spec `tests/ux/smoke/two-session-tab-rename.red.spec.ts`. |
 | MOD-I? | A refused sign-in starts two sessions: one at `POST /Login` and another at the redirect to `/p/login`. There is no spec for it yet. |
 | MOD-I? | When the first portal page of a new browser opens in a pair of tabs at once, the tabs both run the first-visit cookie check, and one can end up without the Sign In button. No spec yet. |
-| MOD-I439 (update) | Reproduced on every round by `tests/ux/auth/sign-in-session-race.red.spec.ts`: the stale `layout.json` answers with a new guest session's cookie. `/api/portletList` does the same. |
+| MOD-I439 (update) | Reproduced on every round by a held-request spec (since replaced by the fix session's spec): the stale `layout.json` answers with a new guest session's cookie. `/api/portletList` does the same. |
