@@ -232,9 +232,9 @@ red on the tip for the lost-edits reason.
 
 | Row | Text |
 | --- | --- |
-| MOD-I? | A page render that overlaps a logout of the same session answers 500: "No parent IPortletEntity found" in the theme's XSLT. Spec `tests/ux/auth/logout-page-load-race.red.spec.ts`. |
-| MOD-I? | A layout edit made in one session is lost when another session of the same user saves its own copy later, without any overlap. Spec `tests/ux/smoke/two-session-layout-lost-edits.red.spec.ts`. |
-| MOD-I? | Renaming a tab that its session added answers 500 (a `NullPointerException` in `TransientUserLayoutManagerWrapper.canUpdateNode`) after another session of the user saved its layout without the tab. Spec `tests/ux/smoke/two-session-tab-rename.red.spec.ts`. |
-| MOD-I? | A refused sign-in starts two sessions: one at `POST /Login` and another at the redirect to `/p/login`. There is no spec for it yet. |
-| MOD-I? | When the first portal page of a new browser opens in a pair of tabs at once, the tabs both run the first-visit cookie check, and one can end up without the Sign In button. No spec yet. |
+| MOD-I553 | A page render that overlaps a logout of the same session answers 500: "No parent IPortletEntity found" in the theme's XSLT. Spec `tests/ux/auth/logout-page-load-race.red.spec.ts`. |
+| MOD-I554 | A layout edit made in one session is lost when another session of the same user saves its own copy later, without any overlap. Spec `tests/ux/smoke/two-session-layout-lost-edits.red.spec.ts`. |
+| MOD-I555 | Renaming a tab that its session added answers 500 (a `NullPointerException` in `TransientUserLayoutManagerWrapper.canUpdateNode`) after another session of the user saved its layout without the tab. Spec `tests/ux/smoke/two-session-tab-rename.red.spec.ts`. |
+| MOD-I556 | A refused sign-in starts two sessions: one at `POST /Login` and another at the redirect to `/p/login`. There is no spec for it yet. |
+| MOD-I557 | When the first portal page of a new browser opens in a pair of tabs at once, the tabs both run the first-visit cookie check, and one can end up without the Sign In button. No spec yet. |
 | MOD-I439 (update) | Reproduced on every round by a held-request spec (since replaced by the fix session's spec): the stale `layout.json` answers with a new guest session's cookie. `/api/portletList` does the same. |
