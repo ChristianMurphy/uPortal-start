@@ -25,7 +25,7 @@ name: Integration
 #
 # Prototype only (MOD-D30): a push to a workstream branch (<type>/<topic>) doesn't start this
 # workflow; the staging branch of a landing is its proof. A manual run on a workstream branch runs
-# a light profile to spare the account's runners: the uPortal build, Playwright on HSQLDB (local
+# (unless its input `full` is ticked, which gives the set of the integration branch) a light profile to spare the account's runners: the uPortal build, Playwright on HSQLDB (local
 # login, and the auth specs with CAS), the harness and Playwright on PostgreSQL 18, the query
 # budgets and one cross-vendor G-migrate pair. A push to a staging branch (staging/landing-<n>,
 # where a landing is tested before it is pushed) and to the integration branch runs everything
@@ -47,6 +47,11 @@ on:
     - cron: '41 4 * * *'
   workflow_dispatch:
     inputs:
+      full:
+        description: 'On a topic branch, run the set of the integration branch instead of the workstream set'
+        type: boolean
+        required: false
+        default: false
       nightly:
         description: 'Run the nightly sets: G-migrate on every pair of vendors, and the Playwright suite on MySQL 9.7'
         type: boolean
@@ -171,12 +176,12 @@ jobs:
             tests/db/vendors
           path: plan
       # nightly: the schedule or a manual nightly run; workstream (prototype only, MOD-D30): a
-      # manual run on a <type>/<topic> branch, which a push no longer starts
+      # manual run on a <type>/<topic> branch, which a push no longer starts, unless `full` is ticked
       # (staging/landing-<n>); push: everything else, manual runs included
       - name: Choose the set
         id: set
         env:
-          SET: ${{ (github.event_name == 'schedule' || inputs.nightly == true) && 'nightly' || needs.staged.outputs.kind == 'topic' && 'workstream' || 'push' }}
+          SET: ${{ (github.event_name == 'schedule' || inputs.nightly == true) && 'nightly' || needs.staged.outputs.kind == 'topic' && inputs.full != true && 'workstream' || 'push' }}
         run: |
           echo "set=$SET" >> "$GITHUB_OUTPUT"
           echo "::notice title=Integration set::$SET"

@@ -12,7 +12,8 @@ approved the change on 2026-12-05. The uPortal half (CI, DB integration, the cop
    `Migration equivalence` and `HTTP replay` run on a push to `feat/uportal-6` or a staging branch
    (old names included), on the schedule, and on a manual run. A topic push runs `CI` and
    `Workflow lint`. A manual `Integration` run on a topic branch runs the workstream set, which a
-   topic push used to run, as `Migration equivalence` already did; `G-index` and `HTTP replay` run
+   topic push used to run, as `Migration equivalence` already did (a third commit adds the input
+   `full`, which gives the set of the integration branch instead); `G-index` and `HTTP replay` run
    their full form on a manual run. `branches.sh staging` prints the staging prefixes, and
    `branches.test.sh` checks the two trigger lists (the full one for `CI` and `Workflow lint`, the
    integration and staging one for the four slow workflows). The Gradle seed's message for a job
@@ -58,4 +59,5 @@ that touches `tests/replay`. The uPortal half updates the guide.
 * MOD-I?: a newer push cancels the older push run of a topic or staging branch in every
   uPortal-start workflow (reverses MOD-I500 for staging); the integration branch keeps every run,
   and a push never cancels a manual or scheduled run (one concurrency group per event).
-* MOD-I?: a manual `Integration` run on a topic branch runs the workstream set.
+* MOD-I?: a manual `Integration` run on a topic branch runs the workstream set, or with the input
+  `full` ticked the set of the integration branch.
