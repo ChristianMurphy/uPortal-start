@@ -23,6 +23,11 @@ dependencies {
     implementation "org.apache.portals.pluto:pluto-util:${plutoVersion}"
     // Reads class files for the removed-API scan (RemovedApiScanPlugin)
     implementation "org.ow2.asm:asm:${asmVersion}"
+    // Transforms portlet WARs from javax to jakarta (JakartaTransformPlugin, -PjakartaTransform)
+    // (the shaded jar, so its commons-compress and commons-io cannot clash with other plugins)
+    implementation("org.apache.tomcat:jakartaee-migration:${jakartaeeMigrationVersion}:shaded") {
+        transitive = false
+    }
 
     compileOnly "org.jasig.portal:uPortal-tools:${uPortalVersion}"
 

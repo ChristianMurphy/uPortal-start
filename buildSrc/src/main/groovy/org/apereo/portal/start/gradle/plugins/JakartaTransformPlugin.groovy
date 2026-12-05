@@ -1,0 +1,134 @@
+package org.apereo.portal.start.gradle.plugins
+
+import org.apereo.portal.start.jakarta.WarTransform
+import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.bundling.War
+
+/**
+ * Adds 'jakartaWar' to an overlay:  it transforms the WAR that 'tomcatDeploy' deploys from javax
+ * to jakarta (ADR 0011) into build/jakarta/<name>.war, and writes build/reports/jakarta-transform.txt.
+ * overlays/build.gradle applies it only with -PjakartaTransform, so the normal build is unchanged.
+ * The excludes, one jar glob per line with a reason, are in overlays/jakarta-transform-excludes.txt.
+ */
+class JakartaTransformPlugin implements Plugin<Project> {
+    @Override
+    void apply(Project project) {
+        def slot = oneAtATime(project)
+        def task = project.tasks.register('jakartaWar', JakartaWarTask) {
+            usesService(slot)
+            group = 'Jakarta'
+            description = 'Transforms this overlay\'s WAR from javax to jakarta (ADR 0011)'
+            war.set(project.tasks.named('war', War).flatMap { it.archiveFile })
+            webapp.set(project.name)
+            excludes.set(project.rootProject.file('overlays/jakarta-transform-excludes.txt'))
+            destination.set(project.layout.buildDirectory.file("jakarta/${project.name}.war"))
+            report.set(project.layout.buildDirectory.file('reports/jakarta-transform.txt'))
+        }
+        project.tasks.named('assemble') { dependsOn task }
+        // A portlet's deployed WAR is the Pluto assembler's output.  The overlay's own build file
+        // applies the Pluto plugin after overlays/build.gradle applies this one.
+        project.plugins.withType(GradlePlutoPlugin).configureEach {
+            task.configure {
+                dependsOn 'plutoAssemble'
+                war.set(project.layout.buildDirectory.file("pluto/${project.name}.war"))
+            }
+        }
+    }
+
+    /**
+     * The tool logs through java.util.logging, which the task captures for its report:  one
+     * transform at a time, so the captured warnings belong to that WAR.
+     */
+    static oneAtATime(Project project) {
+        project.gradle.sharedServices.registerIfAbsent('jakartaTransform', JakartaTransformSlot) {
+            maxParallelUsages = 1
+        }
+    }
+}
+
+abstract class JakartaTransformSlot implements BuildService<BuildServiceParameters.None> {
+}
+
+abstract class JakartaWarTask extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getWar()
+
+    /** The name the excludes file uses for this WAR. */
+    @Input
+    abstract Property<String> getWebapp()
+
+    @InputFile
+    @Optional
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getExcludes()
+
+    @OutputFile
+    abstract RegularFileProperty getDestination()
+
+    @OutputFile
+    abstract RegularFileProperty getReport()
+
+    @TaskAction
+    void transform() {
+        String name = webapp.get()
+        File source = war.get().asFile
+        File target = destination.get().asFile
+        List<WarTransform.Exclude> list = readExcludes(excludes.getAsFile().getOrNull(), name)
+        WarTransform.Result result = new WarTransform(list).run(source, target)
+
+        File out = report.get().asFile
+        out.parentFile.mkdirs()
+        out.text = WarTransform.report(name, source, target, result)
+
+        result.unusedExcludes.each { logger.warn("${name}: unused exclude ${it} in ${excludes.get().asFile.name}") }
+        def failed = result.notTransformed()
+        if (failed) {
+            throw new GradleException("${name}: ${failed.size()} archive(s) still use javax names that Tomcat 10.1 " +
+                    "and 11 no longer provide after the transform:\n  " +
+                    failed.collect { "${it.name} (${it.leftovers.size()} entries, such as ${it.leftovers.keySet().first()})" }.join('\n  ') +
+                    "\nFind out why in the report, and fix the WAR, or exclude the jar with a reason.  Report:  ${out}")
+        }
+        logger.lifecycle("${name}: transformed to ${target}, report ${out}")
+    }
+
+    /**
+     * Lines 'webapp | jar glob | reason'.  'webapp' is a glob on the overlay's name, or on the WAR's
+     * file name without '.war' for jakartaTransformWar;  the jar glob takes '*' and '?' and matches
+     * the jar's file name, as the tool's own -exclude does.
+     */
+    static List<WarTransform.Exclude> readExcludes(File file, String webapp) {
+        List<WarTransform.Exclude> out = []
+        if (file == null || !file.exists()) {
+            return out
+        }
+        file.readLines('UTF-8').eachWithIndex { String line, int i ->
+            String t = line.trim()
+            if (!t || t.startsWith('#')) {
+                return
+            }
+            String[] f = t.split('\\|', 3)
+            if (f.length != 3 || !f[2].trim()) {
+                throw new GradleException("${file}:${i + 1}: expected 'webapp | jar glob | reason' with a reason")
+            }
+            if (WarTransform.glob(f[0].trim()).matcher(webapp).matches()) {
+                out << new WarTransform.Exclude(f[1].trim(), f[2].trim())
+            }
+        }
+        out
+    }
+}

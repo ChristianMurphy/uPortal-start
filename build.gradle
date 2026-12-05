@@ -97,6 +97,7 @@ apply from: rootProject.file('gradle/tasks/perf.gradle')
 apply from: rootProject.file('gradle/tasks/playwright.gradle')
 apply from: rootProject.file('gradle/tasks/db.gradle')
 apply from: rootProject.file('gradle/tasks/equivalence.gradle')
+apply from: rootProject.file('gradle/tasks/jakarta.gradle')
 
 /*
  * If gradle/tasks/custom.gradle exists, tasks from that
