@@ -4,7 +4,9 @@
 
 Branch `ci/central-mirror` in uPortal-start, from `staging/landing-17` at `346838054`. The owner
 agreed on 2026-12-05 (board answer `ci-central-mirror`, 18:25 UTC) that CI may use Google's mirror
-of Maven Central, prototype only. Status: waiting for the init script from the uPortal half.
+of Maven Central, prototype only. Status: ready for review. The init script and its installer are
+the uPortal half's (uPortal `ci/central-mirror` at `9f23bae17`), taken byte for byte; this branch
+puts the installer after every setup-gradle step and checks that none is missing.
 
 ## Why
 
@@ -18,9 +20,13 @@ cloud session got the same 429.
 
 * `.github/gradle/central-mirror.init.gradle`, written by the uPortal half and used as it is:
   `https://maven-central.storage-download.googleapis.com/maven2` in front of every
-  `repo.maven.apache.org` repository, with Maven Central kept behind it.
-* `.github/scripts/install-central-mirror.sh` copies it into `init.d` of the job's Gradle user
-  home, which Gradle reads for every build that uses that home.
+  `repo.maven.apache.org` repository and in front of the Gradle Plugin Portal (which redirects to
+  Central), with Maven Central kept last as the fallback after a 404.
+* `.github/scripts/central-mirror.sh` (also the uPortal half's, with its 9-row table test) copies
+  it into `init.d` of the job's Gradle user home, which Gradle reads for every build that uses
+  that home. It turns a Windows path such as `D:\a\.gradle` into one Git Bash can write.
+* `.github/scripts/central-mirror-steps.test.sh` fails when a setup-gradle step of any workflow
+  isn't followed by the mirror step. Workflow lint runs both tests.
 * A step "Use the Maven Central mirror" right after each of the 23 setup-gradle steps of `CI`,
   `DB upgrade harness`, `Integration`, `G-index`, `Migration equivalence` and `HTTP replay`. The
   repository variable `CENTRAL_MIRROR=off` skips it.
@@ -41,11 +47,43 @@ runs after setup-gradle because setup-gradle can move the home and restores its 
 
 ## Proof
 
-Pending: the local run with the init script in init.d.
+Local, in this session, where Maven Central answered 429 to a plain `./gradlew` earlier the same
+day: an empty Gradle user home, `central-mirror.sh` run into it, then
+`./gradlew --no-daemon --refresh-dependencies --info -PdbVendor=mysql-9.7 assemble` on
+uPortal-start at this branch (Gradle 9.8.1, uPortal 5.17.9). BUILD SUCCESSFUL in 2m 4s. Requests
+by host in the log:
+
+| Host | Requests |
+| --- | --- |
+| `maven-central.storage-download.googleapis.com` | 495 |
+| `plugins.gradle.org` | 8 (the docker and node plugins, hosted there) |
+| `repo.maven.apache.org` | 1 GET, a 404 |
+| `nodejs.org`, `jitpack.io`, `services.gradle.org`, `github.com` | 1 each |
+
+What still reaches Maven Central, and why:
+
+* `org/nodejs/node/24.11.1/node-24.11.1.pom`: the node plugin asks every repository for Node.js,
+  so the lookup ends at Central after a 404 at the mirror and at jitpack, as the fallback is meant
+  to; Node.js itself comes from nodejs.org.
+* `gradle/tasks/perf.gradle` and `gradle/tasks/docker.gradle` declare their own `buildscript`
+  repositories, which the init script can't reach (the uPortal half's note). In this run jasypt
+  came from the mirror through the root build, and Central only matched the cached checksum
+  ("Found locally available resource with matching checksum"); the docker plugin came from the
+  plugin portal, where it is published. So the build files stay as they are.
+* The 5.17 build on Gradle 6.9.4 (HTTP replay's record job, manual only): the uPortal half
+  measured 861 requests to the mirror and 7 to Central, one of which got a 429. That job is the
+  one place left where Central can still fail a run.
+
+The Gradle seed: the module cache and wrapper of that home, packed as the seed is (zip, no
+compression, without lock files: 1.3 GB) and unpacked into a new home with the mirror installed,
+ran the same `assemble` with `--offline`: BUILD SUCCESSFUL in 59 s. Gradle keeps the files by
+module and checksum, not by repository, so a seed made with the mirror serves later jobs.
+
+CI: the first push of this branch is its proof in Actions; see the runs of the head below.
 
 ## Proposed log row
 
 * MOD-I?: CI resolves Maven Central artifacts through Google's mirror first
   (`.github/gradle/central-mirror.init.gradle`, installed into each job's Gradle user home by
-  `install-central-mirror.sh` after setup-gradle), with Maven Central kept as the fallback; the
+  `central-mirror.sh` after setup-gradle), with Maven Central kept as the fallback; the
   repository variable `CENTRAL_MIRROR=off` turns it off. Prototype only.
