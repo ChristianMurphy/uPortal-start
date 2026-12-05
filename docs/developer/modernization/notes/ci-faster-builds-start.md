@@ -129,6 +129,10 @@ The 429 also reached this session's own `./gradlew` on 2026-12-05: Maven Central
    `.github/actions/gradle-seed` runs after setup-gradle in every Linux job: on a topic or staging
    branch it turns off the cache save and, when the Gradle home is empty, downloads the newest seed
    from an integration push run of this repository. `find-gradle-seed.test.sh` has 17 rows.
+   Known trade-off: a staging branch now starts from the integration branch's Gradle home instead
+   of resolving every dependency from Maven Central, so a dependency that can no longer be
+   downloaded shows up first on a push to the integration branch, which keeps its own cache and
+   resolves what that cache lacks. That is the same exposure the integration branch had before.
 5. uPortal build once per push. `find-uportal-build.sh` takes `LEADER_WORKFLOW` and `HEAD_SHA`.
    G-index, Migration equivalence and HTTP replay wait for Integration's `Build uPortal` job of
    the same push when it is in progress (every 20 s, at most 6 minutes, until the job ends).
@@ -137,7 +141,10 @@ The 429 also reached this session's own `./gradlew` on 2026-12-05: Maven Central
    `find-uportal-build.test.sh`.
 6. G-index light run. `gindex-changes.sh` writes `full`. A topic push gets `false` unless it
    changes `tests/db/gindex` (the allowlist included), `tests/db/snapshots`, the G-index workflow,
-   the change check, or a SQL, `hbm.xml` or `orm.xml` file in uPortal. With `false` the job runs
+   the change check, or in uPortal a SQL file, a Hibernate mapping or configuration, `orm.xml` or
+   a file in a `jpa` or `entity` package (the entities and their `@Index` annotations). A review
+   found the first version, with SQL, `hbm.xml` and `orm.xml` alone, ran a change to an entity's
+   index light. With `false` the job runs
    `gindex.sh --no-suite` and skips the seeded faults. The first commit skipped the faults alone;
    the second adds the suite after the coordinator's decision.
 7. Topic markers (item 6). `staged.sh check` looks up markers on a topic push too. A topic trusts
