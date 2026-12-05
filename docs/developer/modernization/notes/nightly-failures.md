@@ -1,0 +1,252 @@
+# Handoff: nightly-failures (the nightly sets of 2026-11-10)
+
+## Report
+
+In progress. Triage of all nine failed jobs is done (summary below). Pushed in uPortal-start: the
+equivalence harness fix for oracle-xe-21, the Firefox password manager test fix, and the upload of
+failed browser jobs' results. Three product bugs need uPortal, which this session can't reach:
+PAGS export on Oracle, dbMigrate on an Oracle `LONG` column, and the RTL select arrow on Firefox and
+WebKit. The verification runs are not finished yet.
+
+## Scope
+
+The branch is `fix/nightly-failures` in uPortal-start. It covers the failed jobs of the nightly
+sets run by hand on 2026-11-10 on `ccr-43ba0785-hzlrj5` (uPortal-start `39ca4859`, uPortal
+`7b247949`):
+
+- Migration equivalence run 42823124306 (15 jobs, 4 failed)
+- Integration run 42823115932 (63 jobs, 5 failed, none left queued: 57 passed, 1 skipped)
+- uPortal CI run 42823091920 (not read, see "Not done")
+
+This note should be on a uPortal branch of the same name. That repository couldn't be added to
+the session (the permission check refused it), so the note is here and nothing is pushed to
+uPortal.
+
+All the logs were still there. The four failed Migration equivalence jobs failed the same way in
+the October nightly runs 38120962016, 38128100470 and 38145972180, so none is new since October.
+
+## Why the nightly sets didn't run for a month
+
+Both workflows have a `schedule` trigger, but GitHub runs a schedule only on the default branch.
+The default branch of ChristianMurphy/uPortal-start is `master`, which has only `CI.yml`. The
+repository has no scheduled run at all (`actions/runs?event=schedule`: 0). The nightly sets run
+only when someone starts them with `nightly=true`.
+
+## Summary
+
+| Job | Cause | Kind | Fix |
+| --- | --- | --- | --- |
+| Migration: In place: oracle-23 | 6.0's PAGS export fails on the empty test values that Oracle stores as NULL | product, uPortal (also in 5.17) | proposed below, not made |
+| Migration: Copy: sqlserver-2019 to oracle-23 | the same | product, uPortal | the same |
+| Migration: Copy: oracle-xe-21 to hsqldb | `family oracle-xe-21` was `oracle-xe`, so the MOD-I200 skip of 5.17's export didn't apply | harness, uPortal-start | `test(db)` commit; then it meets the PAGS bug |
+| Migration: Copy: mariadb-10.6 to sqlserver-2025 | 6.0 keeps SQL Server's `varchar` columns until the 6.0 schema step (MOD-D44); dbMigrate refuses 17 columns with text outside windows-1252 | known product gap, as designed | none: the job shows the gap on purpose |
+| Integration: G-migrate: oracle-xe-21 to hsqldb | dbMigrate's length check runs `LENGTH()` on an Oracle `LONG` column | product, uPortal-db-migrate | proposed below, not made |
+| Integration: G-migrate: oracle-xe-21 to sqlserver-2025 | Oracle XE didn't start: `ORA-00442` single instance violation | infrastructure, intermittent | none |
+| Integration: Browsers: firefox, webkit | `up-popular-portlets` in ar-XB: the select arrows stay on the right, because `:lang(ar)` doesn't match inside a shadow root on Firefox and WebKit | product, uPortal web components | proposed below, not made |
+| Integration: Browsers: firefox | the password manager check read the `autocomplete` property, which Firefox leaves empty | test | `test(e2e)` commit |
+| Integration: Browsers: visual | all ten snapshots differ (2 % to 33 % of the pixels) | not decided: no images were kept | `ci` commit keeps them; see "Visual" |
+
+Oracle is in four of the five database failures. Three share one cause, Oracle's empty string is
+NULL, once the harness bug is fixed: the two oracle-23 jobs, and the copy from oracle-xe-21 into
+hsqldb, which carries the NULLs over. The fourth (G-migrate into hsqldb) is a different dbMigrate
+bug, and the fifth (into sqlserver-2025) is the runner.
+
+## 1. PAGS export on Oracle
+
+### Evidence
+
+Job 129857184637 (In place: oracle-23), `new-export.log`, the same in 129857184887:
+
+```text
+FAIL: pags-group - All Users (PAGS)
+java.lang.IllegalArgumentException: Adding text to an XML document must not be null
+	at org.dom4j.DocumentFactory.createText(DocumentFactory.java:174)
+	at org.dom4j.tree.AbstractElement.addText(AbstractElement.java:899)
+	at org.apereo.portal.groups.pags.dao.jpa.PersonAttributesGroupTestDefinitionImpl.toElement(PersonAttributesGroupTestDefinitionImpl.java:152)
+	...
+2 failed: FAIL: pags-group - All Users (PAGS); FAIL: pags-group - Authenticated Users
+```
+
+`data/base/pags-group/All_Users.pags-group.xml` has `<attribute-name></attribute-name>` and
+`<test-value></test-value>` (the `AlwaysTrueTester` needs neither). Oracle stores `''` as NULL, so
+the getters return null and `addText(null)` throws.
+
+### Is it new in 6.0?
+
+No. The 5.17.9 jar from Maven Central (`uPortal-groups-pags-5.17.9.jar`, `javap -c`) has the same
+`toElement`: `addText(getAttributeName())`, `addText(getTesterClassName())`,
+`addText(getTestValue())`, with no null check. 5.17's export on Oracle was never compared (it
+stops earlier on the layout profiles, MOD-I200), so the bug wasn't seen. It matters to sites: every
+site has "All Users (PAGS)", so `dataExport` of PAGS groups fails on Oracle in 5.17 and in 6.0.
+
+### Proposed fix (uPortal, not made)
+
+In `PersonAttributesGroupTestDefinitionImpl.toElement`, write an empty element for a null value,
+for example `addText(Objects.toString(getAttributeName(), ""))` and the same for the test value,
+with a unit test that builds a test definition with null values. The import already reads an
+empty element back as `''`, so the export then round-trips. A failing-then-passing run is the
+Migration equivalence nightly set on the uPortal branch: In place: oracle-23 must get past
+`dataExport`. It may then show other differences on Oracle (there is no `vendors/oracle.diff`
+yet), because no run has compared a 6.0 export on Oracle with the reference.
+
+## 2. The Oracle XE source in the equivalence copies (fixed)
+
+Job 129857184897 (Copy: oracle-xe-21 to hsqldb) failed in "5.17 on oracle-xe-21: dataExport":
+
+```text
+17 failed: FAIL: profile - academics-lo|default; FAIL: profile - admin-lo|default; ...
+Caused by: groovy.lang.MissingMethodException: No signature of method: com.sun.proxy.$Proxy170.getStylesheetDescriptor() is applicable for argument types: (BigDecimal) values: [1]
+```
+
+That is MOD-I200, which `equivalence.sh` handles by skipping 5.17's export when the source is
+Oracle. The skip tests `family "$SOURCE" = oracle`, and `family` cut the name at the first
+`-<digit>`, so `oracle-xe-21` was `oracle-xe`. The fix maps the edition away;
+`family` now gives `oracle` for both Oracle names and is unchanged for the others (checked for
+every file in `tests/db/vendors`).
+
+Evidence of the fix: pending, Migration equivalence nightly run 47533546049 on this branch. Expected: the job gets past 5.17, then dbMigrate copies
+into hsqldb and 6.0's export on hsqldb meets the PAGS bug of section 1, because the copy keeps
+Oracle's NULLs.
+
+## 3. MariaDB into SQL Server 2025
+
+Job 129857184775, `db-migrate.log`:
+
+```text
+Plan: 90 tables (2199 rows) in 4 foreign-key levels, 49 generators, 0 excluded, 17 errors, 0 warnings
+ERROR: Target column UP_GROUP.GROUP_NAME holds windows-1252 only, but 3 source rows of up_group.GROUP_NAME have other characters: the one with GROUP_ID = 61 has U+7814
+... (17 columns)
+```
+
+This is the design, not a regression. `docs/migration-equivalence.md` says that a copy into SQL
+Server uses the fixture unchanged "so it shows whether 6.0 on SQL Server keeps text outside
+windows-1252", and `tests/api/portlet-list.spec.ts` records that 6.0 keeps the `varchar` columns
+until the 6.0 schema step (MOD-D44). dbMigrate refusing the copy, rather than writing `?`, is the
+right behavior. I didn't change the job: making it pass would mean converting the fixture for the
+target too, which would hide the gap. The owner may want to mark it as an expected failure until
+MOD-D44 lands, so that the nightly set can go green; that is not my call.
+
+## 4. G-migrate: oracle-xe-21 to hsqldb
+
+Job 129858509347, dbMigrate:
+
+```text
+ERROR: StatementCallback; bad SQL grammar [SELECT COUNT(*) FROM "UPORTAL"."TOPIC" WHERE LENGTH("DESCRP") > 16777216] / ORA-00932: inconsistent datatypes: expected CHAR got LONG
+```
+
+dbMigrate checks that no source value is longer than the target column. HSQLDB's long text type
+holds 16777216 characters, so the check runs for this target only; the other oracle-xe-21 pairs
+passed. `TOPIC.DESCRP` (Announcements) is a `LONG` column on Oracle, and Oracle can't apply
+`LENGTH()` to `LONG`. This is a bug in uPortal-db-migrate (uPortal repository). Proposed fix: skip
+the length query for Oracle `LONG` and `LONG RAW` columns (their data can only be read row by row),
+or measure them while copying. A `LONG` holds at most 2 GB, so the copy can still fail for a value
+over the target's limit, and then the copy's own error names the row.
+
+## 5. G-migrate: oracle-xe-21 to sqlserver-2025
+
+Job 129858509595: `dbWait` waited 600 s for a listener, and the container had exited:
+
+```text
+uportal-dbh-oracle-xe-21: exited, exit code 186, OOM killed false
+ORA-00442: Oracle Database Express Edition (XE) single instance violation error
+ORA-27300: OS system dependent operation:read failed with status: 3
+ORA-27301: OS failure message: No such process
+ORA-27302: failure occurred at: sxecheck2
+```
+
+The same image started in the five other oracle-xe-21 G-migrate jobs of the run, two of them on
+the same `ubuntu-26.04` image as this one, and in the equivalence copy. No code of ours runs
+before the database starts, so this is the runner: once in 7 XE starts that day.
+
+## 6. Browsers: firefox and webkit, the select arrows in ar-XB
+
+Both jobs, all three attempts, `tests/ux/i18n/pseudo-locales.spec.ts:216`:
+
+```text
+Error: select arrows
++   "select#days: calc(100% - 7.5px) 50%",
++   "select#page-size: calc(100% - 7.5px) 50%",
+```
+
+The component's stylesheet (`webcomponents/assets/shared-*.js` in the uPortal war of today's
+build `127ab445`) puts the arrow on the left with
+
+```css
+select.form-control:is(:lang(ae),:lang(ar),...,:lang(yi)){--control-select-bg-position:left .75rem center}
+```
+
+inside the shadow root. On a page with `<html lang="ar-XB" dir="rtl">` and a select inside a
+shadow root (Playwright 1.64 in this session):
+
+| Engine | `:lang(ar)` in the shadow root | arrow | `:dir(rtl)` in the shadow root |
+| --- | --- | --- | --- |
+| Chromium 158 | matches | `7px` (left) | matches |
+| Firefox 157 | doesn't match | `calc(100% - 7px)` (right) | matches |
+
+WebKit didn't start in this session (missing host libraries), but its CI result is the same as
+Firefox's. So Arabic and Hebrew users on Firefox and Safari get the arrow over the start of the
+selected text. It is a product bug in the uPortal web components, and the test is right. Proposed
+fix (uPortal, not made): `select.form-control:dir(rtl)` instead of, or beside, the `:lang()` list.
+
+## 7. Browsers: firefox, the password manager check (fixed)
+
+`tests/ux/smoke/self-edit-account-component.spec.ts:296`, all three attempts: every
+`autocomplete` came back `""`, for example `- "autocomplete": "username"` `+ "autocomplete": ""`.
+The inputs were found by `input[autocomplete="username"]` in the same call, so the attribute was
+set. In the same session, Firefox 157 gives `input.autocomplete === ""` and
+`getAttribute("autocomplete") === "username"` for `<input autocomplete=username>`; Chromium gives
+`"username"` for both. The check now reads the attribute, as a password manager does.
+
+Evidence of the fix: pending, an Integration nightly run on this branch.
+
+## 8. Browsers: visual
+
+All ten snapshots failed, so no single page changed:
+
+| Project | Page | Pixels different |
+| --- | --- | --- |
+| desktop and phone | guest-welcome, student-home, admin-home, admin-portlet-manager, student-maximized-portlet | 2 % to 33 % |
+
+The job kept no images, so what changed can't be shown from run 42823115932, and I didn't
+re-baseline. The `ci` commit uploads `test-results/` (expected, actual and diff images) when a
+browser job fails. The pictures come from the next Integration nightly run on this branch.
+
+## 9. Which sets to add to staging
+
+Cost from the 2026-11-10 runs (runner minutes, the sum of the jobs' times):
+
+| Set | Jobs | Runner minutes | Caught |
+| --- | --- | --- | --- |
+| Migration equivalence, nightly (all) | 12 | 84 | the Oracle PAGS bug, the XE harness bug, the SQL Server gap (known) |
+| of which In place: oracle-23 | 1 | 6 | the Oracle PAGS bug |
+| G-migrate, nightly (all pairs) | 36 | 400 | the dbMigrate `LONG` bug, one runner failure |
+| of which oracle-xe-21 to hsqldb | 1 | 10 | the dbMigrate `LONG` bug |
+| Browsers: firefox and webkit | 2 | 46 | the RTL arrow bug, a test bug |
+| Browsers: visual | 1 | 7 | not known yet |
+
+My advice: add "In place: oracle-23" and "G-migrate: oracle-xe-21 to hsqldb" to the staging set
+(16 runner minutes, two real bugs that no staging job covers today), and keep the rest nightly.
+The full G-migrate set costs about five times the rest together and found one bug that the single
+pair finds. Firefox could go to staging too (23 minutes) once the RTL fix lands, since it is the
+only job that sees engine differences. Whatever the choice, the nightly sets need something that
+actually starts them, because the schedule never fires (see above).
+
+## Not done
+
+- uPortal CI run 42823091920 ("Commit messages" on a manual run): it is in ChristianMurphy/uPortal,
+  which this session can't read. Not confirmed.
+- G-index run 47533541268 on this branch failed in Build uPortal: Maven Central answered 429 Too
+  Many Requests. Infrastructure, not re-run.
+- The three product fixes (sections 1, 4 and 6) and their failing-then-passing runs: they belong in
+  uPortal.
+
+## Proposed LOG rows
+
+| ID | Row |
+| --- | --- |
+| MOD-I? | The nightly sets never ran on schedule: GitHub runs `schedule` only on the default branch (`master`), which has only `CI.yml`. They ran only by hand (2026-10-11, 2026-11-10) |
+| MOD-I? | PAGS `dataExport` fails on Oracle for every site: the empty attribute name and test value of "All Users (PAGS)" are NULL on Oracle, and `PersonAttributesGroupTestDefinitionImpl.toElement` adds null text. In 5.17.9 too. Fix proposed for uPortal |
+| MOD-I? | Equivalence copies from oracle-xe-21 ran 5.17's export, which MOD-I200 skips on Oracle: `family` gave `oracle-xe`. Fixed in uPortal-start (`test(db)`) |
+| MOD-I? | dbMigrate into HSQLDB fails on an Oracle source: its length check calls `LENGTH()` on `TOPIC.DESCRP`, a `LONG` (ORA-00932). Fix proposed for uPortal-db-migrate |
+| MOD-I? | `up-popular-portlets` keeps the select arrow on the right in RTL on Firefox and WebKit: the stylesheet flips it with `:lang()`, which doesn't match in a shadow root there; `:dir(rtl)` does. Fix proposed for uPortal |
+| MOD-I? | The password manager check read the `autocomplete` property, empty on Firefox; it reads the attribute now (uPortal-start `test(e2e)`) |
