@@ -58,8 +58,8 @@ only when someone starts them with `nightly=true`.
 | Integration: Browsers: firefox, webkit | `up-popular-portlets` in ar-XB: the select arrows stay on the right, because `:lang(ar)` doesn't match inside a shadow root on Firefox and WebKit | product, uPortal web components | proposed below, not made |
 | Integration: Browsers: firefox | the password manager check read the `autocomplete` property, which Firefox leaves empty | test | `test(e2e)` commit |
 | Integration: Browsers: visual, search control | the header search is the `up-search` component since `e1f63ac` (MOD-D18), recorded after the baselines (`a7e9630`); now about 24 px tall with 11 px text | stale baseline; the size is with the owner | `ci` commit keeps the images; no re-baseline until the owner answers |
-| Integration: Browsers: visual, tab labels | about 4 px further right on every page | not explained | none yet |
-| Integration: Browsers: visual, footer underlines | the footer links of the maximised portlet page are underlined differently | not explained | none yet |
+| Integration: Browsers: visual, tab labels | about 4 px further right on every page | part of the search change: gone with the restored search (run 47573931522) | none needed |
+| Integration: Browsers: visual, footer underlines | the footer links of the maximised portlet page are underlined differently | part of the search change: gone with the restored search | none needed |
 | Integration: Browsers: visual, phone baseline | the old phone baselines are broken: the navigation bar covers the "uPortal" title; the new header is correct | stale, broken baseline | re-record with the others |
 
 Oracle is in four of the five database failures. Three share one cause, Oracle's empty string is
@@ -288,6 +288,21 @@ a decision. The cheap way to re-baseline is to commit the `*-actual.png` files o
 they come from the same runner image and configuration as a recording run. Otherwise
 `tests/visual/fetch-snapshots.sh` records them from the next nightly run with the old ones deleted
 (docs/browser-a11y-tests.md).
+
+The owner chose to restore the 5.17 search size, then re-record the baselines. uPortal
+`fix/header-search-look` does that. Integration nightly run 47573931522 on staging/landing-19
+(uPortal-start dc57b8ce04), job 145843525195, measured it against the 5.17 baselines:
+
+- All five desktop snapshots and the phone guest page pass. The tab label shift and the footer
+  underlines are gone with the restored search, so they were part of the same change, not
+  separate bugs.
+- The four other phone snapshots still fail, all in the header. Rows 8 to 88: the broken old
+  baseline (the navigation bar over the title). Rows 179 to 212: the search field is 32 px tall in
+  both, its left edge is 1 px further in, its corners are rounded and the magnifier icon differs.
+
+So once the old phone baselines are re-recorded, the restored search matches 5.17 except for those
+small phone details. Baselines from this run would go stale: landing 20 scales the web components
+by 1.4 on every page, so the coordinator dispatches the recording run on staging/landing-20.
 
 ## 9. Which sets to add to staging
 
