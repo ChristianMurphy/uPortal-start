@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Installs Playwright browsers and their system libraries, with a time limit for each try
+# (MOD-I444). `npx playwright install --with-deps` hung until the job's time limit in three
+# Integration jobs on 2026-11-10, while other jobs of the same runs installed in seconds. A try
+# that takes longer than TRY_SECONDS is stopped, with every process it started, and the install
+# runs again, at most TRIES times. Tests are never retried here: this is the install alone.
+#
+#   .github/scripts/install-browsers.sh <browser>...
+#
+# Environment: TRIES (default 3), TRY_SECONDS (default 300). With the browser cache restored, a
+# try takes 10 to 30 seconds; without it, about a minute.
+# The table test is .github/scripts/install-browsers.test.sh.
+set -uo pipefail
+
+tries=${TRIES:-3}
+limit=${TRY_SECONDS:-300}
+if [ $# -eq 0 ]; then
+    echo "usage: install-browsers.sh <browser>..." >&2
+    exit 2
+fi
+
+for ((try = 1; try <= tries; try++)); do
+    # timeout runs the command in its own process group and stops the whole group
+    timeout --kill-after=10 "$limit" npx playwright install --with-deps "$@"
+    status=$?
+    if [ "$status" -eq 0 ]; then
+        if [ "$try" -gt 1 ]; then
+            echo "::notice title=Browser install::npx playwright install --with-deps $* passed on try $try"
+        fi
+        exit 0
+    fi
+    if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+        why="didn't finish in $limit s"
+    else
+        why="failed with exit status $status"
+    fi
+    echo "::warning title=Browser install::try $try of $tries: npx playwright install --with-deps $* $why"
+done
+echo "::error title=Browser install::npx playwright install --with-deps $* failed $tries times"
+exit 1
