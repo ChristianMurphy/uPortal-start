@@ -162,8 +162,10 @@ got=$("$SCRIPT" base feat/uportal-6 "$WORK/cutover")
 result "base: the new name at the tip of the old one is HEAD" "0:$(git_in "$WORK/cutover" rev-parse HEAD)" "$?:$got"
 
 # The push triggers. A workflow can't read branches.sh, so each one that runs on our branches
-# lists them itself: every type as '<type>/**', the staging branches and the old names. Some
-# also run on master.
+# lists them itself. CI and Workflow lint run on every kind: every type as '<type>/**', the staging
+# branches and the old names. The slow workflows run on the integration branch and the staging
+# branches alone; a topic branch starts them by hand. Some also run on master.
+SLOW_WORKFLOWS="integration.yml g-index.yml migration-equivalence.yml replay.yml"
 triggers() {  # triggers <workflow file>: the branches of its push trigger, one per line
     awk '
         /^  push:/ { push = 1; next }
@@ -173,21 +175,35 @@ triggers() {  # triggers <workflow file>: the branches of its push trigger, one 
         push && branches && /^      - / { gsub(/^      - |'"'"'/, ""); print }
     ' "$1" | grep -vx master
 }
-expected=$(
+expected_all=$(
     {
         echo 'ccr-*'
         "$SCRIPT" types | sed 's|$|/**|'
         echo 'staging/landing-*'
     } | sort
 )
+expected_slow=$(
+    {
+        "$SCRIPT" integration
+        "$SCRIPT" staging | sed 's|$|*|'
+    } | sort
+)
 checked=0
+slow_checked=0
 for workflow in "$WORKFLOWS"/*.yml; do
     got=$(triggers "$workflow" | sort)
     # a workflow that runs on master alone, or has no push trigger, is not one of ours to check
     if [ -z "$got" ]; then continue; fi
     checked=$((checked + 1))
+    expected=$expected_all
+    if [[ " $SLOW_WORKFLOWS " == *" $(basename "$workflow") "* ]]; then
+        expected=$expected_slow
+        slow_checked=$((slow_checked + 1))
+    fi
     result "push trigger of $(basename "$workflow")" "$(tr '\n' ' ' <<< "$expected")" "$(tr '\n' ' ' <<< "$got")"
 done
+result "slow workflows found" 4 "$slow_checked"
+result "the staging prefixes" "staging/landing- ccr-43ba0785-hzlrj5-landing-" "$("$SCRIPT" staging | tr '\n' ' ' | sed 's/ $//')"
 cases=$((cases + 1))
 if [ "$checked" -ge 4 ]; then
     printf 'ok    %-62s %s\n' "workflows with a push trigger for our branches" "$checked"
@@ -210,6 +226,7 @@ done
 cases=$((cases + 1))
 stray=$(grep -n -- 'ccr-43ba0785-hzlrj5\|feat/uportal-6' "$WORKFLOWS"/*.yml | grep -v '^[^:]*:[0-9]*: *#' |
     grep -v "description: '.*(feat/uportal-6)" |
+    grep -v "^[^:]*:[0-9]*:      - '\\(feat/uportal-6\\|ccr-43ba0785-hzlrj5\\(-landing-\\*\\)\\?\\)'$" |
     grep -vF "$CANCEL")
 if [ -z "$stray" ]; then
     printf 'ok    %-62s none\n' "branch names in the workflows outside cancel-in-progress"

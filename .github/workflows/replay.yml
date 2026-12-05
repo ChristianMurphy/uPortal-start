@@ -2,38 +2,34 @@ name: HTTP replay
 #
 # HTTP differential replay and security matrix (MOD-D29 items 2 and 8; docs/http-replay.md).
 #
-# replay (every push): builds uPortal from source the way integration.yml does, starts the portal
-#   on HSQLDB with the quickstart data, replays every request in tests/replay/fixtures/5.17 (the
-#   route crawl and the requests the Playwright suite makes, as guest, student, staff, faculty and
-#   admin), and compares status, redirect, selected headers, cookie attributes and the normalised
-#   JSON and HTML with what uPortal 5.17 answered. It also asserts the security matrix, that every
-#   local account still logs in, the CSRF behaviour and the security header snapshot. Differences
-#   that tests/replay/intended-differences.json does not list fail the job; the job summary shows
-#   them.
+# replay (every push to the integration branch or a staging branch, and a manual run): builds
+#   uPortal from source the way integration.yml does, starts the portal on HSQLDB with the
+#   quickstart data, replays every request in tests/replay/fixtures/5.17 (the route crawl and the
+#   requests the Playwright suite makes, as guest, student, staff, faculty and admin), and compares
+#   status, redirect, selected headers, cookie attributes and the normalised JSON and HTML with
+#   what uPortal 5.17 answered. It also asserts the security matrix, that every local account still
+#   logs in, the CSRF behaviour and the security header snapshot. Differences that
+#   tests/replay/intended-differences.json does not list fail the job; the job summary shows them.
 #
 # record (never implicit): records the fixtures from real uPortal 5.17, that is uPortal-start
 #   master (released uPortalVersion, Tomcat 8.5, Gradle 6.9.4, Java 11). Run it with
-#   workflow_dispatch and record=true, or push a commit whose message contains [replay-record].
+#   workflow_dispatch and record=true, or push a commit whose message contains [replay-record]
+#   to a staging branch (a push to a topic branch doesn't start this workflow).
 #   The fixtures are uploaded as an artifact; with commit=true (or [replay-record commit]) they
 #   are also committed to the branch the run is for, unless that is the default branch.
 #
 on:
   push:
     branches:
-      # Prototype only (MOD-I74): run on the modernization branches. Drop before upstreaming.
+      # Prototype only (MOD-I74): the integration branch and the staging branches. A topic
+      # branch (<type>/<topic>) runs this workflow only when started by hand; the staging
+      # branch of a landing is its proof. Drop this trigger before upstreaming.
       # The names are in .github/scripts/branches.sh, and its table test checks this list.
-      # 'ccr-*' is the scheme from before 2026-11-10. Drop it when those branches are deleted.
-      - 'ccr-*'
-      - 'feat/**'
-      - 'fix/**'
-      - 'ci/**'
-      - 'docs/**'
-      - 'test/**'
-      - 'build/**'
-      - 'refactor/**'
-      - 'chore/**'
-      - 'perf/**'
+      # The ccr-43ba0785-hzlrj5 names are the scheme from before 2026-11-10.
+      - 'feat/uportal-6'
       - 'staging/landing-*'
+      - 'ccr-43ba0785-hzlrj5'
+      - 'ccr-43ba0785-hzlrj5-landing-*'
   workflow_dispatch:
     inputs:
       record:

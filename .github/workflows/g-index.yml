@@ -14,13 +14,11 @@ name: G-index
 #             the schedule or a manual run with "nightly"; workstream branches run only the push
 #             job (Prototype only, MOD-D30: CI capacity is shared by the workstreams)
 #
-# Prototype only (MOD-I306): a push to a workstream branch (<type>/<topic>) runs the
-# push job only when it changes persistence, SQL, schema, data files or G-index itself, in
-# uPortal-start or in the uPortal branch of the same name; .github/scripts/gindex-changes.sh lists
-# the paths. The integration branch, a manual run and the schedule always run it. Such a topic
-# push runs the light form (no Playwright suite in the workload, no seeded faults) unless it
-# changes G-index, its allowlist, the schema snapshots or uPortal's index definitions. A staging
-# branch always runs it in full, so nothing lands without the full run.
+# Prototype only: a push to a workstream branch (<type>/<topic>) doesn't start this workflow; a
+# manual run does, and runs the push job in full. A staging branch always runs it in full, so
+# nothing lands without the full run. The integration branch and the schedule always run it.
+# (gindex-changes.sh and the light form still decide a topic push, which only a trigger that
+# includes topic branches again would bring back; MOD-I306.)
 #
 # The full campus (scale 1: 100,000 users, 155 million raw events) does not fit a GitHub runner;
 # docs/g-index.md describes running it on real hardware.
@@ -28,20 +26,15 @@ name: G-index
 on:
   push:
     branches:
-      # Prototype only (MOD-I74): run on the modernization branches. Drop before upstreaming.
+      # Prototype only (MOD-I74): the integration branch and the staging branches. A topic
+      # branch (<type>/<topic>) runs this workflow only when started by hand; the staging
+      # branch of a landing is its proof. Drop this trigger before upstreaming.
       # The names are in .github/scripts/branches.sh, and its table test checks this list.
-      # 'ccr-*' is the scheme from before 2026-11-10. Drop it when those branches are deleted.
-      - 'ccr-*'
-      - 'feat/**'
-      - 'fix/**'
-      - 'ci/**'
-      - 'docs/**'
-      - 'test/**'
-      - 'build/**'
-      - 'refactor/**'
-      - 'chore/**'
-      - 'perf/**'
+      # The ccr-43ba0785-hzlrj5 names are the scheme from before 2026-11-10.
+      - 'feat/uportal-6'
       - 'staging/landing-*'
+      - 'ccr-43ba0785-hzlrj5'
+      - 'ccr-43ba0785-hzlrj5-landing-*'
   schedule:
     - cron: '17 5 * * *'
   workflow_dispatch:
