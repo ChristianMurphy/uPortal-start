@@ -28,8 +28,8 @@ import {
  * still saved answers 200 and renames it. A rename of a tab that is gone
  * must answer 4xx and leave the layout as it was.
  *
- * Red on the integration tip: the rename of the lost tab answers 500, with
- * "Element with ID=... doesn't exist" in portal.log. The fix is on uPortal
+ * Red on the integration tip: the rename of the lost tab answers 500, from a
+ * NullPointerException in TransientUserLayoutManagerWrapper.canUpdateNode. The fix is on uPortal
  * fix/layout-rename-missing-node (owner decision 2026-12-05). CI runs it
  * only with RUN_RED_SPECS set (uportal-pw.config.ts).
  */
