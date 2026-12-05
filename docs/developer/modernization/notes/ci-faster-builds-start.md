@@ -13,14 +13,14 @@ Ranked by runner minutes saved per day, at about 40 topic pushes a day:
 | --- | --- | --- | --- |
 | 1 | `ci: let a topic push skip slow jobs that passed for its tree` | Port of the uPortal half's rule (item 6) | About 115 runner minutes for each topic push whose tree and uPortal commit already passed |
 | 2 | `ci: seed topic and staging Gradle homes from integration` | Item 2 | About 7 runner minutes for each new branch, and the 429 failures from Maven Central: 2 jobs on 2026-12-05 |
-| 3 | `ci: skip G-index's seeded faults on topic pushes that keep the audit` | Item 5, the part that loses no coverage | 238 s of the 40 minute G-index job, about 70 runner minutes a day |
+| 3 | `ci: skip G-index's seeded faults on topic pushes that keep the audit`, then `ci: run the light G-index on a topic push` | Item 5 | About 24 of the 39 minutes of each topic G-index job (the suite, median 20.4 minutes, and the faults, 238 s), about 400 runner minutes a day; a persistence push's floor drops from 40 minutes to the Playwright jobs' 18 |
 | 4 | `ci: wait for Integration's uPortal build of the same push` | Item 1 | 57 % fewer uPortal builds (each one goes to Maven Central without a cache); no runner minutes |
 | 5 | `ci: give the Playwright install a time limit and one more try`, then `ci: run the browser install through install-browsers.sh` | Item 3 | A hung install costs 15 minutes at most instead of up to 58 (3 jobs on 2026-11-10) |
 | 6 | `ci: run at most 4 nightly G-migrate pairs at once`, then `ci: run at most 6 G-migrate pairs at once in every set` | Item 4 | A push during a nightly run no longer waits behind 36 pairs (88 minutes instead of 24 on 2026-11-10) |
 | 7 | `ci: never cancel a run on a staging branch` | Item 7 | 5 staging runs cancelled before they recorded a marker |
 | 8 | `fix(g-index): fail the deploy step when Gradle fails` | MOD-I353 | 8 minutes of each failed G-index deploy, and the cause in the log |
 
-Item 5, G-index on topic pushes: a proposal for the coordinator below, not a change.
+Item 5, G-index on topic pushes: option B below, which the coordinator approved with conditions.
 Proof runs and what is still unproven: see "Proof runs".
 
 ## Measurements (2026-11-08 to 2026-12-05)
@@ -135,8 +135,11 @@ The 429 also reached this session's own `./gradlew` on 2026-12-05: Maven Central
    Integration never waits. The waiting job holds a runner about as long as a build: the gain is
    fewer builds and fewer requests to Maven Central, not minutes. 8 new rows in
    `find-uportal-build.test.sh`.
-6. G-index seeded faults. `gindex-changes.sh` writes `faults`; a topic push gets `false` unless
-   it changes `tests/db/gindex`, the G-index workflow or the change check.
+6. G-index light run. `gindex-changes.sh` writes `full`. A topic push gets `false` unless it
+   changes `tests/db/gindex` (the allowlist included), `tests/db/snapshots`, the G-index workflow,
+   the change check, or a SQL, `hbm.xml` or `orm.xml` file in uPortal. With `false` the job runs
+   `gindex.sh --no-suite` and skips the seeded faults. The first commit skipped the faults alone;
+   the second adds the suite after the coordinator's decision.
 7. Topic markers (item 6). `staged.sh check` looks up markers on a topic push too. A topic trusts
    the integration branch, staging branches and its own branch; integration and staging trust no
    topic, and one topic doesn't trust another. A topic run records its marker. 13 new rows in
@@ -159,7 +162,7 @@ All 11 matrices in this repository already have `fail-fast: false`, so the uPort
   `playwright-browsers` action, which keeps the cache by version. One implementation.
 * 0003, `max-parallel`: taken as 6 for every set, in place of this branch's 4 for the nightly set.
 
-## Item 5: G-index on topic pushes, a proposal
+## Item 5: G-index on topic pushes
 
 What G-index caught in this window: nothing. 23 topic push jobs ran it (20 passed, 1 cancelled,
 2 failed: 128682000822 on `tomcatStart` and 128690216397 on the Gradle download, both outside the
@@ -184,9 +187,23 @@ Options, from cheapest to dearest in coverage:
 * C. G-index on staging and integration only. Every landing still passes it before it reaches the
   integration branch; the topic agent hears of a finding at landing instead of at push.
 
-I recommend B: it halves the job that sets a topic push's floor and keeps an index audit on every
-persistence change, while the full workload stays on staging. It needs your call, since the suite
-does reach statements the driver doesn't.
+Decision (coordinator, 2026-12-05): B, on these terms. A topic push that touches persistence
+runs the light form. A topic push that touches G-index's own files, its allowlist or the index
+set runs the full form. The staging branch runs it in full, and its marker is needed for the
+landing, so nothing lands without the full run.
+
+Measured saving: the suite took a median of 20.4 minutes in the 12 newest passing push jobs
+(18.9 to 21.1), and the seeded faults 238 s, so a light run is about 15 minutes against 39. At
+about 17 topic G-index runs a day that is about 400 runner minutes a day.
+
+What the light run still catches: a new sequential scan of a large table or a missing index on
+a foreign key in the statements of the driver (logins, layout renders, tab switches, maximized
+portlets, searches, the portlet-list and layout APIs, logouts, guest visits) and of the
+analytics jobs, checked against the allowlist, and the catalog checks (foreign keys without an
+index, duplicate and redundant indexes), which don't depend on the workload. In job 145691213341
+a run without the suite captured 176 distinct statements against 379 with it. What only the full
+run catches: a scan in the other 203 statements, which the suite alone runs (pages and
+portlets the driver doesn't visit), and a broken audit, which the seeded faults test.
 
 ## Proof runs
 
@@ -207,6 +224,9 @@ Pending: the first run of the branch with every commit is queued.
   `gradle-home-seed` and save no Gradle cache.
 * MOD-I?: G-index, Migration equivalence and HTTP replay wait for Integration's uPortal build of
   the same push (96 of 168 builds were duplicates).
-* MOD-I?: G-index skips its seeded faults on a topic push that doesn't change G-index.
+* MOD-I?: a topic push that changes persistence runs the light G-index (no Playwright suite, no
+  seeded faults, about 15 minutes instead of 39); staging runs it in full and its marker is needed
+  to land; a topic push that changes G-index, its allowlist, the snapshots or uPortal's index
+  definitions runs it in full.
 * MOD-I?: a topic push skips slow jobs whose marker it finds on the integration branch, a staging
   branch or its own branch.
