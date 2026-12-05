@@ -461,6 +461,22 @@
             "reason": "swagger-ui.html is served by a Spring MVC resource handler, which carries a CORS configuration. Spring 5 adds these Vary values to every answer of such a handler, CORS request or not, so caches keep the two apart. Spring 4.3 added them only to CORS requests.",
             "log": "MOD-D38",
             "visible": false
+        },
+        {
+            "id": "portlet-resource-cache-control",
+            "path": "/uPortal/f/welcome/p/calendar.*/*.resource.uP*",
+            "roles": [
+                "student",
+                "staff",
+                "faculty"
+            ],
+            "field": "header:cache-control",
+            "from": null,
+            "to": "private, max-age=1",
+            "reason": "Portlet resource responses now send the scope and max-age that the portlet asks for as Cache-Control. uPortal 5 wrote them under the header name CacheControl, which clients don't read, so these responses had a future Expires and no Cache-Control (uPortal \"fix(cache): send portlet resource caching headers as cache-control\"). The Calendar portlet's resources are private with an expiration time of 1 second. Expires and Last-Modified are unchanged.",
+            "log": "MOD-I484",
+            "visible": true,
+            "upgrading": "Portlet resources send Cache-Control"
         }
     ]
 }
