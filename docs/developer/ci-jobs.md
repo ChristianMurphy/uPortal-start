@@ -178,12 +178,16 @@ pushes, and the workflow lint job runs it.
 
 ## Workflow lint
 
-`Workflow lint` runs on a push that changes `.github`. Besides zizmor and actionlint, it runs the
-tests of the scripts in `.github/scripts`: `gindex-changes.test.sh`, `choose-uportal.test.sh`,
-`wait-for-portlets.test.sh`, `find-uportal-build.test.sh`, `find-gradle-seed.test.sh`, `check-uportal-downloads.test.sh`,
-`check-placeholders.test.sh` and `staged.test.sh`. It also runs `check-uportal-downloads.py` on the workflows (MOD-I371).
-That check fails when a job downloads the uPortal build under a name other than
+`Workflow lint` runs on a push that changes `.github`. Besides zizmor and actionlint, it runs
+`.github/scripts/check-workflows.sh tests`, which runs `check-uportal-downloads.py` on the
+workflows (MOD-I371) and every `*.test.sh` in `.github/scripts`. `check-uportal-downloads.py`
+fails when a job downloads the uPortal build under a name other than
 `needs.uportal.outputs.artifact`, or `steps.reuse.outputs.artifact` in the `uportal` job.
+
+`check-workflows.sh` finds the tests by name. A new test doesn't need a list entry. When a topic that
+changes `.github` is merged, `land-push.sh` runs `check-workflows.sh` with no argument. That form
+runs actionlint first and stops with a message when actionlint isn't installed. Workflow lint
+runs actionlint 1.7.12, so use that version locally.
 
 ## Before you push: the slow jobs on your machine
 
