@@ -60,35 +60,7 @@ jobs:
         uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
         with:
           args: -color
-      - name: Test the G-index change filter
-        run: .github/scripts/gindex-changes.test.sh
-      - name: Test the choice of the uPortal to build
-        run: .github/scripts/choose-uportal.test.sh
-      - name: Test the wait for the portlets to register
-        run: .github/scripts/wait-for-portlets.test.sh
-      - name: Test the summary of Tomcat's startup errors
-        run: .github/scripts/tomcat-log-summary.test.sh
-      - name: Test the search for an earlier uPortal build
-        run: .github/scripts/find-uportal-build.test.sh
-      - name: Test the search for the integration branch's Gradle home seed
-        run: .github/scripts/find-gradle-seed.test.sh
-      - name: Check that every job downloads the uPortal build by its commit name
-        run: .github/scripts/check-uportal-downloads.py
-      - name: Test the check of the uPortal build downloads
-        run: .github/scripts/check-uportal-downloads.test.sh
-      - name: Test the branch names and the push triggers
-        run: .github/scripts/branches.test.sh
-      - name: Test the check for placeholders in the notes
-        run: .github/scripts/check-placeholders.test.sh
-      - name: Test the check for an earlier pass of the slow jobs
-        run: .github/scripts/staged.test.sh
-      - name: Test the commit subject check
-        run: .github/scripts/check-commit-messages.test.sh
-      - name: Test the browser install with a time limit
-        run: .github/scripts/install-browsers.test.sh
-      - name: Test the install of the Maven Central mirror
-        run: .github/scripts/central-mirror.test.sh
-      - name: Check that every Gradle job installs the mirror
-        run: .github/scripts/central-mirror-steps.test.sh
-      - name: Test the mirror with Gradle (root buildscript and script plugins)
-        run: .github/scripts/central-mirror-gradle.test.sh
+      # The script finds the tests by name (check-uportal-downloads.py and every *.test.sh), and a
+      # landing runs the same script, so the two can't run different lists.
+      - name: Test the scripts
+        run: .github/scripts/check-workflows.sh tests
