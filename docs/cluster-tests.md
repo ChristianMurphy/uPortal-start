@@ -4,7 +4,7 @@
 database and checks the things a cluster depends on: cache invalidation between the nodes,
 clustered jobs that run on one node at a time, and lock failover when a node is killed. It is the
 required cluster check of the uPortal 6.0 modernization (MOD-D29 item 9): the move from Ehcache 2 to
-uPortal's own caches and from Hibernate 4.3 to 7 must keep these checks green.
+uPortal's own caches and from Hibernate 4.3 to 7 must pass these checks.
 
 ## The cluster
 
@@ -95,7 +95,7 @@ seeded fault and passes only if the checks meant to catch it fail:
 
 | Fault | Seeded by | Must fail |
 | --- | --- | --- |
-| `replication-off` | `org.apereo.portal.cache.cluster.enabled=false`: the nodes send each other no cache removals | `invalidation-portlet`, `invalidation-permission` |
+| `replication-off` | `org.apereo.portal.cache.cluster.enabled=false`: a node sends its cache removals to no other node | `invalidation-portlet`, `invalidation-permission` |
 | `lock-ignored` | `org.apereo.portal.concurrency.locking.ClusterLockDao.abandonedLockAge=PT0S`: a held lock counts as abandoned at once | `failover-takeover` |
 | (fixture) | `tests/cluster/fixtures/overlap-*.log`: two node logs where the aggregation job runs on both at once, checked before each run | `no-overlap` |
 | `event-flush-delayed` | `org.apereo.portal.events.handlers.db.PortalEventDaoQueuingEventHandler.flushInitialDelay=PT120S`: events are written 120 s after start, as in uPortal 5 | `events-aggregated` |
