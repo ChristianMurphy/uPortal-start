@@ -757,6 +757,124 @@
             "log": "MOD-D19",
             "visible": true,
             "upgrading": "Groups Administration is an admin page"
+        },
+        {
+            "id": "attribute-swapper-admin-page-status",
+            "path": "/uPortal/p/AttributeSwapper/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "status",
+            "from": 200,
+            "to": 302,
+            "reason": "The portlet is a server-rendered admin page now, and its permalink redirects there. The page's own URL, /uPortal/admin/AttributeSwapper, checks the same permission.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Attribute Swapper is an admin page"
+        },
+        {
+            "id": "attribute-swapper-admin-page-location",
+            "path": "/uPortal/p/AttributeSwapper/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "location",
+            "to": "/uPortal/admin/AttributeSwapper",
+            "reason": "The address of the admin page, for the redirect above.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Attribute Swapper is an admin page"
+        },
+        {
+            "id": "attribute-swapper-admin-page-headers",
+            "path": "/uPortal/p/AttributeSwapper/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:*",
+            "reason": "The redirect above has no content, so the headers that describe content are gone, and it is not cached.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Attribute Swapper is an admin page"
+        },
+        {
+            "id": "attribute-swapper-admin-page-body",
+            "path": "/uPortal/p/AttributeSwapper/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "body",
+            "reason": "The redirect above has no content.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Attribute Swapper is an admin page"
+        },
+        {
+            "id": "fragment-audit-admin-page-status",
+            "path": "/uPortal/p/fragment-audit/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "status",
+            "from": 200,
+            "to": 302,
+            "reason": "The portlet is a server-rendered admin page now, and its permalink redirects there. The page's own URL, /uPortal/admin/fragment-audit, checks the same permission.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Fragment Audit is an admin page"
+        },
+        {
+            "id": "fragment-audit-admin-page-location",
+            "path": "/uPortal/p/fragment-audit/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "location",
+            "to": "/uPortal/admin/fragment-audit",
+            "reason": "The address of the admin page, for the redirect above.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Fragment Audit is an admin page"
+        },
+        {
+            "id": "fragment-audit-admin-page-headers",
+            "path": "/uPortal/p/fragment-audit/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:*",
+            "reason": "The redirect above has no content, so the headers that describe content are gone, and it is not cached.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Fragment Audit is an admin page"
+        },
+        {
+            "id": "fragment-audit-admin-page-body",
+            "path": "/uPortal/p/fragment-audit/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "body",
+            "reason": "The redirect above has no content.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Fragment Audit is an admin page"
         }
     ]
 }
