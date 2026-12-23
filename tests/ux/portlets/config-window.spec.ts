@@ -15,11 +15,52 @@ function settingsWindow(page: Page): Locator {
   return page.locator("#config-lightbox");
 }
 
-/** Whether the element with the focus is the locator's or inside it. */
+/**
+ * Whether the element with the focus is the locator's or inside it, also in
+ * the shadow root of an admin page.
+ */
 async function hasFocus(locator: Locator): Promise<boolean> {
-  return locator.evaluate((element) =>
-    element.contains(document.activeElement),
-  );
+  return locator.evaluate((element) => {
+    let current: Element | null | undefined = document.activeElement;
+    while (current?.shadowRoot?.activeElement) {
+      current = current.shadowRoot.activeElement;
+    }
+    while (current && current !== element) {
+      const root = current.getRootNode();
+      current =
+        current.parentElement ??
+        (root instanceof ShadowRoot ? root.host : undefined);
+    }
+    return current === element;
+  });
+}
+
+/** Whether the element or one around it, also outside its shadow root, is inert. */
+async function isInert(locator: Locator): Promise<boolean> {
+  return locator.evaluate((element) => {
+    let current: Element | undefined = element;
+    while (current) {
+      if (current.closest("[inert]")) return true;
+      const root = current.getRootNode();
+      current = root instanceof ShadowRoot ? root.host : undefined;
+    }
+    return false;
+  });
+}
+
+const BAR_TEXT = "rgb(255, 255, 255)";
+
+/** Whether the X has its image, and the color it is drawn in. */
+async function drawnX(
+  close: Locator,
+): Promise<{ image: boolean; color: string }> {
+  return close.evaluate((element) => {
+    const style = globalThis.getComputedStyle(element, "::before");
+    return {
+      image: style.maskImage.startsWith("url("),
+      color: style.backgroundColor,
+    };
+  });
 }
 
 /** Press Tab until the element has the focus, as a keyboard user does. */
@@ -41,9 +82,7 @@ async function expectUsable(
   const window = page.getByRole("dialog", { name, exact: true });
   await expect(window).toHaveAttribute("aria-modal", "true");
   await expect.poll(async () => hasFocus(window)).toBe(true);
-  expect(
-    await link.evaluate((element) => element.closest("[inert]") !== null),
-  ).toBe(true);
+  expect(await isInert(link)).toBe(true);
   for (let presses = 0; presses < 30; presses += 1) {
     await page.keyboard.press("Tab");
     expect(await hasFocus(window), `after ${presses + 1} times Tab`).toBe(true);
@@ -133,7 +172,7 @@ test.describe("The window with a portlet's settings", () => {
     });
     await page.keyboard.press("Escape");
     await expect(window).toBeHidden();
-    await expect.poll(async () => hasFocus(portlet)).toBe(true);
+    await expect(portlet).toBeFocused();
   });
 
   test.describe("on a phone", () => {
@@ -154,12 +193,16 @@ test.describe("The window with a portlet's settings", () => {
 
         await expect.poll(async () => hasFocus(window)).toBe(true);
         const close = window.getByRole("button", { name: "Close" });
+        // The title bar of a site's own skin
+        await window.locator(".modal-header").evaluate((element, color) => {
+          element.style.color = color;
+        }, BAR_TEXT);
         for (const direction of ["ltr", "rtl"]) {
           await page.evaluate((value) => {
             document.documentElement.dir = value;
           }, direction);
           await expect(close).toBeInViewport({ ratio: 1 });
-          await expect(close).toHaveCSS("background-image", /^url\(/);
+          expect(await drawnX(close)).toEqual({ image: true, color: BAR_TEXT });
           await expect(window.locator(".modal-title")).toBeInViewport({
             ratio: 1,
           });
