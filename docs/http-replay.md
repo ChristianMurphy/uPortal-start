@@ -82,6 +82,8 @@ comparison. `tests/replay/lib.mjs` gives the reason for each one:
 * CAS tickets (`ST-`, `TGT-`, `LT-` and so on) and CAS login-flow execution keys, which are random
   and single-use;
 * UUIDs, which are generated;
+* the salt and hash of a password that uPortal 6 stored (`{pbkdf2-sha256-600000}...` in the export
+  of a user). The salt is random. The algorithm, the iterations and the length still show;
 * the host and port of the portal, also inside other URLs, which become `{origin}`;
 * jQuery's `_=<time>` cache-busting parameter;
 * transient portlet subscribe ids (`search.ctf1`), which count up in the order portlets render on

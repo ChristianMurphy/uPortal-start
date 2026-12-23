@@ -166,6 +166,10 @@ const STRING_MASKS = [
     // UUIDs are generated (analytics event ids, request ids, CSRF tokens in some forms).
     // By construction (UUID.randomUUID); the CSRF token in action URLs is one.
     [/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '{uuid}'],
+    // uPortal 6 hashes a password with a random salt at a user's first sign-in, and an export of the
+    // user has the hash. The algorithm, the iterations and the length still show.
+    // By construction (SecureRandom).
+    [/(\{pbkdf2-sha256-\d+\})[0-9a-f]{96}(?![0-9a-f])/g, '$1{salted-hash}'],
     // Transient portlet subscribe ids (search.ctf1) count up per session in the order portlets are
     // first rendered, and portlets render on parallel worker threads.
     // Seen: search.ctf1 and search.ctf2 for faculty in the stand-in's self-check on 2026-10-10.
