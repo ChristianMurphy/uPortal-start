@@ -301,25 +301,42 @@ def seq_scans(plans, tables, min_rows):
     return list(grouped.values())
 
 
+# A query that joins many rows can read a whole index in order, for a merge join, although the same
+# index could look the rows up one by one. Without these joins the planner shows the lookup.
+PROBES = (
+    "SET enable_seqscan = off;",
+    "SET enable_seqscan = off;\nSET enable_hashjoin = off;\nSET enable_mergejoin = off;",
+)
+
+
 def explain_without_seqscan(db, finding):
-    """Whether any index could serve the scan: EXPLAIN (GENERIC_PLAN) with seq scans disabled."""
+    """Whether any index could serve the scan: EXPLAIN (GENERIC_PLAN) with seq scans disabled, then
+    also without hash and merge joins. None if no plan could be read."""
     query = finding.pop("sql", finding["query"]).strip().rstrip(";")
     # EXPLAIN without ANALYZE plans a DELETE or UPDATE without running it
     if not re.match(r"(?is)^\s*(select|with|delete|update)\b", query):
         return None
-    try:
-        out = db.execute("SET enable_seqscan = off;\nEXPLAIN (GENERIC_PLAN, FORMAT JSON) " + query + ";")
-    except RuntimeError:
-        return None
-    try:
-        plan = json.loads(out[out.index("["):])[0]["Plan"]
-    except (ValueError, KeyError, IndexError):
-        return None
+    answers = []
+    for settings in PROBES:
+        try:
+            out = db.execute(settings + "\nEXPLAIN (GENERIC_PLAN, FORMAT JSON) " + query + ";")
+            plan = json.loads(out[out.index("["):])[0]["Plan"]
+        except (RuntimeError, ValueError, KeyError, IndexError):
+            answers.append(None)
+            continue
+        if has_index_condition(plan, finding["table"]):
+            return True
+        answers.append(False)
+    return None if None in answers else False
+
+
+def has_index_condition(plan, table):
+    """Whether the plan looks rows of the table up by an index condition, not just by a full scan of
+    some index."""
     nodes = []
     walk_plan(plan, nodes)
-    # Usable means an index condition on the table, not just a full scan of some index
     for node in nodes:
-        if node.get("Relation Name") != finding["table"]:
+        if node.get("Relation Name") != table:
             continue
         if node.get("Index Cond") or node.get("Recheck Cond"):
             return True
