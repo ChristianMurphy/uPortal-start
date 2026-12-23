@@ -2,8 +2,8 @@ name: Playwright browsers
 description: >-
   Installs the browsers that Playwright needs and their system packages, after npm ci. The
   browsers are cached by Playwright version. The install runs through
-  .github/scripts/install-browsers.sh, which gives each try 300 s, stops every process of a try
-  that runs over and tries again, at most three times: on 2026-11-10
+  .github/scripts/install-browsers.sh, which gives each command 300 s, stops every process of a
+  command that runs over and tries again, at most three times: on 2026-11-10
   `npx playwright install --with-deps chromium` hung in apt-get update in three Integration jobs
   until the job time limit (40 to 58 minutes). Only the install is tried again, never a test.
 inputs:

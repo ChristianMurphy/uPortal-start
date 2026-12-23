@@ -5,10 +5,14 @@
 # that takes longer than TRY_SECONDS is stopped, with every process it started, and the install
 # runs again, at most TRIES times. Tests are never retried here: this is the install alone.
 #
+# The system packages have their own command, which sudo starts with the time limit inside it. With
+# --with-deps, Playwright calls sudo itself, and the limit can't stop the apt-get of another user:
+# on 2026-12-23 it held the lock of apt, so every later try failed.
+#
 #   .github/scripts/install-browsers.sh <browser>...
 #
-# Environment: TRIES (default 3), TRY_SECONDS (default 300). With the browser cache restored, a
-# try takes 10 to 30 seconds; without it, about a minute.
+# Environment: TRIES (default 3), TRY_SECONDS (default 300, for each of the two commands). With the
+# browser cache restored, a try takes 10 to 30 seconds; without it, about a minute.
 # The table test is .github/scripts/install-browsers.test.sh.
 set -uo pipefail
 
@@ -19,13 +23,19 @@ if [ $# -eq 0 ]; then
     exit 2
 fi
 
+as_root=()
+if [ "$(id -u)" -ne 0 ]; then
+    as_root=(sudo -n env "PATH=$PATH")
+fi
+
 for ((try = 1; try <= tries; try++)); do
     # timeout runs the command in its own process group and stops the whole group
-    timeout --kill-after=10 "$limit" npx playwright install --with-deps "$@"
+    "${as_root[@]}" timeout --kill-after=10 "$limit" npx playwright install-deps "$@" &&
+        timeout --kill-after=10 "$limit" npx playwright install "$@"
     status=$?
     if [ "$status" -eq 0 ]; then
         if [ "$try" -gt 1 ]; then
-            echo "::notice title=Browser install::npx playwright install --with-deps $* passed on try $try"
+            echo "::notice title=Browser install::the install of $* passed on try $try"
         fi
         exit 0
     fi
@@ -34,7 +44,7 @@ for ((try = 1; try <= tries; try++)); do
     else
         why="failed with exit status $status"
     fi
-    echo "::warning title=Browser install::try $try of $tries: npx playwright install --with-deps $* $why"
+    echo "::warning title=Browser install::try $try of $tries: the install of $* $why"
 done
-echo "::error title=Browser install::npx playwright install --with-deps $* failed $tries times"
+echo "::error title=Browser install::the install of $* failed $tries times"
 exit 1

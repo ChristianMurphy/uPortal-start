@@ -25,7 +25,18 @@ case "$(sed -n "${n}p" "$PLAN")" in
     pass) exit 0 ;;
 esac
 FAKE
-chmod +x "$WORK/bin/npx"
+# The fake id and sudo: another user than root, for whom sudo runs the command and logs it
+cat > "$WORK/bin/id" <<'FAKE'
+#!/usr/bin/env bash
+echo 1001
+FAKE
+cat > "$WORK/bin/sudo" <<'FAKE'
+#!/usr/bin/env bash
+echo "$*" >> "$CALLS.sudo"
+[ "$1" = -n ] && shift
+exec "$@"
+FAKE
+chmod +x "$WORK/bin/npx" "$WORK/bin/id" "$WORK/bin/sudo"
 
 # row <name> <expected status> <expected calls> <expected line> <plan, "," between calls> [args]
 row() {
@@ -59,22 +70,34 @@ row() {
     fi
 }
 
-row "passes on the first try"           0 1 ""                                       pass chromium
-row "hangs once, then passes"           0 2 "passed on try 2"                        hang,pass chromium
-row "fails once, then passes"           0 2 "failed with exit status 1"              fail,pass chromium
+# Each try calls npx for the system packages and, if that passes, for the browsers
+row "passes on the first try"           0 2 ""                                       pass,pass chromium
+row "the packages hang once"            0 3 "passed on try 2"                        hang,pass,pass chromium
+row "the browsers hang once"            0 4 "passed on try 2"                        pass,hang,pass,pass chromium
+row "the packages fail once"            0 3 "failed with exit status 1"              fail,pass,pass chromium
 row "hangs every time"                  1 3 "failed 3 times"                         hang,hang,hang chromium
 row "a hang is reported as such"        1 3 "didn't finish in 1 s"                   hang,hang,hang chromium
-row "passes the browsers on"            0 1 ""                                       pass firefox webkit
+row "passes the browsers on"            0 2 ""                                       pass,pass firefox webkit
 row "no browser given"                  2 0 "usage"                                  pass
 
+# same <name> <expected> <got>
+same() {
+    cases=$((cases + 1))
+    if [ "$2" = "$3" ]; then
+        printf 'ok    %-50s\n' "$1"
+    else
+        printf 'FAIL  %-50s expected "%s", got "%s"\n' "$1" "$2" "$3"
+        failures=$((failures + 1))
+    fi
+}
+
 # The browsers reach npx unchanged
-cases=$((cases + 1))
-if [ "$(cat "$WORK/case5/calls")" = "playwright install --with-deps firefox webkit" ]; then
-    printf 'ok    %-50s\n' "the arguments of npx"
-else
-    printf 'FAIL  %-50s got "%s"\n' "the arguments of npx" "$(cat "$WORK/case5/calls")"
-    failures=$((failures + 1))
-fi
+same "the arguments of npx" "$(printf 'playwright install%s firefox webkit\n' -deps '')" \
+    "$(cat "$WORK/case6/calls")"
+# The time limit runs as root too, or it couldn't stop the apt-get
+same "sudo starts the time limit, for the packages only" \
+    "timeout --kill-after=10 1 npx playwright install-deps firefox webkit" \
+    "$(sed 's/^-n env PATH=[^ ]* //' "$WORK/case6/calls.sudo")"
 
 echo "$cases rows, $failures failed"
 [ "$failures" -eq 0 ]
