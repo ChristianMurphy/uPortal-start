@@ -1,3 +1,4 @@
+import org.apereo.portal.start.jakarta.PortalPlatform
 import org.gradle.internal.os.OperatingSystem
 
 plugins {
@@ -37,6 +38,26 @@ ext {
         tomcatShutdownPort: tomcatShutdownPort,
         hsqlPort: hsqlPort,
     ]
+    /*
+     * Whether the portal runs on jakarta.servlet (-PjakartaTransform, docs/jakarta-war-transform.md):
+     * a uPortal built on it, the portlet WARs transformed to it, and Tomcat 10.1.  The deploy,
+     * shared/lib and the class paths of the data tools follow it.
+     */
+    jakarta = PortalPlatform.isJakarta(findProperty('jakartaTransform'))
+    /*
+     * The portlet and Pluto jars of shared/lib and the data tools:  'uPortal' or 'apache'
+     * (gradle/tasks/tomcat.gradle says why).  A released uPortal 5.17 doesn't publish its own.
+     */
+    sharedPluto = findProperty('sharedPluto') ?: (uPortalVersion ==~ /5\.17\.\d+/ ? 'apache' : 'uPortal')
+    /*
+     * The Servlet and portlet APIs for the class paths of the data tools.  Tomcat provides them to a
+     * running portal.  Apache's portlet API names javax.servlet, and uPortal's own build of it names
+     * the Servlet API that uPortal is built on.  '@jar' leaves out its dependencies.
+     */
+    portalServletApi = jakarta ? (findProperty('jakartaServletApiDependency') ?: 'jakarta.servlet:jakarta.servlet-api:6.0.0')
+            : servletApiDependency
+    portalPortletApi = jakarta && sharedPluto == 'uPortal' ? "org.jasig.portal:uPortal-pluto-portlet-api:${uPortalVersion}@jar"
+            : portletApiDependency
     /*
      * The java command for the JVMs the CLI tools start besides Tomcat:  HSQLDB and the data
      * import/export tools.  Like Tomcat's catalina.sh, it comes from JAVA_HOME (or the PATH), so the

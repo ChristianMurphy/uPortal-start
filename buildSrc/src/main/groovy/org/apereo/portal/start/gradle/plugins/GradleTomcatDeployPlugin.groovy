@@ -31,7 +31,9 @@ class GradleTomcatDeployPlugin implements Plugin<Project> {
                 File deployDir = new File (serverBase, "webapps/${project.name}")
                 logger.lifecycle("Deploying assembled application to servlet container at location:  ${deployDir}")
 
-                String artifactDir = project.plugins.hasPlugin(GradlePlutoPlugin) ? 'pluto' : 'libs'
+                // The last step that made the WAR:  the jakarta transform, the Pluto assembler or 'war'
+                String artifactDir = project.plugins.hasPlugin(JakartaTransformPlugin) ? 'jakarta'
+                        : project.plugins.hasPlugin(GradlePlutoPlugin) ? 'pluto' : 'libs'
                 File warFile = new File("${project.layout.buildDirectory.get().asFile}/${artifactDir}/${project.name}.war")
 
                 project.copy {

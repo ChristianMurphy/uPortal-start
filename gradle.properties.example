@@ -31,6 +31,8 @@ ckeditor4Version=4.22.1
 # Dependencies driven by Tomcat version
 tomcatVersion=9.0.122
 servletApiDependency=javax.servlet:javax.servlet-api:4.0.1
+# The Servlet API of Tomcat 10.1, for the data tools with -PjakartaTransform
+jakartaServletApiDependency=jakarta.servlet:jakarta.servlet-api:6.0.0
 jspApiVersion=2.3.3
 elApiVersion=3.0.0
 # JSTL packaged into every overlaid WAR that ships one (MOD-I60, see overlays/build.gradle)

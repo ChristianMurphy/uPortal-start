@@ -73,8 +73,13 @@ Each overlay's transformed WAR is `overlays/<name>/build/jakarta/<name>.war`, an
 deploys, after the Pluto assembler for the portlets. The uPortal overlay is left out: uPortal moves
 to `jakarta` in its source.
 
-Without `-PjakartaTransform` the overlays don't have the task, and the build is the same as
-before. `tomcatDeploy` still deploys the `javax` WARs to Tomcat 9.
+With the property, `tomcatDeploy` deploys the transformed WARs. `shared/lib` and the data tools
+(`dataInit`, `dataImport` and `dataExport`) then use uPortal's own build of the portlet API and
+the `jakarta.servlet` API. That needs a uPortal built on `jakarta.servlet` and Tomcat 10.1
+(`tomcatVersion`).
+
+Without `-PjakartaTransform`, or with `-PjakartaTransform=false`, the overlays don't have the task,
+and `tomcatDeploy` deploys the `javax` WARs to Tomcat 9.
 
 ## Your own portlet WARs
 

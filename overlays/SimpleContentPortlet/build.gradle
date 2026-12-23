@@ -44,8 +44,8 @@ import org.apereo.portal.start.shell.PortalShellInvoker
 String webappName = project.name
 
 dependencies {
-    impexp "${portletApiDependency}"
-    impexp "${servletApiDependency}"
+    impexp rootProject.ext.portalPortletApi
+    impexp rootProject.ext.portalServletApi
 }
 
 configurations {

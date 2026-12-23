@@ -49,10 +49,17 @@ subprojects {
         shell "org.jasig.portal:uPortal-soffit-connector:${uPortalVersion}"
         shell "org.jasig.portal:uPortal-utils-jmx:${uPortalVersion}"
 
-        shell portletApiDependency
-        shell servletApiDependency
+        // The APIs that Tomcat gives the portal:  javax, or jakarta with -PjakartaTransform
+        shell rootProject.ext.portalPortletApi
+        shell rootProject.ext.portalServletApi
 
-        shell "org.apache.portals.pluto:pluto-container-driver-api:${plutoVersion}"
+        if (rootProject.ext.jakarta && rootProject.ext.sharedPluto == 'uPortal') {
+            // Apache's Pluto APIs name javax.servlet
+            shell "org.jasig.portal:uPortal-pluto-container-api:${uPortalVersion}@jar"
+            shell "org.jasig.portal:uPortal-pluto-container-driver-api:${uPortalVersion}@jar"
+        } else {
+            shell "org.apache.portals.pluto:pluto-container-driver-api:${plutoVersion}"
+        }
         shell "javax.ccpp:ccpp:${ccppVersion}"
     }
 
@@ -107,11 +114,12 @@ subprojects {
 
     /*
      * Opt-in:  -PjakartaTransform adds 'jakartaWar', which transforms the WAR from javax to jakarta
-     * (ADR 0011) into build/jakarta, with a report in build/reports/jakarta-transform.txt.  Not for
+     * (ADR 0011) into build/jakarta, with a report in build/reports/jakarta-transform.txt.  'tomcatDeploy'
+     * then deploys that WAR.  Not for
      * the uPortal overlay, which moves to jakarta in its source.  Without the property the build is
      * unchanged.
      */
-    if (rootProject.findProperty('jakartaTransform') != null && project.name != 'uPortal') {
+    if (rootProject.ext.jakarta && project.name != 'uPortal') {
         apply plugin: org.apereo.portal.start.gradle.plugins.JakartaTransformPlugin
     }
 
