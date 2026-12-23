@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       nightly:
-        description: 'Run the nightly set: also Zulu and Corretto on Linux'
+        description: 'Run the nightly set: also Zulu and Corretto on Linux, and macOS'
         type: boolean
         default: false
 permissions:
@@ -107,13 +107,14 @@ jobs:
       #   push to a workstream branch (<type>/<topic>): Linux, Temurin;
       #   master, pull requests, the integration branch, a staging branch
       #   (staging/landing-<n>) and a manual run on any branch:
-      #     Linux, Windows and macOS with Temurin;
-      #   a manual run with "nightly" ticked: those, plus Linux with Zulu and Corretto.
+      #     Linux and Windows with Temurin;
+      #   a manual run with "nightly" ticked: those, plus Linux with Zulu and Corretto, and
+      #     macOS with Temurin. GitHub often has no Mac, so no landing waits for one (MOD-D65).
       matrix: >-
         ${{ fromJSON(
         inputs.nightly == true && '{"platform":["ubuntu-latest"],"java-distribution":["temurin","zulu","corretto"],"java-version":[21],"include":[{"platform":"windows-latest","java-distribution":"temurin","java-version":21},{"platform":"macos-latest","java-distribution":"temurin","java-version":21}]}'
         || needs.staged.outputs.kind == 'topic' && github.event_name != 'workflow_dispatch' && '{"include":[{"platform":"ubuntu-latest","java-distribution":"temurin","java-version":21}]}'
-        || '{"platform":["ubuntu-latest"],"java-distribution":["temurin"],"java-version":[21],"include":[{"platform":"windows-latest","java-distribution":"temurin","java-version":21},{"platform":"macos-latest","java-distribution":"temurin","java-version":21}]}') }}
+        || '{"platform":["ubuntu-latest"],"java-distribution":["temurin"],"java-version":[21],"include":[{"platform":"windows-latest","java-distribution":"temurin","java-version":21}]}') }}
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 15
     steps:
