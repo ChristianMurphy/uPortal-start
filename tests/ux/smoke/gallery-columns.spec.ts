@@ -1,4 +1,4 @@
-import { test, expect, Page } from "@playwright/test";
+import { test, expect, Locator, Page } from "@playwright/test";
 import { config } from "../../general-config";
 import {
   loginViaUrl,
@@ -80,6 +80,12 @@ async function openThreeColumnTab(page: Page): Promise<void> {
   await waitForPortalRequestsToSettle(page);
 }
 
+function layoutThumb(page: Page, widths: string): Locator {
+  return page.locator(
+    `.layouts-list .layout-thumb[style*="layout_${widths}.svg"]`,
+  );
+}
+
 /** Chooses a layout by its picture. */
 async function clickLayout(page: Page, widths: string): Promise<void> {
   await page.locator("#customizeButton").click();
@@ -89,9 +95,7 @@ async function clickLayout(page: Page, widths: string): Promise<void> {
     /overflow/,
   );
   await page.locator("#customizeOptions li.layout-link a").click();
-  await page
-    .locator(`.layouts-list .layout-thumb[style*="layout_${widths}.svg"]`)
-    .click();
+  await layoutThumb(page, widths).click();
 }
 
 /** The page loads itself again when the change is saved. */
@@ -142,15 +146,30 @@ test.describe("Fewer columns in the Customize panel", () => {
     expect(await columns(page)).toEqual([{ id: first.id, portlets: PORTLETS }]);
   });
 
-  test("say so when the change isn't possible", async ({ page }) => {
+  test("say so when the change isn't possible, and can be tried again", async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error));
     await openThreeColumnTab(page);
     // As if another session had removed the tab since the page was loaded
     await removeTab(page);
 
     await clickLayout(page, "50-50");
 
+    const message = page.getByRole("alert").filter({ hasText: "wasn't saved" });
+    await expect(message).toBeVisible();
+    await message.getByRole("button").click();
+    await expect(page.locator(".layouts-list .layout.selected")).toHaveCount(1);
     await expect(
-      page.getByRole("alert").filter({ hasText: "wasn't saved" }),
+      page.locator(
+        '.layout.selected .layout-thumb[style*="layout_33-34-33.svg"]',
+      ),
     ).toBeVisible();
+
+    await layoutThumb(page, "50-50").click();
+
+    await expect(message).toBeVisible();
+    expect(pageErrors, "the page handles the refusal").toEqual([]);
   });
 });
