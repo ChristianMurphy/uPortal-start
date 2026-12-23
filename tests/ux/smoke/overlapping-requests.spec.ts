@@ -11,10 +11,13 @@ import { loginViaApi } from "../utils/ux-general-utils";
  * Only the first answer of a session can go wrong, because the portal then
  * caches it, so each round signs in again. The order of the requests in the
  * first test is the one that failed most often without the fix.
+ *
+ * No other spec may add this portlet to the admin's layout, because specs run
+ * at the same time. popular-portlets.spec.ts adds fragment-audit.
  */
 const ROUNDS = 3;
-const FNAME = "fragment-audit";
-const TITLE = "Audit DLM Fragments";
+const FNAME = "toggle-resources-aggregation";
+const TITLE = "Toggle Resources Aggregation";
 const LAYOUT = `${config.url}api/v4-3/dlm/layout.json`;
 
 /* The request for alerts that the home page's script sends after sign-in */
