@@ -7,6 +7,7 @@ import {
   grantPortlet,
   grantUsersPermission,
   importLocalAccount,
+  importXml,
 } from "../utils/local-account-utils";
 import { UserAdministrationPage } from "./pages/user-administration.page";
 
@@ -70,14 +71,90 @@ test.describe("User Administration as an admin page", () => {
         account.username.toUpperCase(),
         "Another account has this name with other upper and lower case letters.",
       ],
-      // The portal's own user, who has no local account
-      ["system", "The portal already knows a person with this name."],
+      ["System", "This name is reserved."],
+      ["\u200B", missing],
+      ["guest\u200B", "A username can't have an invisible character."],
     ]) {
       await users.field("Username").fill(name);
       await users.save();
       await expect(users.text(message)).toBeVisible();
       await expect(users.field("Username")).toBeFocused();
     }
+  });
+
+  test("the name of a deleted user can stay taken", async ({
+    page,
+    playwright,
+  }) => {
+    // One has signed in, and the others have a permission or a membership
+    const signedIn = account;
+    const user = await playwright.request.newContext();
+    await loginViaApi(user, signedIn);
+    await user.dispose();
+    const permitted = `${account.username}-p`;
+    await grantUsersPermission(admin, permitted, "VIEW_USER", ["student"]);
+    const member = `${account.username}-m`;
+    await importXml(
+      admin,
+      `${member}.group_membership.xml`,
+      `<?xml version="1.0" encoding="UTF-8"?>
+<group script="classpath://org/jasig/portal/io/import-group_membership_v3-2.crn">
+  <name>Group of ${member}</name>
+  <entity-type>org.apereo.portal.security.IPerson</entity-type>
+  <creator>system</creator>
+  <description>For a spec</description>
+  <children><literal>${member}</literal></children>
+</group>`,
+    );
+
+    await loginViaUrl(page, config.users.admin);
+    const users = await UserAdministrationPage.open(page);
+    await page.goto(userUrl("/delete", signedIn.username));
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(users.text("was deleted")).toBeVisible();
+
+    await users.create();
+    for (const [name, message] of [
+      [signedIn.username, "The portal already knows a person with this name."],
+      [permitted, "Username is already in use"],
+      [member, "Username is already in use"],
+    ]) {
+      await users.field("Username").fill(name);
+      await users.save();
+      await expect(users.text(message)).toBeVisible();
+    }
+  });
+
+  test("requests for one name at the same time make one account", async ({
+    page,
+  }) => {
+    await loginViaUrl(page, config.users.admin);
+    await UserAdministrationPage.open(page);
+    await page.goto(`${PAGE}/new`);
+    const _csrf = await page
+      .locator(".up-admin-page input[name=_csrf]")
+      .inputValue();
+    const username = `${account.username}-twice`;
+    const answers = await Promise.all(
+      Array.from({ length: 6 }, async (_, index) => {
+        const response = await page.request.post<unknown>(`${PAGE}/new`, {
+          form: {
+            _csrf,
+            username: index % 2 === 0 ? username : username.toUpperCase(),
+          },
+          maxRedirects: 0,
+        });
+        if (response.status() === 302) return "created";
+        const html = await response.text();
+        return /Username is already in use|Another account has this name/.test(
+          html,
+        )
+          ? "taken"
+          : `status ${response.status()}`;
+      }),
+    );
+    expect(answers.filter((answer) => answer === "created")).toHaveLength(1);
+    expect(answers.filter((answer) => answer === "taken")).toHaveLength(5);
   });
 
   test("says before a deletion what stays", async ({ page }) => {
