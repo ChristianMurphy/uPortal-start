@@ -138,6 +138,7 @@ test.describe("Fragment Administration", () => {
     const fragments = await FragmentAdministrationPage.open(page);
     await fragments.go();
 
+    // Defect, note row "Fragment Administration"
     await expect(fragments.refusal).toBeVisible();
     await expectSignedInAs(page, account);
   });

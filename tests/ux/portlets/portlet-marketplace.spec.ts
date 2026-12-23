@@ -77,6 +77,7 @@ test.describe("Portlet Marketplace", () => {
     await loginViaUrl(page, account);
     const marketplace = await MarketplacePage.open(page);
     await marketplace.search.pressSequentially("bookmarks");
+    // Defect, note row "Marketplace"
     await expect(marketplace.noMatch).toBeVisible();
 
     await marketplace.search.fill("");
@@ -155,6 +156,7 @@ test.describe("Portlet Marketplace", () => {
       await expect(details.ownStars("4 stars")).toBeChecked();
       await details.review.fill("Useful");
       await details.submitRating();
+      // Defect, note row "Marketplace"
       await expect(details.text("Browse By")).toBeVisible();
 
       details = await MarketplaceEntryPage.open(page, fname);
