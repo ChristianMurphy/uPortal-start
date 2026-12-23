@@ -29,7 +29,7 @@ notificationWebComponentsVersion=1.0.4
 ckeditor4Version=4.22.1
 
 # Dependencies driven by Tomcat version
-tomcatVersion=9.0.122
+tomcatVersion=10.1.63
 servletApiDependency=javax.servlet:javax.servlet-api:4.0.1
 jspApiVersion=2.3.3
 elApiVersion=3.0.0
@@ -88,3 +88,7 @@ org.gradle.parallel=true
 # (e.g. $ ./gradlew dockerBuildImages -PdockerImageVersion=latest)
 dockerImageBaseName=apereo/uportal
 dockerImageVersion=latest
+
+# Jakarta trial: transform the portlet WARs (see uPortal's notes/jakarta-trial.md). Also set
+# uPortalVersion to the snapshot that uPortal's chore/jakarta-trial installs, and run on JDK 21.
+jakartaTransform=true
