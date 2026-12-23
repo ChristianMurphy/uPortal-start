@@ -61,6 +61,7 @@ const VISITORS: Visitor[] = [
       "cache-manager empty":
         "admin/cache-manager/empty?cache=org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults",
       "cache-manager empty-all": "admin/cache-manager/empty-all",
+      "portal-administration": "admin/portal-administration",
     },
   },
 ];
