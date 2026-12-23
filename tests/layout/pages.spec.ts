@@ -53,7 +53,16 @@ const VISITORS: Visitor[] = [
       "portlet-admin": "p/portlet-admin/max/render.uP",
       permissionsmanager: "p/permissionsmanager/max/render.uP",
       groupsmanager: "p/groupsmanager/max/render.uP",
-      "user-administration": "p/user-administration/max/render.uP",
+      "user-administration": "admin/user-administration",
+      "user-administration find": "admin/user-administration/find?q=student",
+      "user-administration user":
+        "admin/user-administration/user?username=student",
+      "user-administration edit":
+        "admin/user-administration/user/edit?username=student",
+      "user-administration delete":
+        "admin/user-administration/user/delete?username=student",
+      "user-administration permissions":
+        "admin/user-administration/user/permissions?username=student",
       "toggle-resources-aggregation": "admin/toggle-resources-aggregation",
     },
   },
