@@ -382,3 +382,30 @@ test.describe("Favorites web component", () => {
     expect(await listedPortlets(after)).toEqual(before);
   });
 });
+
+test.describe("Favorites as a guest", () => {
+  test("lists the guest layout's collection, without controls", async ({
+    page,
+  }) => {
+    await page.goto(FAVORITES_URL);
+
+    const favorites = page.locator("up-favorites");
+    await expect(favorites.getByRole("link", { name: "News" })).toBeVisible();
+    await expect(favorites.getByRole("button")).toHaveCount(0);
+    await expect(favorites).not.toContainText("expired");
+  });
+
+  test("cannot add a favorite", async ({ page }) => {
+    await page.goto(FAVORITES_URL);
+    const element = page.locator("up-favorites");
+    const header = (await element.getAttribute("csrf-header")) ?? "";
+    const token = (await element.getAttribute("csrf-token")) ?? "";
+
+    const response = await page.request.post<unknown>(FAVORITES_API, {
+      headers: { [header]: token },
+      data: { fname: "calendar" },
+    });
+
+    expect(response.status()).toBe(401);
+  });
+});
