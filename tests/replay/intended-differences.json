@@ -631,6 +631,26 @@
             "log": "P5-c, owner 2026-12-05",
             "visible": true,
             "upgrading": "The Swagger UI is gone"
+        },
+        {
+            "id": "user-export-upgraded-password-hash",
+            "path": "/uPortal/api/entity/user/student?format=XML",
+            "roles": ["admin"],
+            "field": "body",
+            "from": {
+                "kind": "text",
+                "length": 1344,
+                "sha": "06e4d2a537a7f61a"
+            },
+            "to": {
+                "kind": "text",
+                "length": 1344,
+                "sha": "cbdcdb0bd8d4a165"
+            },
+            "reason": "The student has signed in, so uPortal has replaced the (MD5) hash of the password with a PBKDF2 hash (uPortal \"feat(security): hash passwords with PBKDF2 and upgrade them at sign-in\"). An export of the user has the stored hash. The salt and hash are masked as {salted-hash}. The checksum is the one of the 5.17 export with {pbkdf2-sha256-600000}{salted-hash} in the password element, so any other change of the export still fails.",
+            "log": "P5-4",
+            "visible": true,
+            "upgrading": "Stronger password hashes, and no jasypt"
         }
     ]
 }
