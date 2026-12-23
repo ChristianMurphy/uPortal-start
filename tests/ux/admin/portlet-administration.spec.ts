@@ -96,6 +96,34 @@ test.describe("Portlet Administration page", () => {
     await loginViaUrl(page, account);
   }
 
+  test("gives a state to a portlet that has none yet", async ({ page }) => {
+    await publishPortlet(admin, {
+      fname,
+      title,
+      portletName: "Snooper",
+      published: "2199-01-01T00:00:00Z",
+    });
+    const response = await admin.get<{
+      portlets: { fname: string; lifecycleState: string | null }[];
+    }>(`${config.url}api/portlets.json`);
+    expect(response.status()).toEqual(200);
+    const { portlets: listed } = await response.json();
+    expect(
+      listed.find((portlet) => portlet.fname === fname)?.lifecycleState,
+    ).toBeNull();
+
+    await loginViaUrl(page, config.users.admin);
+    const portlets = await PortletAdministrationPage.open(page);
+    await portlets.search(title);
+    await expect(portlets.portlet(title)).toContainText("Unknown");
+    await portlets.edit(title);
+    await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+    await portlets.state("Approved").check();
+    await portlets.save();
+    await portlets.search(title);
+    await expect(portlets.portlet(title)).toContainText("Approved");
+  });
+
   test("limits an administrator to a category", async ({ page }) => {
     await publishPortlet(admin, {
       fname,
@@ -290,6 +318,44 @@ test.describe("Portlet Administration page", () => {
 
   test.describe("without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
+
+    // The browser sends each field as it shows it, such as the first choice of a
+    // list that has no value. The scripts of a page would still send requests
+    // while the next one opens, and those can take its content away.
+    test("changes nothing when a portlet is saved unchanged", async ({
+      page,
+    }) => {
+      test.setTimeout(240_000);
+      const response = await admin.get<{
+        portlets: { id: string; fname: string }[];
+      }>(`${config.url}api/portlets.json`);
+      const { portlets } = await response.json();
+      const bundled = portlets.filter(
+        (portlet) => !portlet.fname.startsWith("e2e-"),
+      );
+      expect(bundled.length).toBeGreaterThan(50);
+      // Each save has a time of its own
+      const definition = async (name: string): Promise<string> => {
+        const exported = await exportedPortlet(admin, name);
+        return exported.replace(/<lifecycle>.*?<\/lifecycle>/s, "");
+      };
+      await loginViaUrl(page, config.users.admin);
+      for (const portlet of bundled) {
+        const before = await definition(portlet.fname);
+        await page.goto(`${ADMIN_PAGE}/portlet/edit?id=${portlet.id}`);
+        await page
+          .getByRole("button", { name: "Save", exact: true })
+          .last()
+          .click();
+        await expect(
+          page.getByText("has been saved"),
+          portlet.fname,
+        ).toBeVisible();
+        expect
+          .soft(await definition(portlet.fname), portlet.fname)
+          .toEqual(before);
+      }
+    });
 
     test("publishes a portlet", async ({ page }) => {
       await page.goto(
