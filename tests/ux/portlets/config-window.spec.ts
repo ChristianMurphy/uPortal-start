@@ -8,9 +8,8 @@ import { loginViaUrl } from "../utils/ux-general-utils";
  * The window that shows a portlet's settings (CONFIG mode) over the page
  * (modern-config-lightbox.js in uPortal), used with a keyboard only.
  *
- * The link to the skin's settings can be reached with Tab. The Configure link
- * of a portlet in a region is hidden without the pointer over the portlet, so
- * the second test needs the pointer to show it (known defect).
+ * configure-link.spec.ts covers how the Configure link of a portlet in a
+ * region is reached.
  */
 function settingsWindow(page: Page): Locator {
   return page.locator("#config-lightbox");
@@ -94,24 +93,19 @@ test.describe("The window with a portlet's settings", () => {
   test("works for a portlet whose Cancel submits a form", async ({ page }) => {
     await loginViaUrl(page, config.users.admin);
     const portlet = page.locator("section.up-portlet-wrapper.legal-footer");
-    await portlet.hover();
     const link = portlet.locator("a.configure");
-    await expect(link).toBeVisible();
-    await link.press("Enter");
+    await tabTo(page, link);
+    await page.keyboard.press("Enter");
 
     const window = settingsWindow(page);
     await expect(window.locator("form").first()).toBeVisible();
     await expectUsable(page, "Configure: Legal Footer", link);
-    // The pointer has left the portlet, and its link is hidden again
     await page.mouse.move(0, 0);
-    await expect(link).toBeHidden();
     await page.keyboard.press("Escape");
     await expect(window).toBeHidden();
-    await expect.poll(async () => hasFocus(portlet)).toBe(true);
+    await expect(link).toBeFocused();
 
-    await portlet.hover();
-    await expect(link).toBeVisible();
-    await link.press("Enter");
+    await page.keyboard.press("Enter");
     const cancel = window.locator("button[name='cancel']");
     await tabTo(page, cancel);
     await Promise.all([
@@ -120,5 +114,72 @@ test.describe("The window with a portlet's settings", () => {
     ]);
     await expect(window).toBeHidden();
     await expect(portlet).toBeVisible();
+  });
+
+  test("gives the focus to the portlet when the link is gone", async ({
+    page,
+  }) => {
+    await loginViaUrl(page, config.users.admin);
+    const portlet = page.locator("section.up-portlet-wrapper.legal-footer");
+    const link = portlet.locator("a.configure");
+    await tabTo(page, link);
+    await page.keyboard.press("Enter");
+    const window = settingsWindow(page);
+    await expect(window.locator("form").first()).toBeVisible();
+    // Escape does nothing until the window has faded in and has the focus
+    await expect.poll(async () => hasFocus(window)).toBe(true);
+    await link.evaluate((element) => {
+      element.remove();
+    });
+    await page.keyboard.press("Escape");
+    await expect(window).toBeHidden();
+    await expect.poll(async () => hasFocus(portlet)).toBe(true);
+  });
+
+  test.describe("on a phone", () => {
+    test.use({ viewport: { width: 320, height: 568 } });
+
+    for (const fname of [
+      "dynamic-respondr-skin",
+      "portal-logo",
+      "legal-footer",
+    ]) {
+      test(`fits the screen for ${fname}`, async ({ page }) => {
+        await loginViaUrl(page, config.users.admin);
+        const portlet = page.locator(`section.up-portlet-wrapper.${fname}`);
+        await tabTo(page, portlet.locator("a.configure"));
+        await page.keyboard.press("Enter");
+        const window = settingsWindow(page);
+        await expect(window.locator("form").first()).toBeVisible();
+
+        await expect.poll(async () => hasFocus(window)).toBe(true);
+        const close = window.getByRole("button", { name: "Close" });
+        for (const direction of ["ltr", "rtl"]) {
+          await page.evaluate((value) => {
+            document.documentElement.dir = value;
+          }, direction);
+          await expect(close).toBeInViewport({ ratio: 1 });
+          await expect(close).toHaveCSS("background-image", /^url\(/);
+          await expect(window.locator(".modal-title")).toBeInViewport({
+            ratio: 1,
+          });
+          expect(
+            await window.evaluate(
+              (element) => element.scrollWidth - element.clientWidth,
+            ),
+          ).toBe(0);
+          // The X is at the end of the title bar
+          const distance = await close.evaluate((element, atRight) => {
+            const box = element.getBoundingClientRect();
+            return atRight
+              ? document.documentElement.clientWidth - box.right
+              : box.left;
+          }, direction === "ltr");
+          expect(distance).toBeLessThan(20);
+        }
+        await close.click();
+        await expect(window).toBeHidden();
+      });
+    }
   });
 });
