@@ -12,8 +12,9 @@ import { Check, Problem, layoutScript } from "./measure";
  *  3. spill:    no element's content runs out of its box, and no two
  *               controls overlap.
  *  4. wrap:     from 768 pixels up, buttons, tabs, menu items, table
- *               headers, labels and badges stay on one line; from 1024 up
- *               the tab bar is one row.
+ *               headers, labels and badges stay on one line, and below that
+ *               none of their words breaks in two; from 1024 up the tab bar
+ *               is one row.
  *  5. collapse: a portlet, region, column or component with content keeps a
  *               usable size, a column with portlets is at least 240 pixels
  *               wide, and images keep their proportions.
