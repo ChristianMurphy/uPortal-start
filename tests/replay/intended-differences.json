@@ -1203,6 +1203,7 @@
             "set": "crawl",
             "status": 302,
             "field": "location",
+            "from": null,
             "to": "/uPortal/admin/AttributeSwapper",
             "reason": "The address of the admin page, for the redirect above.",
             "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
@@ -1210,15 +1211,97 @@
             "upgrading": "Attribute Swapper is an admin page"
         },
         {
-            "id": "attribute-swapper-admin-page-headers",
+            "id": "attribute-swapper-admin-page-content-type",
             "path": "/uPortal/p/AttributeSwapper/max/render.uP",
             "roles": [
                 "admin"
             ],
             "set": "crawl",
             "status": 302,
-            "field": "header:*",
-            "reason": "The redirect above has no content, so the headers that describe content are gone, and it is not cached.",
+            "field": "header:content-type",
+            "from": "text/html;charset=UTF-8",
+            "to": null,
+            "reason": "The redirect above has no content and is not cached. The header describes content, so it is gone.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Attribute Swapper is an admin page"
+        },
+        {
+            "id": "attribute-swapper-admin-page-content-encoding",
+            "path": "/uPortal/p/AttributeSwapper/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:content-encoding",
+            "from": "gzip",
+            "to": null,
+            "reason": "The redirect above has no content and is not cached. The header describes content, so it is gone.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Attribute Swapper is an admin page"
+        },
+        {
+            "id": "attribute-swapper-admin-page-content-language",
+            "path": "/uPortal/p/AttributeSwapper/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:content-language",
+            "from": "en-US",
+            "to": null,
+            "reason": "The redirect above has no content and is not cached. The header describes content, so it is gone.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Attribute Swapper is an admin page"
+        },
+        {
+            "id": "attribute-swapper-admin-page-cache-control",
+            "path": "/uPortal/p/AttributeSwapper/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:cache-control",
+            "from": "no-cache, max-age=0, must-revalidate",
+            "to": "no-cache, no-store, max-age=0, must-revalidate",
+            "reason": "The redirect above has no content and is not cached. Spring Security writes the value for such a response.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Attribute Swapper is an admin page"
+        },
+        {
+            "id": "attribute-swapper-admin-page-expires",
+            "path": "/uPortal/p/AttributeSwapper/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:expires",
+            "from": "{http-date}",
+            "to": "0",
+            "reason": "The redirect above has no content and is not cached. Spring Security writes the value for such a response.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Attribute Swapper is an admin page"
+        },
+        {
+            "id": "attribute-swapper-admin-page-vary",
+            "path": "/uPortal/p/AttributeSwapper/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:vary",
+            "from": "accept-encoding",
+            "to": null,
+            "reason": "The redirect above has no content and is not cached. The header describes content, so it is gone.",
             "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
             "visible": true,
             "upgrading": "Attribute Swapper is an admin page"
@@ -1262,6 +1345,7 @@
             "set": "crawl",
             "status": 302,
             "field": "location",
+            "from": null,
             "to": "/uPortal/admin/fragment-audit",
             "reason": "The address of the admin page, for the redirect above.",
             "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
@@ -1269,15 +1353,97 @@
             "upgrading": "Fragment Audit is an admin page"
         },
         {
-            "id": "fragment-audit-admin-page-headers",
+            "id": "fragment-audit-admin-page-content-type",
             "path": "/uPortal/p/fragment-audit/max/render.uP",
             "roles": [
                 "admin"
             ],
             "set": "crawl",
             "status": 302,
-            "field": "header:*",
-            "reason": "The redirect above has no content, so the headers that describe content are gone, and it is not cached.",
+            "field": "header:content-type",
+            "from": "text/html;charset=UTF-8",
+            "to": null,
+            "reason": "The redirect above has no content and is not cached. The header describes content, so it is gone.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Fragment Audit is an admin page"
+        },
+        {
+            "id": "fragment-audit-admin-page-content-encoding",
+            "path": "/uPortal/p/fragment-audit/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:content-encoding",
+            "from": "gzip",
+            "to": null,
+            "reason": "The redirect above has no content and is not cached. The header describes content, so it is gone.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Fragment Audit is an admin page"
+        },
+        {
+            "id": "fragment-audit-admin-page-content-language",
+            "path": "/uPortal/p/fragment-audit/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:content-language",
+            "from": "en-US",
+            "to": null,
+            "reason": "The redirect above has no content and is not cached. The header describes content, so it is gone.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Fragment Audit is an admin page"
+        },
+        {
+            "id": "fragment-audit-admin-page-cache-control",
+            "path": "/uPortal/p/fragment-audit/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:cache-control",
+            "from": "no-cache, max-age=0, must-revalidate",
+            "to": "no-cache, no-store, max-age=0, must-revalidate",
+            "reason": "The redirect above has no content and is not cached. Spring Security writes the value for such a response.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Fragment Audit is an admin page"
+        },
+        {
+            "id": "fragment-audit-admin-page-expires",
+            "path": "/uPortal/p/fragment-audit/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:expires",
+            "from": "{http-date}",
+            "to": "0",
+            "reason": "The redirect above has no content and is not cached. Spring Security writes the value for such a response.",
+            "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
+            "visible": true,
+            "upgrading": "Fragment Audit is an admin page"
+        },
+        {
+            "id": "fragment-audit-admin-page-vary",
+            "path": "/uPortal/p/fragment-audit/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "set": "crawl",
+            "status": 302,
+            "field": "header:vary",
+            "from": "accept-encoding",
+            "to": null,
+            "reason": "The redirect above has no content and is not cached. The header describes content, so it is gone.",
             "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
             "visible": true,
             "upgrading": "Fragment Audit is an admin page"
