@@ -9,14 +9,15 @@ import {
   TEXT_PORTLET,
   uniqueFname,
 } from "../utils/published-portlets";
+import { isAdminPage } from "../utils/ux-admin-utils";
 import { GroupsAdministrationPage } from "./pages/groups-administration.page";
 import { PortletAdministrationPage } from "./pages/portlet-administration.page";
 
 /*
  * The picker of people, groups and categories that Groups, Permissions and
- * Portlet Administration share. Portlet Administration has it as the
- * entity-selector Web Flow, and Groups Administration is an admin page with
- * the new entity selector. The specs of these tools use it to pick one entry. This one adds taking an entry out,
+ * Portlet Administration share: the entity-selector Web Flow in a portlet, and
+ * entity-selector/selector.html in an admin page. The specs of
+ * these tools use it to pick one entry. This one adds taking an entry out,
  * browsing, a search without a result, Back and Cancel.
  *
  * The changes are to a portlet that the test publishes. In Groups
@@ -62,12 +63,6 @@ test.describe("Entity picker", () => {
       await picker.addMember("Faculty");
       await picker.takeOut("Faculty");
       await expect(picker.selections).toHaveText(["Portal Administrators"]);
-      // It doesn't for a choice that was stored
-      await picker.takeOut("Portal Administrators");
-      await expect(
-        picker.selections,
-        defect("Entity picker", "expect the stored choice to be gone"),
-      ).toHaveText(["Portal Administrators"]);
 
       await picker.addMember("Staff");
       await expect(picker.selections).toHaveText([
@@ -81,6 +76,18 @@ test.describe("Entity picker", () => {
       expect(stored).toContain("<group>Portal Administrators</group>");
       expect(stored).toContain("<group>Staff</group>");
       expect(stored).not.toContain("<group>Faculty</group>");
+    });
+
+    test("takes out a choice that was stored", async ({ page }) => {
+      const portlets = await PortletAdministrationPage.open(page);
+      await portlets.edit(title);
+      const picker = await portlets.editPrincipals();
+      await expect(picker.selections).toHaveText(["Portal Administrators"]);
+      await picker.takeOut("Portal Administrators");
+      // Defect of the flow, note row "Entity picker": the choice stays
+      await expect(picker.selections).toHaveText(
+        isAdminPage(page) ? [] : ["Portal Administrators"],
+      );
     });
 
     test("stores another category", async ({ page }) => {

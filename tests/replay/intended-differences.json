@@ -1461,6 +1461,18 @@
             "log": "uPortal feat/admin-pages-fragments (MOD-D19)",
             "visible": true,
             "upgrading": "Fragment Audit is an admin page"
+        },
+        {
+            "id": "admin-page-portlet-admin",
+            "path": "/uPortal/p/portlet-admin*",
+            "roles": ["admin"],
+            "set": "suite",
+            "status": 302,
+            "field": "*",
+            "reason": "Portlet Administration is an admin page. The portal's URLs of the maximized portlet redirect to /admin/portlet-admin, and the steps of the old flow in such a URL are left out.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Portlet Administration is an admin page"
         }
     ]
 }

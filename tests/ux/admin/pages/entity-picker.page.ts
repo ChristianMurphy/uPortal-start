@@ -1,10 +1,11 @@
 import { Locator, Page } from "@playwright/test";
-import { clickToLoad } from "../../utils/ux-admin-utils";
+import { clickToLoad, isAdminPage } from "../../utils/ux-admin-utils";
 
 /*
- * The picker of people, groups, categories and portlets that other tools open
- * (the entity-selector Web Flow, or the entity selector of an admin page).
- * `content` is the content area of the tool.
+ * The picker of people, groups, categories and portlets that other tools open.
+ * It is the entity-selector Web Flow in a portlet, and entity-selector/selector.html
+ * in an admin page, where each choice loads the page again. `content` is the
+ * content area of the tool.
  */
 export class EntityPickerPage {
   constructor(
@@ -12,7 +13,11 @@ export class EntityPickerPage {
     private readonly content: Locator,
   ) {}
 
-  /** The names in "Your Selections", without the buttons below them. */
+  private async choose(control: Locator): Promise<void> {
+    await (isAdminPage(this.page) ? clickToLoad(this.page, control) : control.click());
+  }
+
+  /** The names in "Your Selections", without the buttons beside and below them. */
   get selections(): Locator {
     // A choice is a link in the flow. On an admin page it has a Remove button.
     return this.content.locator(
@@ -32,15 +37,15 @@ export class EntityPickerPage {
   }
 
   async addMember(name: string): Promise<void> {
-    await this.member(name)
-      .getByRole("button", { name: "Add to Selection" })
-      .click();
+    await this.choose(
+      this.member(name).getByRole("button", { name: "Add to Selection" }),
+    );
   }
 
   async removeMember(name: string): Promise<void> {
-    await this.member(name)
-      .getByRole("button", { name: "Remove from Selection" })
-      .click();
+    await this.choose(
+      this.member(name).getByRole("button", { name: "Remove from Selection" }),
+    );
   }
 
   async browse(name: string): Promise<void> {
@@ -72,12 +77,14 @@ export class EntityPickerPage {
     return this.content.getByText("No members", { exact: false }).first();
   }
 
-  /** A click on a name in "Your Selections" takes it out. */
+  /** Take out a name in "Your Selections": a click on it, or its Remove button. */
   async takeOut(name: string): Promise<void> {
-    await this.content
-      .locator(".selection-basket")
-      .getByRole("link", { name, exact: true })
-      .click();
+    const basket = this.content.locator(".selection-basket");
+    await this.choose(
+      isAdminPage(this.page)
+        ? basket.getByRole("button", { name: `Remove ${name}`, exact: true })
+        : basket.getByRole("link", { name, exact: true }),
+    );
   }
 
   /** Leave with a button such as Save, Next, Back or Cancel. */

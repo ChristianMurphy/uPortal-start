@@ -6,52 +6,6 @@ import type { Baseline } from "./layout-checks";
  * a fix removes its entries in the same commit. Keep it sorted.
  */
 export const baseline: Baseline = {
-  "admin portlet-admin 320": {
-    "cut-off": [
-      "#portletContent_ctf#.fl-widget-content.fl-fix.up-portlet-content-wrapper",
-    ],
-    spill: [
-      "#Pluto_#_ctf#_#_pagingRow.dt-paging-row",
-      "#Pluto_#_ctf#_#_portletsList_wrapper.dt-container.dt-bootstrap#.dt-empty-footer",
-      "#Pluto_#_ctf#_#_portletsList_wrapper.dt-container.dt-bootstrap#.dt-empty-footer div.d-md-flex.justify-content-between.align-items-center",
-    ],
-    spacing: [
-      "#portletContent_ctf#.fl-widget-content.fl-fix.up-portlet-content-wrapper",
-    ],
-  },
-  "admin portlet-admin 390": {
-    "cut-off": [
-      "#portletContent_ctf#.fl-widget-content.fl-fix.up-portlet-content-wrapper",
-    ],
-    spill: [
-      "#Pluto_#_ctf#_#_pagingRow.dt-paging-row",
-      "#Pluto_#_ctf#_#_portletsList_wrapper.dt-container.dt-bootstrap#.dt-empty-footer",
-      "#Pluto_#_ctf#_#_portletsList_wrapper.dt-container.dt-bootstrap#.dt-empty-footer div.d-md-flex.justify-content-between.align-items-center",
-    ],
-    spacing: [
-      "#portletContent_ctf#.fl-widget-content.fl-fix.up-portlet-content-wrapper",
-    ],
-  },
-  "admin portlet-admin 768": {
-    spill: [
-      "#Pluto_#_ctf#_#_portletsList_wrapper.dt-container.dt-bootstrap#.dt-empty-footer",
-    ],
-  },
-  "admin portlet-admin 1024": {
-    spill: [
-      "#Pluto_#_ctf#_#_portletsList_wrapper.dt-container.dt-bootstrap#.dt-empty-footer",
-    ],
-  },
-  "admin portlet-admin 1366": {
-    spill: [
-      "#Pluto_#_ctf#_#_portletsList_wrapper.dt-container.dt-bootstrap#.dt-empty-footer",
-    ],
-  },
-  "admin portlet-admin 1920": {
-    spill: [
-      "#Pluto_#_ctf#_#_portletsList_wrapper.dt-container.dt-bootstrap#.dt-empty-footer",
-    ],
-  },
   "admin tab admin-tools 320": {
     "cut-off": [
       "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.portlet-card-title",

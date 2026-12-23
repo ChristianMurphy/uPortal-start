@@ -4,16 +4,19 @@ import { loginViaUrl, sessionCsrfHeaders } from "../utils/ux-general-utils";
 import {
   clickToNavigate,
   openPortlet,
+  portletContent,
   selectBrowsedEntity,
   selectEntityBySearch,
 } from "../utils/ux-admin-utils";
+import { PortletAdministrationPage } from "./pages/portlet-administration.page";
 
 /*
- * Portlet Administration (fname portlet-admin) is the portlet-manager Web
+ * Portlet Administration (fname portlet-admin) was the portlet-manager Web
  * Flow, with the edit-portlet subflow for registration and the
- * entity-selector subflow for principals and categories. This registers
- * a CMS (SimpleContentPortlet) portlet end to end, renders it through its
- * own fname URL, and deletes it again through the flow.
+ * entity-selector subflow for principals and categories. It is an admin page
+ * now, and this spec passes on both. The comments below name the flow's
+ * states. This registers a CMS (SimpleContentPortlet) portlet end to end,
+ * renders it through its own fname URL, and deletes it again.
  */
 
 const ADMIN_FNAME = "portlet-admin";
@@ -40,7 +43,8 @@ test.describe("Portlet Administration", () => {
 
   test("register, render and delete a CMS portlet", async ({ page }) => {
     await loginViaUrl(page, config.users.admin);
-    const content = await openPortlet(page, ADMIN_FNAME);
+    const portlets = await PortletAdministrationPage.open(page);
+    const content = portletContent(page, ADMIN_FNAME);
 
     // listChannels -> edit-portlet subflow, chooseType
     await clickToNavigate(
@@ -110,13 +114,7 @@ test.describe("Portlet Administration", () => {
     await expect(content.locator(".config-list")).toContainText("Development");
 
     // Portlet preference: the CMS portlet renders its "content" preference
-    await content.getByRole("link", { name: "Add Preference" }).click();
-    const addDialog = page.getByRole("dialog", { name: "Add Preference" });
-    await addDialog.locator("input[name='name']").fill("content");
-    await addDialog.getByRole("button", { name: "Add" }).click();
-    await content
-      .locator("input[name=\"portletPreferences['content'].value\"]")
-      .fill(`<p>${marker}</p>`);
+    await portlets.addPreference("content", `<p>${marker}</p>`);
 
     // Lifecycle, then save
     await content.getByLabel("Published", { exact: true }).check();
@@ -126,21 +124,16 @@ test.describe("Portlet Administration", () => {
     );
 
     // listChannels: confirmation, and the new portlet is in the registry
-    await expect(content.locator(".alert-success")).toContainText(
+    await expect(portlets.success).toContainText(
       `Portlet ${title} has been successfully registered.`
     );
-    await expect(
-      content
-        .locator(".alert-success")
-        .getByRole("button", { name: "Close", exact: true })
-    ).toBeVisible();
-    // The registry table filters on keyup, on the name/type/state columns
-    await content.getByLabel("Search").pressSequentially(title);
+    await portlets.search(title);
     const listRow = content
       .locator("table.portlet-table tbody tr")
       .filter({ hasText: title });
     await expect(listRow).toContainText("CMS");
-    await expect(listRow).toContainText("PUBLISHED");
+    // The flow shows the state's code, and the page its translated name
+    await expect(listRow).toContainText(/published/i);
 
     // The saved definition carries what the flow collected
     const exported = await page.request.get<unknown>(
@@ -160,15 +153,9 @@ test.describe("Portlet Administration", () => {
     await expect(rendered).toContainText(marker);
 
     // Delete it through the flow: listChannels -> confirmRemove
-    const adminContent = await openPortlet(page, ADMIN_FNAME);
-    await adminContent.getByLabel("Search").pressSequentially(title);
-    await clickToNavigate(
-      page,
-      adminContent
-        .locator("table.portlet-table tbody tr")
-        .filter({ hasText: title })
-        .getByRole("link", { name: "Delete" })
-    );
+    const registry = await PortletAdministrationPage.open(page);
+    const adminContent = portletContent(page, ADMIN_FNAME);
+    await registry.askToRemove(title);
     await expect(
       adminContent.getByRole("heading", { name: `Remove Portlet ${title}` })
     ).toBeVisible();
@@ -176,7 +163,7 @@ test.describe("Portlet Administration", () => {
       page,
       adminContent.getByRole("button", { name: "Remove Portlet" })
     );
-    await expect(adminContent.locator(".alert-success")).toContainText(
+    await expect(registry.success).toContainText(
       `Portlet ${title} has been removed.`
     );
 
