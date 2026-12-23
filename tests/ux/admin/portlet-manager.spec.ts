@@ -129,6 +129,11 @@ test.describe("Portlet Administration", () => {
     await expect(content.locator(".alert-success")).toContainText(
       `Portlet ${title} has been successfully registered.`
     );
+    await expect(
+      content
+        .locator(".alert-success")
+        .getByRole("button", { name: "Close", exact: true })
+    ).toBeVisible();
     // The registry table filters on keyup, on the name/type/state columns
     await content.getByLabel("Search").pressSequentially(title);
     const listRow = content
