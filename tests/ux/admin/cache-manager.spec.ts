@@ -1,5 +1,6 @@
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { config } from "../../general-config";
+import { portletContent } from "../utils/ux-admin-utils";
 import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
 import { importLocalAccount } from "../utils/local-account-utils";
 import {
@@ -11,10 +12,10 @@ import { CacheManagerPage } from "./pages/cache-manager.page";
 import { SqlQueryPage } from "./pages/sql-query.page";
 
 /*
- * What Cache Manager does today (the cache-manager Web Flow): it lists the
- * portal's caches with their use, shows the statistics of one, and empties one
- * or all after a question. ADR 0012 in uPortal maps it to a server-rendered
- * admin page.
+ * What Cache Manager does: it lists the portal's caches with their use, shows
+ * the statistics of one, and empties one or all after a question. It was the
+ * cache-manager Web Flow, and is an admin page since uPortal 6 (ADR 0012 in
+ * uPortal). admin-pages.spec.ts covers what the admin pages share.
  *
  * The cache that the spec empties holds the rows of SQL Query portlets. No
  * other spec depends on it. The spec asks to empty all caches and cancels,
@@ -22,6 +23,9 @@ import { SqlQueryPage } from "./pages/sql-query.page";
  */
 const SQL_CACHE =
   "org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults";
+
+/* Emptying this one doesn't disturb a spec, and user-administration.spec.ts empties it too */
+const USER_INFO_CACHE = "org.apereo.services.persondir.USER_INFO.merged";
 
 test.describe("Cache Manager", () => {
   test.describe.configure({ timeout: 90_000 });
@@ -111,5 +115,54 @@ test.describe("Cache Manager", () => {
     ).toBeVisible();
     await caches.cancel();
     await expect(caches.cache(SQL_CACHE)).toBeVisible();
+  });
+});
+
+test.describe("Cache Manager for other users", () => {
+  for (const role of ["student", "staff", "faculty"] as const) {
+    test(`${role} can't open any of its pages`, async ({ playwright }) => {
+      const user = await playwright.request.newContext();
+      try {
+        await loginViaApi(user, config.users[role]);
+        for (const path of [
+          "",
+          `/statistics?cache=${SQL_CACHE}`,
+          `/empty?cache=${SQL_CACHE}`,
+          "/empty-all",
+        ]) {
+          const response = await user.get<unknown>(
+            `${config.url}admin/cache-manager${path}`,
+          );
+          expect(response.status(), path).toBe(403);
+        }
+      } finally {
+        await user.dispose();
+      }
+    });
+  }
+});
+
+test.describe("Cache Manager without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("shows the statistics, asks, and empties a cache", async ({ page }) => {
+    const { username, password } = config.users.admin;
+    await page.goto(
+      `${config.url}Login?userName=${username}&password=${password}`,
+    );
+    await page.goto(`${config.url}admin/cache-manager`);
+    const content = portletContent(page, "cache-manager");
+    await content
+      .getByRole("link", { name: USER_INFO_CACHE, exact: true })
+      .click();
+    await expect(
+      content.getByRole("heading", { name: "Cache Statistics" }),
+    ).toBeVisible();
+    await content.getByRole("link", { name: "Empty Cache" }).click();
+    await content.getByRole("button", { name: "Empty Cache" }).click();
+    await expect(content.getByRole("status")).toHaveText(
+      `${USER_INFO_CACHE} was emptied.`,
+    );
+    await expect(page).toHaveURL(`${config.url}admin/cache-manager`);
   });
 });

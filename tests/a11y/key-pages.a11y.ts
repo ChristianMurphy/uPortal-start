@@ -59,6 +59,26 @@ const KEY_PAGES: KeyPage[] = [
     path: "admin/toggle-resources-aggregation",
   },
   {
+    name: "admin-cache-manager",
+    user: "admin",
+    path: "admin/cache-manager",
+  },
+  {
+    name: "admin-cache-manager-statistics",
+    user: "admin",
+    path: "admin/cache-manager/statistics?cache=org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults",
+  },
+  {
+    name: "admin-cache-manager-empty",
+    user: "admin",
+    path: "admin/cache-manager/empty?cache=org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults",
+  },
+  {
+    name: "admin-cache-manager-empty-all",
+    user: "admin",
+    path: "admin/cache-manager/empty-all",
+  },
+  {
     name: "student-maximized-portlet",
     user: "student",
     path: "p/what-is-uportal/max/render.uP",
