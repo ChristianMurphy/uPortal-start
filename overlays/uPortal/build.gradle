@@ -617,3 +617,22 @@ portalShellBuildHelper.dataList('data-list', '${type}');
         psi.invoke(uPortalProject, scriptFile.getAbsolutePath())
     }
 }
+
+tasks.register('dataConvertPortlets') {
+    group = 'Data'
+    description = 'Converts the stored definitions of portlets that web components replaced in uPortal 6.0. ' +
+            'For a 5.17 database that dbMigrate did not copy; stop Tomcat first'
+    usesService(gradle.sharedServices.registrations.getByName('portalDatabase').service)
+    dependsOn rootProject.tasks.portalProperties
+    mustRunAfter tomcatDeploy
+
+    doLast {
+        shellDir.mkdirs()
+        File scriptFile = rootProject.file(new File(shellDir, 'dataConvertPortlets.groovy'))
+        scriptFile.write(
+"""
+storedPortletDefinitionConverter.convertAll()
+"""     )
+        new PortalShellInvoker().invoke(uPortalProject, scriptFile.getAbsolutePath())
+    }
+}
