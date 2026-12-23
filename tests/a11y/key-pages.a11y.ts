@@ -53,6 +53,12 @@ const KEY_PAGES: KeyPage[] = [
     path: "p/user-administration/max/render.uP",
   },
   {
+    // The admin pages have their own Bootstrap 6 stylesheet
+    name: "admin-toggle-resources-aggregation",
+    user: "admin",
+    path: "admin/toggle-resources-aggregation",
+  },
+  {
     name: "student-maximized-portlet",
     user: "student",
     path: "p/what-is-uportal/max/render.uP",
