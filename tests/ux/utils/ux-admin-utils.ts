@@ -51,6 +51,16 @@ export async function clickToNavigate(
 }
 
 /*
+ * Click a link or submit button that loads a page, and wait for that page to
+ * load, whether or not its URL differs from the current one. A form that is
+ * shown again with an error can keep its URL.
+ */
+export async function clickToLoad(page: Page, control: Locator): Promise<void> {
+  await waitForPortalRequestsToSettle(page);
+  await Promise.all([page.waitForEvent("load"), control.click()]);
+}
+
+/*
  * In the entity-selector flow view (entity-selector/selectEntities.jsp),
  * search for an entity and add the result called `name` to "Your
  * Selections".
