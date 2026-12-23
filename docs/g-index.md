@@ -57,7 +57,7 @@ Scale 1 is the large campus of MOD-Q7. `--scale` takes a fraction of it.
 Everything is a function of `(seed, table, row)`: a table or a part of one can be generated alone
 and comes out the same each time. `--now` pins the dataset's present. The default is the current
 minute, which gives the analytics jobs fresh events to process. The generator keeps the portal working on the data:
-values that uPortal stores through `NullSafeStringColumnMapper` get its `_` prefix, profiles point
+values that uPortal stores through `NullSafeStringColumnConverter` get its `_` prefix, profiles point
 at a layout only when the user has one of their own, raw events newer than 20 minutes are left
 for the aggregation job (each with its own large object on PostgreSQL, as 5.17 stores them, while older,
 already aggregated events share one per event type), and the aggregation status says where the
