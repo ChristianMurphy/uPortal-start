@@ -1,10 +1,11 @@
-import { Locator, Page } from "@playwright/test";
+import { expect, Locator, Page } from "@playwright/test";
 import { clickToLoad, openPortlet } from "../../utils/ux-admin-utils";
 import { PersonLookupPage } from "./person-lookup.page";
 
 /*
  * User Administration (fname user-administration): find or create a user, and
- * the details of one with the actions on it.
+ * the details of one with the actions on it. It was the user-manager Web Flow
+ * and is an admin page now. The methods work on both.
  */
 export class UserAdministrationPage {
   private constructor(
@@ -70,7 +71,21 @@ export class UserAdministrationPage {
     return this.content.getByRole("listitem");
   }
 
+  /** The buttons and links of the page that do something with the user. */
+  get actions(): Locator {
+    return this.content
+      .locator(".buttons")
+      .getByRole("link")
+      .or(this.content.getByRole("button"));
+  }
+
   async impersonate(profile: string): Promise<void> {
+    const profiles = this.content.getByRole("combobox", { name: "Profile" });
+    if ((await profiles.count()) > 0) {
+      await profiles.selectOption({ label: profile });
+      await this.press("Impersonate");
+      return;
+    }
     await this.content.getByText("Impersonate", { exact: true }).click();
     await clickToLoad(
       this.page,
@@ -87,29 +102,43 @@ export class UserAdministrationPage {
   }
 
   async cancel(): Promise<void> {
-    await this.press("Cancel");
+    // A button of the flow's forms, and a link of the page
+    await clickToLoad(
+      this.page,
+      this.content
+        .getByRole("button", { name: "Cancel", exact: true })
+        .or(this.content.getByRole("link", { name: "Cancel", exact: true })),
+    );
   }
 
+  /** Leave the flow's message about the reset. The page has it above the user. */
   async continue(): Promise<void> {
-    await this.press("Continue");
+    const button = this.content.getByRole("button", {
+      name: "Continue",
+      exact: true,
+    });
+    if ((await button.count()) > 0) await clickToLoad(this.page, button);
   }
 
   async viewPermissions(): Promise<void> {
     await this.follow("View Permissions");
   }
 
-  tab(name: string): Locator {
-    return this.content.getByRole("tab", { name });
-  }
-
-  /** The rows of the permissions table in the open tab. */
-  get permissions(): Locator {
+  /**
+   * The rows of the permissions table with that title. The flow has each table
+   * in a tab. The page has one below the other.
+   */
+  async permissions(title: string): Promise<Locator> {
+    const tab = this.content.getByRole("tab", { name: title });
+    if ((await tab.count()) > 0) {
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+    }
     return this.content
-      .getByRole("tabpanel")
+      .getByRole("tabpanel", { name: title })
+      .or(this.content.getByRole("table", { name: title }))
       .getByRole("row")
-      .filter({
-        has: this.page.getByRole("link", { name: "Edit", exact: true }),
-      });
+      .filter({ has: this.page.getByRole("link", { name: /^Edit\b/ }) });
   }
 
   // The form of a new user

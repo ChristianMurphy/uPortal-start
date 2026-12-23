@@ -20,10 +20,6 @@ import { UserAdministrationPage } from "./pages/user-administration.page";
  * that isn't accepted (the user-manager Web Flow with its subflows). ADR 0012
  * in uPortal maps the tool to a server-rendered admin page.
  *
- * Known defect: saving the empty form of a new user stores an account whose
- * user name is blank, and then shows the portal's error. No test does that,
- * because the account would stay in the database.
- *
  * Each test imports the account it looks at.
  */
 test.describe("User Administration: details", () => {
@@ -144,16 +140,16 @@ test.describe("User Administration: details", () => {
     const users = await UserAdministrationPage.open(page);
     await users.find(account.username);
     await users.viewPermissions();
-    await expect(
-      users.tab(`Permissions assigned to ${account.username}`),
-    ).toHaveAttribute("aria-selected", "true");
-    await expect(users.permissions.first()).toContainText("Inherited");
+    const assigned = await users.permissions(
+      `Permissions assigned to ${account.username}`,
+    );
+    await expect(assigned.first()).toContainText("Inherited");
 
-    await users.tab(`Permissions on ${account.username}`).click();
+    const on = await users.permissions(`Permissions on ${account.username}`);
     // The quickstart lets every user who is signed in see the others
-    await expect(
-      users.permissions.filter({ hasText: "Authenticated Users" }),
-    ).toContainText(/View user\s*Inherited/);
+    await expect(on.filter({ hasText: "Authenticated Users" })).toContainText(
+      /View user\s*\(?Inherited/,
+    );
   });
 
   test("refuses passwords that differ, and Cancel stores nothing", async ({
