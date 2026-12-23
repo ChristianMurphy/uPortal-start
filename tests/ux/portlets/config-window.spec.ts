@@ -146,6 +146,8 @@ test.describe("The window with a portlet's settings", () => {
 
     await page.keyboard.press("Enter");
     const cancel = window.locator("button[name='cancel']");
+    // The window takes the focus once it has faded in, also from its button
+    await expect.poll(async () => hasFocus(window)).toBe(true);
     await tabTo(page, cancel);
     await Promise.all([
       page.waitForEvent("load"),
