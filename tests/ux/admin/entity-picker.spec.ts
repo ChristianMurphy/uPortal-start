@@ -1,0 +1,164 @@
+import { test, expect, APIRequestContext } from "@playwright/test";
+import { config } from "../../general-config";
+import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
+import {
+  deletePortlet,
+  exportedPortlet,
+  publishPortlet,
+  uniqueFname,
+} from "../utils/published-portlets";
+import { GroupsAdministrationPage } from "./pages/groups-administration.page";
+import { PortletAdministrationPage } from "./pages/portlet-administration.page";
+
+/*
+ * The picker of people, groups and categories that Groups, Permissions and
+ * Portlet Administration share (the entity-selector Web Flow). The specs of
+ * these tools use it to pick one entry. This one adds taking an entry out,
+ * browsing, a search without a result, Back and Cancel.
+ *
+ * The comments that begin with "Defect, note row" give the row under "Proposed
+ * LOG rows" in docs/developer/modernization/notes/admin-portlet-specs.md.
+ *
+ * The changes are to a portlet that the test publishes. In Groups
+ * Administration the tests only pick, and store nothing.
+ */
+test.describe("Entity picker", () => {
+  test.describe.configure({ timeout: 90_000 });
+
+  test.beforeEach(async ({ page }) => {
+    await loginViaUrl(page, config.users.admin);
+  });
+
+  test.describe("with several choices", () => {
+    let admin: APIRequestContext;
+    let fname: string;
+    let title: string;
+
+    test.beforeEach(async ({ playwright }) => {
+      admin = await playwright.request.newContext();
+      await loginViaApi(admin, config.users.admin);
+      fname = uniqueFname("pick");
+      title = `Title of ${fname}`;
+      await publishPortlet(admin, { fname, title, portletName: "Snooper" });
+    });
+
+    test.afterEach(async () => {
+      await deletePortlet(admin, fname);
+      await admin.dispose();
+    });
+
+    test("starts with the stored choice, and stores the changed one", async ({
+      page,
+    }) => {
+      const portlets = await PortletAdministrationPage.open(page);
+      await portlets.edit(title);
+      const picker = await portlets.editPrincipals();
+      await expect(picker.selections).toHaveText(["Portal Administrators"]);
+
+      await picker.addMember("Faculty");
+      await picker.removeMember("Faculty");
+      await expect(picker.selections).toHaveText(["Portal Administrators"]);
+      // A click on a name in the list of choices takes it out too
+      await picker.addMember("Faculty");
+      await picker.takeOut("Faculty");
+      await expect(picker.selections).toHaveText(["Portal Administrators"]);
+      // Defect, note row "Entity picker": not for a choice that was stored
+      await picker.takeOut("Portal Administrators");
+      await expect(picker.selections).toHaveText(["Portal Administrators"]);
+
+      await picker.addMember("Staff");
+      await expect(picker.selections).toHaveText([
+        "Portal Administrators",
+        "Staff",
+      ]);
+      await picker.leave("Save");
+      await portlets.save();
+      await expect(portlets.registry).toBeVisible();
+      const stored = await exportedPortlet(admin, fname);
+      expect(stored).toContain("<group>Portal Administrators</group>");
+      expect(stored).toContain("<group>Staff</group>");
+      expect(stored).not.toContain("<group>Faculty</group>");
+    });
+
+    test("doesn't store another category (defect)", async ({ page }) => {
+      const portlets = await PortletAdministrationPage.open(page);
+      await portlets.edit(title);
+      const picker = await portlets.editCategories();
+      await expect(picker.selections).toHaveText(["Development"]);
+      await picker.removeMember("Development");
+      await picker.addMember("Library");
+      await expect(picker.selections).toHaveText(["Library"]);
+      await picker.leave("Save");
+      await portlets.save();
+      await expect(portlets.registry).toBeVisible();
+      const stored = await exportedPortlet(admin, fname);
+      // Defect, note row "Portlet Administration"
+      expect(stored).toContain("<category>Development</category>");
+      expect(stored).not.toContain("<category>Library</category>");
+    });
+
+    test("keeps the stored choice after Cancel", async ({ page }) => {
+      const portlets = await PortletAdministrationPage.open(page);
+      await portlets.edit(title);
+      const picker = await portlets.editPrincipals();
+      await expect(picker.selections).toHaveText(["Portal Administrators"]);
+      await picker.addMember("Staff");
+      await picker.leave("Cancel");
+      // The form comes back, and saving it changes no group
+      await expect(portlets.field("Portlet Title")).toHaveValue(title);
+      await portlets.save();
+      await expect(portlets.registry).toBeVisible();
+      const stored = await exportedPortlet(admin, fname);
+      expect(stored).toContain("<group>Portal Administrators</group>");
+      expect(stored).not.toContain("<group>Staff</group>");
+    });
+  });
+
+  test("browses into a group and searches by name", async ({ page }) => {
+    const groups = await GroupsAdministrationPage.open(page);
+    const picker = await groups.pickGroup();
+    await expect(picker.member("Portal System")).toBeVisible();
+    await expect(picker.member("Portal Administrators")).toHaveCount(0);
+    await picker.browse("Portal System");
+    await expect(picker.member("Portal Administrators")).toBeVisible();
+
+    await picker.search("no-such-group");
+    await expect(picker.noResults).toBeVisible();
+    await picker.search("Facul");
+    await expect(picker.result("Faculty")).toBeVisible();
+  });
+
+  test("goes back without a choice", async ({ page }) => {
+    const groups = await GroupsAdministrationPage.open(page);
+    for (const button of ["Back", "Cancel"]) {
+      const picker = await groups.pickGroup();
+      await picker.addMember("Staff");
+      await picker.leave(button);
+      await expect(groups.people, button).toBeVisible();
+    }
+  });
+
+  test("takes two groups where one is asked for (defect)", async ({ page }) => {
+    const groups = await GroupsAdministrationPage.open(page);
+    const picker = await groups.pickGroup();
+    await expect(picker.selections).toHaveText(["Nothing Selected"]);
+    // Defect, note row "Entity picker"
+    await picker.addMember("Staff");
+    await picker.addMember("Faculty");
+    await expect(picker.selections).toHaveText([
+      "Nothing Selected",
+      "Staff",
+      "Faculty",
+    ]);
+  });
+
+  test("shows the portal's error when no group was chosen (defect)", async ({
+    page,
+  }) => {
+    const groups = await GroupsAdministrationPage.open(page);
+    const picker = await groups.pickGroup();
+    await picker.leave("Next");
+    // Defect, note row "Entity picker"
+    await expect(groups.error).toBeVisible();
+  });
+});

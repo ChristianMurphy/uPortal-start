@@ -102,10 +102,11 @@ export async function importNamedAccount(
   };
 }
 
-/** Grant one UP_USERS activity on the given targets to a single user. */
-export async function grantUsersPermission(
+/** Grant one activity of a permission owner on the given targets to a single user. */
+async function grantPermission(
   admin: APIRequestContext,
   username: string,
+  owner: string,
   activity: string,
   targets: string[],
 ): Promise<void> {
@@ -120,13 +121,48 @@ export async function grantUsersPermission(
     `${username}-${activity}.permission-set.xml`,
     `<?xml version="1.0" encoding="UTF-8"?>
 <permission-set script="classpath://org/jasig/portal/io/import-permission_set_v3-1.crn">
-    <owner>UP_USERS</owner>
+    <owner>${owner}</owner>
     <principal-type>org.apereo.portal.security.IPerson</principal-type>
     <principal><literal>${username}</literal></principal>
     <activity>${activity}</activity>
     ${targetXml}
 </permission-set>`,
   );
+}
+
+/** Grant one UP_USERS activity on the given targets to a single user. */
+export async function grantUsersPermission(
+  admin: APIRequestContext,
+  username: string,
+  activity: string,
+  targets: string[],
+): Promise<void> {
+  await grantPermission(admin, username, "UP_USERS", activity, targets);
+}
+
+/**
+ * Let a single user open a portlet that is published to other groups only,
+ * such as an administration tool. The user stays out of those groups. BROWSE
+ * also lets the user find it in lists such as the Marketplace.
+ */
+export async function grantPortlet(
+  admin: APIRequestContext,
+  username: string,
+  fname: string,
+  activities: ("SUBSCRIBE" | "BROWSE")[] = ["SUBSCRIBE"],
+): Promise<void> {
+  const response = await admin.get<{
+    portlets: { id: string; fname: string }[];
+  }>(`${config.url}api/portlets.json`);
+  expect(response.status()).toEqual(200);
+  const { portlets } = await response.json();
+  const portlet = portlets.find((candidate) => candidate.fname === fname);
+  if (portlet === undefined) throw new Error(`No portlet ${fname}`);
+  for (const activity of activities) {
+    await grantPermission(admin, username, "UP_PORTLET_SUBSCRIBE", activity, [
+      `PORTLET_ID.${portlet.id}`,
+    ]);
+  }
 }
 
 /** The local account as the export API sees it. */
