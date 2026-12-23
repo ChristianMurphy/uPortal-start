@@ -1,4 +1,4 @@
-import { Locator, Page } from "@playwright/test";
+import { expect, Locator, Page } from "@playwright/test";
 import {
   clickToLoad,
   openPortlet,
@@ -56,89 +56,75 @@ export class PermissionsManagerPage {
     );
   }
 
-  /** Type into a field that suggests values, and take the one with the name. */
-  private async suggest(
-    field: Locator,
-    typed: string,
-    name: string,
-  ): Promise<void> {
-    await field.clear();
-    await field.pressSequentially(typed);
-    // The page can have another link with the same name
-    await this.content
-      .locator(".up-autocomplete-matches")
-      .getByRole("link", { name, exact: true })
-      .click();
-  }
-
   async chooseTarget(name: string): Promise<void> {
-    await this.suggest(
-      this.content.locator("input[name='targetDisplayName']"),
-      name.split(" ")[0],
-      name,
-    );
-    await this.press("Submit");
+    await this.content
+      .getByRole("searchbox", { name: "Find the target" })
+      .fill(name.split(" ")[0]);
+    await this.press("Search");
+    await this.follow(name);
   }
 
   async choosePrincipal(username: string, displayName: string): Promise<void> {
-    await this.follow("Choose Principals");
+    await this.press("Choose Principals");
     await selectEntityBySearch(this.content, username, displayName);
-    await this.press("Submit");
+    await this.press("Next");
   }
 
   /**
-   * The select with the decision for the person or group. The list is a tree of
-   * groups with their members, so the last match is the innermost.
+   * The select with the decision for the person or group. The name is its label.
    */
   decision(displayName: string): Locator {
     return this.content
-      .getByRole("listitem")
+      .locator("label")
       .filter({ hasText: displayName })
-      .last()
       .getByRole("combobox")
       .first();
   }
 
-  /** Decide, and wait until the portal has stored it. */
-  async decide(displayName: string, decision: Decision): Promise<void> {
-    const stored = this.page.waitForResponse(/\/api\/updatePermission/);
-    await this.decision(displayName).selectOption(decision);
-    await stored;
+  /** The decision that the select shows. */
+  decided(displayName: string): Locator {
+    return this.decision(displayName).locator("option:checked");
   }
 
-  /** Ask whether the person or group has the permission. */
+  /** Decide, and wait until the portal has stored it. */
+  async decide(displayName: string, decision: Decision): Promise<void> {
+    await this.decision(displayName).selectOption({
+      label: { GRANT: "Grant", DENY: "Deny", INHERIT: "Inherit" }[decision],
+    });
+    await this.press("Save");
+    await expect(this.content.getByRole("status")).toContainText("was saved");
+  }
+
+  /**
+   * Ask whether the person or group has the permission. When several match, the
+   * page shows them, and the ones with the names are chosen.
+   */
   async lookUp(
     username: string,
     displayName: string,
     permission: string,
   ): Promise<void> {
-    await this.suggest(
-      this.content.getByRole("textbox", { name: "User or Group" }),
-      username,
-      displayName,
-    );
-    await this.suggest(
-      this.content.getByRole("textbox", { name: "Permission Name" }),
-      permission,
-      permission,
-    );
+    await this.content
+      .getByRole("searchbox", { name: "Person or group" })
+      .fill(username);
+    await this.content
+      .getByRole("searchbox", { name: "Permission" })
+      .fill(permission);
     await this.press("Show me");
+    const person = this.content.getByRole("radio", { name: displayName });
+    if ((await person.count()) > 0) {
+      await person.check();
+      await this.content.getByRole("radio", { name: permission }).check();
+      await clickToLoad(
+        this.page,
+        this.content.getByRole("button", { name: "Show me" }).last(),
+      );
+    }
   }
 
   lookupHeading(permission: string, displayName: string): Locator {
     return this.content.getByRole("heading", {
       name: `${permission} permissions assigned to ${displayName}`,
     });
-  }
-
-  /**
-   * Show the end of the list, which is in the order of the permissions' owners:
-   * turn the order round, with 50 rows on the page.
-   */
-  async showLastOwners(): Promise<void> {
-    await this.content
-      .getByRole("combobox", { name: "per page" })
-      .selectOption("50");
-    await this.content.getByRole("columnheader", { name: /^Owner/ }).click();
   }
 }
