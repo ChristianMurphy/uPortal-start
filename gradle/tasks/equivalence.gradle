@@ -9,7 +9,7 @@ import org.apereo.portal.start.db.DataExportNormalizer
  *
  *   ./gradlew dataExportNormalize -PexportDir=<dataExport -Ddir> -PnormalizedDir=<dir>
  *       [-PmaskVolatile] [-PwholeSeconds]
- *   ./gradlew dataExportCompare -Pexpected=<dir> -Pactual=<dir> [-PexpectedDiff=<file>]
+ *   ./gradlew dataExportCompare -Pexpected=<dir> -Pactual=<dir> [-PexpectedDiff=<file>,...]
  *       [-PcompareReport=<file>] [-PcompareLabels=<expected label>,<actual label>]
  *   ./gradlew dataExportRecord -PnormalizedDir=<dir>   (writes tests/db/equivalence/reference)
  *
@@ -50,7 +50,7 @@ tasks.register('dataExportCompare') {
             'difference, or on any difference other than -PexpectedDiff'
     File expected = optionalFile('expected')
     File actual = optionalFile('actual')
-    File expectedDiff = optionalFile('expectedDiff')
+    List<File> expectedDiffs = (findProperty('expectedDiff') ?: '').split(',').findAll().collect { file(it) }
     File report = optionalFile('compareReport') ?: new File(layout.buildDirectory.get().asFile, "db-equivalence/compare-report.txt")
     List<String> labels = (findProperty('compareLabels') ?: 'expected,actual').split(',') as List<String>
     doLast {
@@ -60,16 +60,16 @@ tasks.register('dataExportCompare') {
         if (!expected.directory || !actual.directory) {
             throw new GradleException("Not a directory: ${expected.directory ? actual : expected}")
         }
-        DataExportComparison.Result result =
-                new DataExportComparison(labels[0], labels.size() > 1 ? labels[1] : 'actual').compare(expected, actual)
-        String allowed = (expectedDiff != null && expectedDiff.file) ? DataExportNormalizer.readUtf8(expectedDiff) : ''
+        DataExportComparison comparison = new DataExportComparison(labels[0], labels.size() > 1 ? labels[1] : 'actual')
+        DataExportComparison.Result result = comparison.compare(expected, actual)
+        String allowed = comparison.merge(expectedDiffs.collect { DataExportNormalizer.readUtf8(it) })
         boolean pass = result.diff == allowed
         StringBuilder text = new StringBuilder()
         text.append("RESULT: ${pass ? 'EQUIVALENT' : 'DIFFERENT'}\n")
         text.append("${labels[0]}: ${expected}\n${labels.size() > 1 ? labels[1] : 'actual'}: ${actual}\n")
         text.append("Compared: ${result.summary()}\n")
         if (allowed) {
-            text.append("Expected difference: ${expectedDiff} (${allowed.readLines().size()} lines); " +
+            text.append("Expected difference: ${expectedDiffs.join(', ')} (${allowed.readLines().size()} lines); " +
                     "the difference ${pass ? 'is exactly that' : 'is not exactly that'}\n")
         }
         result.missing.each { text.append("MISSING ${it}\n") }

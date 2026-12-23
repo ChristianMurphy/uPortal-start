@@ -65,6 +65,27 @@ class DataExportComparison {
         return r
     }
 
+    /**
+     * One diff of several recorded ones, as {@link #compare} writes it: in the order of the files,
+     * under this comparison's labels. A file may be in one of them only.
+     */
+    String merge(Collection<String> recorded) {
+        SortedMap<String, String> byPath = new TreeMap<>()
+        recorded.each { String diff ->
+            diff.split('(?m)^(?=--- )').findAll { !it.empty }.each { String block ->
+                List<String> parts = block.split('\n', 3) as List<String>
+                String from = parts[0].substring('--- '.length()), to = parts[1].substring('+++ '.length())
+                String path = (from == '/dev/null' ? to : from).replaceFirst('^[^/]*/', '')
+                String text = "--- ${from == '/dev/null' ? from : "${expectedLabel}/${path}"}\n" +
+                        "+++ ${to == '/dev/null' ? to : "${actualLabel}/${path}"}\n${parts[2]}"
+                if (byPath.put(path, text) != null) {
+                    throw new IllegalArgumentException("Two recorded differences of ${path}")
+                }
+            }
+        }
+        return byPath.values().join('')
+    }
+
     private static SortedSet<String> relativeFiles(File dir) {
         SortedSet<String> result = new TreeSet<>()
         if (!dir.directory) {
