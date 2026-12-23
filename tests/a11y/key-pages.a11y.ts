@@ -95,6 +95,21 @@ const KEY_PAGES: KeyPage[] = [
     path: "admin/tenant-manager/add",
   },
   {
+    name: "admin-translator",
+    user: "admin",
+    path: "admin/translator",
+  },
+  {
+    name: "admin-translator-portlet",
+    user: "admin",
+    path: "admin/translator/portlet/fr_FR/calendar",
+  },
+  {
+    name: "admin-translator-message",
+    user: "admin",
+    path: "admin/translator/message/fr_FR",
+  },
+  {
     name: "student-maximized-portlet",
     user: "student",
     path: "p/what-is-uportal/max/render.uP",
