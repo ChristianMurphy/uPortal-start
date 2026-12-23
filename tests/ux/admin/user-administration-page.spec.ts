@@ -69,12 +69,13 @@ test.describe("User Administration as an admin page", () => {
       [account.username, "Username is already in use"],
       [
         account.username.toUpperCase(),
-        "Another account has this name with other upper and lower case letters.",
+        // MariaDB, MySQL and SQL Server find the account itself by this name
+        /Another account has this name with other upper and lower case letters\.|Username is already in use/,
       ],
       ["System", "This name is reserved."],
       ["\u200B", missing],
       ["guest\u200B", "A username can't have an invisible character."],
-    ]) {
+    ] satisfies [string, string | RegExp][]) {
       await users.field("Username").fill(name);
       await users.save();
       await expect(users.text(message)).toBeVisible();

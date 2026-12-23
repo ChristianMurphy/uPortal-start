@@ -54,7 +54,7 @@ export class UserAdministrationPage {
     return this.content.getByRole("heading", { name, exact: true });
   }
 
-  text(text: string): Locator {
+  text(text: string | RegExp): Locator {
     return this.content.getByText(text);
   }
 
