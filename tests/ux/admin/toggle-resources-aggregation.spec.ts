@@ -19,7 +19,7 @@ import {
 
 const FNAME = "toggle-resources-aggregation";
 
-const AGGREGATED_SKIN = /\/[^"]+\.aggr\.min\.(css|js)/;
+const AGGREGATED_SKIN = /\.aggr\.min\.(css|js)"/;
 
 function button(content: Locator, name: "Enable" | "Disable"): Locator {
   return content.getByRole("button", { name: `${name} Aggregation` });
@@ -98,5 +98,26 @@ test.describe("Toggle Resources Aggregation", () => {
     await page.goto(`${config.url}p/${FNAME}/max/render.uP`);
     await expectLoginForm(page);
     await expect(portletContent(page, FNAME)).toHaveCount(0);
+  });
+
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("the form works", async ({ page }) => {
+      const { username, password } = config.users.admin;
+      await page.goto(
+        `${config.url}Login?userName=${username}&password=${password}`,
+      );
+      await page.goto(`${config.url}admin/${FNAME}`);
+      const content = portletContent(page, FNAME);
+      await button(content, "Disable").click();
+      try {
+        await expectState(content, "disabled");
+        await expect(content.getByRole("status")).toContainText("was changed");
+      } finally {
+        await button(content, "Enable").click();
+      }
+      await expectState(content, "enabled");
+    });
   });
 });
