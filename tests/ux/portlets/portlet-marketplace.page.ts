@@ -114,10 +114,9 @@ export class MarketplaceEntryPage {
   }
 
   async submitRating(): Promise<void> {
-    await clickToLoad(
-      this.page,
-      this.content.getByRole("button", { name: "Submit", exact: true }),
-    );
+    await this.content
+      .getByRole("button", { name: "Submit", exact: true })
+      .click();
   }
 
   /** A message that the page shows outside the portlet for a moment. */

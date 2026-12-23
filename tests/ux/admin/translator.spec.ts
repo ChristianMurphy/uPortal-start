@@ -1,9 +1,11 @@
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
+import { defect } from "../utils/known-defect";
 import {
   deletePortlet,
   publishPortlet,
+  TEXT_PORTLET,
   uniqueFname,
 } from "../utils/published-portlets";
 import { TranslatorPage } from "./pages/translator.page";
@@ -36,7 +38,7 @@ test.describe("Translator", () => {
       title: `Title of ${fname}`,
       description: `Description of ${fname}`,
     };
-    await publishPortlet(admin, { ...portlet, portletName: "Snooper" });
+    await publishPortlet(admin, { ...portlet, ...TEXT_PORTLET });
     await loginViaUrl(page, config.users.admin);
   });
 
@@ -95,8 +97,10 @@ test.describe("Translator", () => {
     );
     await translator.submit.click();
     await answered;
-    // Defect, note row "Translator"
-    await expect(translator.saved).toHaveCount(0);
+    await expect(
+      translator.saved,
+      defect("Translator", "expect the notice, and the new title below"),
+    ).toHaveCount(0);
 
     translator = await TranslatorPage.open(page);
     await translator.language.selectOption({ label: "French" });
@@ -121,8 +125,10 @@ test.describe("Translator", () => {
     );
     await translator.submit.click();
     await answered;
-    // Defect, note row "Translator"
-    await expect(translator.saved).toHaveCount(0);
+    await expect(
+      translator.saved,
+      defect("Translator", "expect the notice, and the message in the list"),
+    ).toHaveCount(0);
 
     translator = await TranslatorPage.open(page);
     await translator.kind.selectOption({ label: "Message" });

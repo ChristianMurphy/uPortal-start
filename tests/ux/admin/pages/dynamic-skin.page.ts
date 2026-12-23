@@ -34,12 +34,9 @@ export class DynamicSkinConfigPage {
     return this.field("dynamicSkinName");
   }
 
-  get primaryColor(): Locator {
-    return this.field("color1");
-  }
-
-  get linkColor(): Locator {
-    return this.field("color3");
+  /** One of the six colors. The first is the primary one, the third the links. */
+  color(number: number): Locator {
+    return this.field(`color${number}`);
   }
 
   /** Every copy of the form on the page. */

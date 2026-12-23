@@ -105,7 +105,7 @@ test.describe("Permissions Administration: decisions and lookup", () => {
         owner: "uPortal System",
         permission: "Favorite",
         api: "owner=UP_SYSTEM&activity=FAVORITE",
-        target: "Snooper",
+        target: "Bookmarks",
       },
     ];
     for (const { owner, permission, api, target } of targets) {
