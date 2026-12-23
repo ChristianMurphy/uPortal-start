@@ -1,8 +1,9 @@
-"""Tests of audit.py's statement ids: python3 -m unittest discover -s tests/db/gindex -p 'test_*.py'"""
+"""Tests of audit.py's statement ids and index check: python3 -m unittest discover -s tests/db/gindex -p 'test_*.py'"""
 
+import json
 import unittest
 
-from audit import statement_id
+from audit import explain_without_seqscan, statement_id
 
 # The lazy load of a local account's attributes, as Hibernate 4 and Hibernate 5.2 generate it
 ATTRIBUTES_H4 = (
@@ -63,6 +64,47 @@ class StatementIdTest(unittest.TestCase):
         check = 'SELECT 1 FROM ONLY "public"."{}" x WHERE $1 OPERATOR(pg_catalog.=) "unique_strings_id" FOR KEY SHARE OF x'
         self.assertNotEqual(statement_id(check.format("up_login_event_aggr")),
                             statement_id(check.format("up_concurrent_user_aggr")))
+
+
+# How PostgreSQL reads the preferences of many portlets: the whole index in order for a merge join,
+# or one lookup for each portlet
+FULL_INDEX_SCAN = {"Node Type": "Merge Join", "Plans": [
+    {"Node Type": "Index Scan", "Relation Name": "up_portlet_pref", "Index Name": "idx_upp_prefs_id"}]}
+LOOKUP = {"Node Type": "Nested Loop", "Plans": [
+    {"Node Type": "Index Scan", "Relation Name": "up_portlet_pref", "Index Name": "idx_upp_prefs_id",
+     "Index Cond": "(portlet_prefs_id = s.portlet_prefs_id)"}]}
+
+
+class PlannerStub:
+    """Answers with one plan while merge joins are allowed, and with another when they are off."""
+
+    def __init__(self, with_joins, without_joins):
+        self.with_joins, self.without_joins = with_joins, without_joins
+
+    def execute(self, sql):
+        plan = self.without_joins if "enable_mergejoin = off" in sql else self.with_joins
+        if plan is None:
+            raise RuntimeError("query failed")
+        return "SET\n" + json.dumps([{"Plan": plan}])
+
+
+class IndexCheckTest(unittest.TestCase):
+    def usable(self, with_joins, without_joins, query="select 1"):
+        return explain_without_seqscan(PlannerStub(with_joins, without_joins),
+                                       {"table": "up_portlet_pref", "query": query})
+
+    def test_an_index_read_in_order_for_a_merge_join_is_usable(self):
+        self.assertIs(self.usable(FULL_INDEX_SCAN, LOOKUP), True)
+
+    def test_a_lookup_in_the_first_plan_is_enough(self):
+        self.assertIs(self.usable(LOOKUP, FULL_INDEX_SCAN), True)
+
+    def test_full_scans_only_mean_no_usable_index(self):
+        self.assertIs(self.usable(FULL_INDEX_SCAN, FULL_INDEX_SCAN), False)
+
+    def test_a_plan_that_cannot_be_read_is_unknown(self):
+        self.assertIsNone(self.usable(FULL_INDEX_SCAN, None))
+        self.assertIsNone(self.usable(LOOKUP, LOOKUP, query="insert into up_t values (1)"))
 
 
 if __name__ == "__main__":
