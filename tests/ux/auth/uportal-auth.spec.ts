@@ -58,10 +58,13 @@ test("a wrong password is refused", async ({ page }) => {
 
 const DEEP_LINK_FNAME = "user-administration";
 
-/* The portlet the deep link opens, for a signed-in admin (MOD-I180) */
+/*
+ * What the deep link opens, for a signed-in admin (MOD-I180). The portlet's
+ * permalink leads to the admin page that replaced it.
+ */
 async function expectDeepLinkPage(page: Page): Promise<void> {
   await expect(page).toHaveURL((url) =>
-    url.href.startsWith(`${config.url}p/${DEEP_LINK_FNAME}`)
+    url.href.startsWith(`${config.url}admin/${DEEP_LINK_FNAME}`)
   );
   await expect(
     page.locator(`.up-portlet-wrapper.${DEEP_LINK_FNAME} .up-portlet-content-wrapper`)
