@@ -73,10 +73,16 @@ test.describe("Requests of one session at the same time", () => {
         portlet,
         ...alerts,
       ]);
+      // Compared as booleans, so that a failure doesn't print the whole page
       const html = answers[alerts.length];
-      expect(html).toContain(`up-portlet-wrapper ${FNAME}`);
-      // Only the page's title has this mark after the portlet's name
-      expect(html).toContain(`${TITLE} | `);
+      expect(
+        html.includes(`up-portlet-wrapper ${FNAME}`),
+        "the page shows the portlet",
+      ).toBe(true);
+      expect(
+        html.includes(`${TITLE} | `),
+        "the page's title has the portlet's name",
+      ).toBe(true);
     });
 
     test(`layout.json doesn't get the portlet of an earlier page, round ${round}`, async ({
@@ -89,7 +95,10 @@ test.describe("Requests of one session at the same time", () => {
         await getTogether(request, [portlet]);
       }
       const [layout] = await getTogether(request, [LAYOUT]);
-      expect(layout).not.toContain(`"${FNAME}"`);
+      expect(
+        layout.includes(`"${FNAME}"`),
+        "layout.json has the portlet of an earlier page",
+      ).toBe(false);
     });
   }
 });
