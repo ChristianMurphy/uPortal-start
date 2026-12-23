@@ -284,6 +284,8 @@ else {
         doLast {
             // Locate the uPortal.war dependency
             File uPortalWar = configurations.runtimeClasspath.find { it.name ==~ /uPortal-webapp-.+\.war/ }
+            // Start empty, or a skin file deleted from src/main (or from uPortal) stays in the WAR
+            delete workDir
             copy {
                 from zipTree(uPortalWar)
                 into workDir
