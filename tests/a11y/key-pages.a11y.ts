@@ -53,6 +53,36 @@ const KEY_PAGES: KeyPage[] = [
     path: "p/user-administration/max/render.uP",
   },
   {
+    name: "admin-users-find",
+    user: "admin",
+    path: "admin/user-administration/find?q=student",
+  },
+  {
+    name: "admin-users-user",
+    user: "admin",
+    path: "admin/user-administration/user?username=student",
+  },
+  {
+    name: "admin-users-edit",
+    user: "admin",
+    path: "admin/user-administration/user/edit?username=student",
+  },
+  {
+    name: "admin-users-permissions",
+    user: "admin",
+    path: "admin/user-administration/user/permissions?username=student",
+  },
+  {
+    name: "admin-users-layout",
+    user: "admin",
+    path: "admin/user-administration/user/layout?username=student",
+  },
+  {
+    name: "admin-users-delete",
+    user: "admin",
+    path: "admin/user-administration/user/delete?username=student",
+  },
+  {
     // The admin pages have their own Bootstrap 6 stylesheet
     name: "admin-toggle-resources-aggregation",
     user: "admin",
