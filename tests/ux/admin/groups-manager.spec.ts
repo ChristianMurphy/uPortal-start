@@ -10,9 +10,10 @@ import {
 } from "../utils/ux-admin-utils";
 
 /*
- * Groups Administration (fname groupsmanager) is the groups-manager Web
- * Flow, with the edit-group subflow (and its createChildGroup recursion)
- * and the entity-selector subflow for choosing groups and members. This
+ * Groups Administration (fname groupsmanager) was the groups-manager Web
+ * Flow, with subflows to edit a group and to choose groups and members. It
+ * is an admin page now, and this spec passes on both. The comments below
+ * name the flow's states. This
  * creates a group under "Everyone", adds the student user to it, checks
  * the membership, and deletes the group.
  *
@@ -135,9 +136,12 @@ test.describe("Groups Administration", () => {
     await expect(content.locator(".group-member")).toContainText(
       student.displayName
     );
+    // A link in the flow, and a button of a form on the page
     await clickToNavigate(
       page,
-      content.getByRole("link", { name: "Save", exact: true })
+      content
+        .getByRole("link", { name: "Save", exact: true })
+        .or(content.getByRole("button", { name: "Save", exact: true }))
     );
 
     // Back on the parent's review, which now lists the new group
