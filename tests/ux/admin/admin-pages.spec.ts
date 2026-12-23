@@ -34,7 +34,7 @@ test.describe("Admin pages", () => {
     const token = await page
       .locator(".up-admin-page input[name=_csrf]")
       .inputValue();
-    const response = await page.request.post(
+    const response = await page.request.post<unknown>(
       `${config.url}p/${FNAME}/max/action.uP`,
       { form: { _csrf: token, _eventId: "toggle" } },
     );
