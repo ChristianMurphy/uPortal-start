@@ -4,7 +4,8 @@ import { loginViaApi } from "../ux/utils/ux-general-utils";
 
 /*
  * The layout as JSON. uPortal 6 removed the first version and the old address
- * that redirected to it. They had answered 500 since uPortal 5.0.
+ * that redirected to it. With the quickstart data they had answered 500 since
+ * uPortal 5.0.
  */
 const EXPECTED = {
   "layout.json": 404,

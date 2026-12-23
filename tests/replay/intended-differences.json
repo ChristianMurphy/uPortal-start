@@ -676,7 +676,7 @@
             "field": "status",
             "from": 500,
             "to": 404,
-            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0. Tomcat's 404 page answers it now.",
+            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0 with the default data. Tomcat's 404 page answers it now.",
             "log": "uPortal refactor/remove-layout-json-v1",
             "visible": true,
             "upgrading": "The first version of layout.json is gone"
@@ -689,7 +689,7 @@
             "field": "header:cache-control",
             "from": "no-cache, max-age=0, must-revalidate",
             "to": "no-cache, no-store, max-age=0, must-revalidate",
-            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0. Tomcat's 404 page answers it now.",
+            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0 with the default data. Tomcat's 404 page answers it now.",
             "log": "uPortal refactor/remove-layout-json-v1",
             "visible": true,
             "upgrading": "The first version of layout.json is gone"
@@ -702,7 +702,7 @@
             "field": "header:content-encoding",
             "from": "gzip",
             "to": null,
-            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0. Tomcat's 404 page answers it now.",
+            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0 with the default data. Tomcat's 404 page answers it now.",
             "log": "uPortal refactor/remove-layout-json-v1",
             "visible": true,
             "upgrading": "The first version of layout.json is gone"
@@ -715,7 +715,7 @@
             "field": "header:content-language",
             "from": null,
             "to": "en",
-            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0. Tomcat's 404 page answers it now.",
+            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0 with the default data. Tomcat's 404 page answers it now.",
             "log": "uPortal refactor/remove-layout-json-v1",
             "visible": true,
             "upgrading": "The first version of layout.json is gone"
@@ -728,7 +728,7 @@
             "field": "header:content-type",
             "from": "text/html;charset=UTF-8",
             "to": "text/html;charset=utf-8",
-            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0. Tomcat's 404 page answers it now.",
+            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0 with the default data. Tomcat's 404 page answers it now.",
             "log": "uPortal refactor/remove-layout-json-v1",
             "visible": true,
             "upgrading": "The first version of layout.json is gone"
@@ -741,7 +741,7 @@
             "field": "header:expires",
             "from": "{http-date}",
             "to": "0",
-            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0. Tomcat's 404 page answers it now.",
+            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0 with the default data. Tomcat's 404 page answers it now.",
             "log": "uPortal refactor/remove-layout-json-v1",
             "visible": true,
             "upgrading": "The first version of layout.json is gone"
@@ -754,7 +754,7 @@
             "field": "header:vary",
             "from": "accept-encoding",
             "to": null,
-            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0. Tomcat's 404 page answers it now.",
+            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0 with the default data. Tomcat's 404 page answers it now.",
             "log": "uPortal refactor/remove-layout-json-v1",
             "visible": true,
             "upgrading": "The first version of layout.json is gone"
@@ -766,7 +766,7 @@
             "status": 404,
             "field": "body",
             "detail": "^(\\+ +(h1|title) \"HTTP Status 404 – Not Found\"|- +(h1 \"An Error Has Occurred\"|title \"Error\"|div#(header|main|footer)\\[role=(header|main|footer)\\]|meta\\[http-equiv=Content-Type\\]))$",
-            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0. Tomcat's 404 page answers it now.",
+            "reason": "uPortal removes the first version of layout.json, which answered 500 since uPortal 5.0 with the default data. Tomcat's 404 page answers it now.",
             "log": "uPortal refactor/remove-layout-json-v1",
             "visible": true,
             "upgrading": "The first version of layout.json is gone"

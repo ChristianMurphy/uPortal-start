@@ -167,7 +167,7 @@
         { "probe": "csrf", "method": "POST", "path": "/uPortal/p/portal-greeting/max/action.uP", "contentType": "application/x-www-form-urlencoded", "body": "a=b", "headers": { "origin": "https://cross-site.invalid" }, "note": "portlet action from another origin" },
         { "probe": "csrf", "method": "POST", "path": "/uPortal/p/portal-greeting/max/action.uP", "csrfToken": true, "contentType": "application/x-www-form-urlencoded", "body": "a=b", "note": "portlet action with the session's valid _csrf token" },
         { "probe": "csrf", "method": "POST", "path": "/uPortal/f/welcome/normal/render.uP", "contentType": "application/x-www-form-urlencoded", "body": "a=b", "note": "POST to a render URL without a token" },
-        { "probe": "csrf", "method": "POST", "path": "/uPortal/layout.json", "note": "POST to a CSRF-protected servlet" },
+        { "probe": "csrf", "method": "POST", "path": "/uPortal/layout.json", "note": "POST without a token to a CSRF-protected address, which uPortal 6 no longer maps" },
         { "probe": "csrf", "method": "OPTIONS", "path": "/uPortal/api/session.json", "headers": { "origin": "https://cross-site.invalid", "access-control-request-method": "GET" }, "note": "CORS preflight" },
         { "probe": "csrf", "method": "HEAD", "path": "/uPortal/api/session.json" },
         { "probe": "csrf", "method": "TRACE", "path": "/uPortal/" }

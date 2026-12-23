@@ -34,7 +34,7 @@ The requests come from two sources.
    controller mappings, plus the portal URL syntax. uPortal has 34 servlet controller classes, and
    33 are deployed in the webapp (`SoffitRendererController` is not). They are spread over 7
    dispatcher servlets: `/api/*`, `/api/analytics`, `/Login` and `/Logout`, `/health-check`,
-   `/f/*` `/p/*` `*.uP` `/index.jsp`, `/layout.json` and `/s/*`. The crawl includes:
+   `/f/*` `/p/*` `*.uP` `/index.jsp`, `/s/*` and, in 5.17 only, `/layout.json`. The crawl includes:
    * the read routes of every controller, with real values from the quickstart data, and unknown
      values (`does-not-exist`);
    * path-matching variants: trailing slashes, `.json` and `.xml` suffixes, a dot in the last path
