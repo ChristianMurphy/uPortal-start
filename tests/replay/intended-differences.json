@@ -312,6 +312,15 @@
             "upgrading": "Session Timeout is a web component"
         },
         {
+            "id": "session-timeout-script-removed",
+            "path": "/uPortal/scripts/session-timeout.js",
+            "field": "*",
+            "reason": "uPortal removes the Session Timeout portlet with its script, scripts/session-timeout.js, which only the portlet's page linked. The script answers 404, with Tomcat's error page and its headers.",
+            "log": "uPortal \"refactor(portlets)!: remove the session timeout portlet\"",
+            "visible": true,
+            "upgrading": "Session Timeout is a web component"
+        },
+        {
             "id": "session-timeout-web-component-registry",
             "path": "/uPortal/api/*",
             "field": "body",
