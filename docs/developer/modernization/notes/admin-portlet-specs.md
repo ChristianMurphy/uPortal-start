@@ -121,8 +121,8 @@ Each made the spec fail at the line in the last column.
 | `sql-query.spec.ts` | rows, a filter, an expression, a failing query, the cache, the config form | the page leaves out the first row | `admin` is missing |
 | the same | | Save has another name | the stored query is the old one |
 | `directory.spec.ts` | attributes and their links, part of a name, no result | every attribute is labelled Title | the Department row is missing |
-| `tenant-manager.spec.ts` | add, change, remove, the questions, missing fields | the list shows the contact's address in place of the user name | the link with the user name is missing |
-| the same | | the form drops the name after an error | `abc` expected, an empty field received |
+| `tenant-manager-changes.red.spec.ts` | add, change, remove, the questions before a change | the list shows the contact's address in place of the user name | the link with the user name is missing |
+| `tenant-manager.spec.ts` | missing fields, what was entered stays | the form drops the name after an error | `abc` expected, an empty field received |
 
 ## Defects in today's portlets
 
@@ -133,8 +133,9 @@ Each made the spec fail at the line in the last column.
   Theme Users" and the portlet `weather`, which the quickstart data lacks. The import then aborts and
   leaves about 35 entities behind, and the tenant isn't in the list. The spec imports both first.
 * Tenant Manager: removing a tenant leaves its fragments, layouts and groups behind, because the
-  portal has no `IDataDeleter` for those types. The report lists them. The fragments of
-  the spec's tenant stay in the test database. Only the tenant's members would see them.
+  portal has no `IDataDeleter` for those types. The report lists them. A spec that adds tenants
+  can't share a portal with other specs, so that part is a `*.red.spec.ts` file, which normal runs
+  leave out. Run it with `RUN_RED_SPECS=1` against a portal of your own.
 * Directory: the label says "* supported", but a search with `*` finds nobody.
 * SQL Query: the labels of the config form aren't tied to its fields. The page object finds the
   fields by their `name`.
