@@ -13,9 +13,9 @@ import { PortletAdministrationPage } from "./pages/portlet-administration.page";
 /*
  * The paths of Portlet Administration that portlet-manager.spec.ts leaves out:
  * editing a published portlet, its lifecycle states, a form that isn't
- * accepted, the way to the portlet's own configuration, and Cancel (the
- * portlet-manager Web Flow with the edit-portlet subflow). ADR 0012 in uPortal
- * maps the tool to a server-rendered admin page.
+ * accepted, the way to the portlet's own configuration, and Cancel. The tool
+ * was the portlet-manager Web Flow with the edit-portlet subflow, and is an
+ * admin page now (ADR 0012 in uPortal). This spec passes on both.
  *
  * Each test publishes the portlet it edits, a Snooper or a SQL Query.
  */
@@ -89,7 +89,7 @@ test.describe("Portlet Administration: editing", () => {
 
     portlets = await PortletAdministrationPage.open(page);
     await portlets.search(title);
-    await expect(portlets.portlet(title)).toContainText("MAINTENANCE");
+    await expect(portlets.portlet(title)).toContainText(/maintenance/i);
     let content = await openPortlet(page, fname);
     await expect(content).toContainText("Out of Service");
     await expect(content).not.toContainText("HTTP Request");
@@ -115,7 +115,9 @@ test.describe("Portlet Administration: editing", () => {
     await portlets.edit(title);
     await portlets.saveAndConfigure();
     await expect(
-      portlets.text("SQL Query Portlet Configuration"),
+      portlets
+        .configuration(fname)
+        .getByText("SQL Query Portlet Configuration"),
     ).toBeVisible();
   });
 

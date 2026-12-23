@@ -103,7 +103,7 @@ export async function importNamedAccount(
 }
 
 /** Grant one activity of a permission owner on the given targets to a single user. */
-async function grantPermission(
+export async function grantPermission(
   admin: APIRequestContext,
   username: string,
   owner: string,
