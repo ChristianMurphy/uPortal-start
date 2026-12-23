@@ -648,6 +648,91 @@
             "log": "P4-5",
             "visible": true,
             "upgrading": "Spring Security uses the defaults of version 6"
+        },
+        {
+            "id": "admin-page-groupsmanager-status",
+            "path": "/uPortal/p/groupsmanager*",
+            "roles": ["admin"],
+            "status": 302,
+            "field": "status",
+            "from": 200,
+            "to": 302,
+            "reason": "Groups Administration is an admin page, so the maximized portlet, which was a page, redirects to it. The steps of the old flow in the URL are left out.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Groups Administration is an admin page"
+        },
+        {
+            "id": "admin-page-groupsmanager-location",
+            "path": "/uPortal/p/groupsmanager*",
+            "roles": ["admin"],
+            "status": 302,
+            "field": "location",
+            "to": "/uPortal/admin/groupsmanager",
+            "reason": "Groups Administration is an admin page, so the maximized portlet, which was a page, redirects to it. The redirect goes to the start of the page, whatever step of the old flow the URL has.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Groups Administration is an admin page"
+        },
+        {
+            "id": "admin-page-groupsmanager-body",
+            "path": "/uPortal/p/groupsmanager*",
+            "roles": ["admin"],
+            "status": 302,
+            "field": "body",
+            "to": "empty",
+            "reason": "Groups Administration is an admin page, so the maximized portlet, which was a page, redirects to it. The redirect has no body.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Groups Administration is an admin page"
+        },
+        {
+            "id": "admin-page-groupsmanager-content-headers",
+            "path": "/uPortal/p/groupsmanager*",
+            "roles": ["admin"],
+            "status": 302,
+            "field": "header:content-*",
+            "to": null,
+            "reason": "Groups Administration is an admin page, so the maximized portlet, which was a page, redirects to it. The redirect has no body, and so no Content-Type, Content-Language or Content-Encoding.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Groups Administration is an admin page"
+        },
+        {
+            "id": "admin-page-groupsmanager-vary",
+            "path": "/uPortal/p/groupsmanager*",
+            "roles": ["admin"],
+            "status": 302,
+            "field": "header:vary",
+            "to": null,
+            "reason": "Groups Administration is an admin page, so the maximized portlet, which was a page, redirects to it. The redirect has no body to compress, and so no Vary.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Groups Administration is an admin page"
+        },
+        {
+            "id": "admin-page-groupsmanager-cache-control",
+            "path": "/uPortal/p/groupsmanager*",
+            "roles": ["admin"],
+            "status": 302,
+            "field": "header:cache-control",
+            "to": "no-cache, no-store, max-age=0, must-revalidate",
+            "reason": "Groups Administration is an admin page, so the maximized portlet, which was a page, redirects to it. The redirect has Spring Security's own Cache-Control, which is stricter.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Groups Administration is an admin page"
+        },
+        {
+            "id": "admin-page-groupsmanager-expires",
+            "path": "/uPortal/p/groupsmanager*",
+            "roles": ["admin"],
+            "status": 302,
+            "field": "header:expires",
+            "to": "0",
+            "reason": "Groups Administration is an admin page, so the maximized portlet, which was a page, redirects to it. The redirect has Spring Security's own Expires.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Groups Administration is an admin page"
         }
     ]
 }
