@@ -296,7 +296,7 @@ def person_attr_values(s, seed, part, parts):
         given, family = r.choice(GIVEN), r.choice(FAMILY)
         values = [given, family, f"{s.username(i)}@example.edu", f"{given} {family}", s.affiliation(seed, i)]
         for k, value in enumerate(values):
-            # NullSafeStringColumnMapper: uPortal stores these values with a '_' prefix
+            # NullSafeStringColumnConverter: uPortal stores these values with a '_' prefix
             yield [ID_BASE + i * len(PERSON_ATTRS) + k, "_" + value, 0]
 
 
