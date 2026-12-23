@@ -873,7 +873,7 @@ jobs:
             .gradle/tomcat/logs/
 
   # MOD-D29 item 9: two uPortal nodes on one PostgreSQL 18 database, with uPortal's default
-  # cluster configuration (Ehcache replication over JGroups, UP_MUTEX cluster locks). Checks cache
+  # cluster configuration (cache removals sent over JGroups, UP_MUTEX cluster locks). Checks cache
   # invalidation across the nodes, that clustered jobs run once, and lock failover when the node
   # holding a lock dies (tests/cluster/cluster.sh, docs/cluster-tests.md).
   cluster:
