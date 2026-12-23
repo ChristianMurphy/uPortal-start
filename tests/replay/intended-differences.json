@@ -774,6 +774,57 @@
             "log": "MOD-D19",
             "visible": true,
             "upgrading": "Groups Administration is an admin page"
+        },
+        {
+            "id": "cache-manager-admin-page-status",
+            "path": "/uPortal/p/cache-manager/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "field": "status",
+            "from": 200,
+            "to": 302,
+            "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. The status of the redirect.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Cache Manager is an admin page"
+        },
+        {
+            "id": "cache-manager-admin-page-location",
+            "path": "/uPortal/p/cache-manager/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "field": "location",
+            "to": "/uPortal/admin/cache-manager",
+            "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. Where the redirect leads.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Cache Manager is an admin page"
+        },
+        {
+            "id": "cache-manager-admin-page-headers",
+            "path": "/uPortal/p/cache-manager/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "field": "header:*",
+            "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Cache Manager is an admin page"
+        },
+        {
+            "id": "cache-manager-admin-page-body",
+            "path": "/uPortal/p/cache-manager/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "field": "body",
+            "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no body.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Cache Manager is an admin page"
         }
     ]
 }
