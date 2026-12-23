@@ -803,12 +803,72 @@
             "upgrading": "Cache Manager is an admin page"
         },
         {
-            "id": "cache-manager-admin-page-headers",
+            "id": "cache-manager-admin-page-content-type",
             "path": "/uPortal/p/cache-manager/max/render.uP",
             "roles": [
                 "admin"
             ],
-            "field": "header:*",
+            "field": "header:content-type",
+            "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Cache Manager is an admin page"
+        },
+        {
+            "id": "cache-manager-admin-page-content-encoding",
+            "path": "/uPortal/p/cache-manager/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "field": "header:content-encoding",
+            "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Cache Manager is an admin page"
+        },
+        {
+            "id": "cache-manager-admin-page-content-language",
+            "path": "/uPortal/p/cache-manager/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "field": "header:content-language",
+            "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Cache Manager is an admin page"
+        },
+        {
+            "id": "cache-manager-admin-page-cache-control",
+            "path": "/uPortal/p/cache-manager/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "field": "header:cache-control",
+            "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Cache Manager is an admin page"
+        },
+        {
+            "id": "cache-manager-admin-page-expires",
+            "path": "/uPortal/p/cache-manager/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "field": "header:expires",
+            "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Cache Manager is an admin page"
+        },
+        {
+            "id": "cache-manager-admin-page-vary",
+            "path": "/uPortal/p/cache-manager/max/render.uP",
+            "roles": [
+                "admin"
+            ],
+            "field": "header:vary",
             "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
             "log": "MOD-D19",
             "visible": true,
