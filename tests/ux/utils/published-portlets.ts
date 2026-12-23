@@ -1,0 +1,91 @@
+import { expect, test, APIRequestContext } from "@playwright/test";
+import { config } from "../../general-config";
+import { importXml } from "./local-account-utils";
+import { sessionCsrfHeaders } from "./ux-general-utils";
+
+/*
+ * Portlets of a spec's own. A spec that changes a portlet's definition, its
+ * ratings or its settings publishes one of these, and deletes it afterwards.
+ * Only Portal Administrators may see it, so other specs' pages don't change.
+ */
+export interface PublishedPortlet {
+  fname: string;
+  title: string;
+  /** The name in uPortal's portlet.xml, or in the webapp's. */
+  portletName: string;
+  /** The context path of the portlet's webapp. Default: uPortal's own. */
+  webapp?: string;
+  description?: string;
+  preferences?: Record<string, string>;
+}
+
+let portletCount = 0;
+
+/**
+ * An fname nobody else uses. It starts with e2e-, which portlet-modes.spec.ts
+ * leaves out of the list of bundled portlets.
+ */
+export function uniqueFname(prefix: string): string {
+  portletCount += 1;
+  return `e2e-${prefix}-${Date.now()}-${test.info().workerIndex}-${portletCount}`;
+}
+
+/** Publish the portlet as admin. A second call replaces the definition. */
+export async function publishPortlet(
+  admin: APIRequestContext,
+  portlet: PublishedPortlet,
+): Promise<void> {
+  const webapp =
+    portlet.webapp === undefined
+      ? "<up:isFramework>true</up:isFramework>"
+      : `<up:webAppName>${portlet.webapp}</up:webAppName>`;
+  const preferences = Object.entries(portlet.preferences ?? {})
+    .map(
+      ([name, value]) => `<portlet-preference>
+        <name>${name}</name><readOnly>false</readOnly><value>${value}</value>
+    </portlet-preference>`,
+    )
+    .join("\n    ");
+  await importXml(
+    admin,
+    `${portlet.fname}.portlet-definition.xml`,
+    `<?xml version="1.0" encoding="UTF-8"?>
+<portlet-definition xmlns="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:up="https://source.jasig.org/schemas/uportal" version="4.0">
+    <title>${portlet.title}</title>
+    <name>${portlet.title}</name>
+    <fname>${portlet.fname}</fname>
+    <desc>${portlet.description ?? "Published by a Playwright spec"}</desc>
+    <type>Portlet</type>
+    <timeout>20000</timeout>
+    <portlet-descriptor>
+        ${webapp}
+        <up:portletName>${portlet.portletName}</up:portletName>
+    </portlet-descriptor>
+    <category>Development</category>
+    <group>Portal Administrators</group>
+    ${preferences}
+</portlet-definition>`,
+  );
+}
+
+/** The portlet's definition as the export API gives it. */
+export async function exportedPortlet(
+  admin: APIRequestContext,
+  fname: string,
+): Promise<string> {
+  const response = await admin.get<unknown>(
+    `${config.url}api/entity/portlet-definition/${fname}`,
+  );
+  expect(response.status()).toEqual(200);
+  return response.text();
+}
+
+export async function deletePortlet(
+  admin: APIRequestContext,
+  fname: string,
+): Promise<void> {
+  await admin.delete<unknown>(
+    `${config.url}api/entity/portlet-definition/${fname}`,
+    { headers: await sessionCsrfHeaders(admin) },
+  );
+}

@@ -1,11 +1,13 @@
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { config } from "../../general-config";
+import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
+import { importLocalAccount } from "../utils/local-account-utils";
 import {
-  loginViaApi,
-  loginViaUrl,
-  sessionCsrfHeaders,
-} from "../utils/ux-general-utils";
-import { importLocalAccount, importXml } from "../utils/local-account-utils";
+  deletePortlet,
+  exportedPortlet,
+  publishPortlet,
+  uniqueFname,
+} from "../utils/published-portlets";
 import { SqlQueryConfigPage, SqlQueryPage } from "./pages/sql-query.page";
 
 /*
@@ -32,61 +34,31 @@ test.describe("SQL Query", () => {
 
   let admin: APIRequestContext;
   let fname: string;
-  let count = 0;
 
   async function publish(preferences: Record<string, string>): Promise<void> {
-    const preferenceXml = Object.entries(preferences)
-      .map(
-        ([name, value]) => `<portlet-preference>
-      <name>${name}</name><readOnly>false</readOnly><value>${value}</value>
-    </portlet-preference>`,
-      )
-      .join("");
-    await importXml(
-      admin,
-      `${fname}.portlet-definition.xml`,
-      `<?xml version="1.0" encoding="UTF-8"?>
-<portlet-definition xmlns="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:up="https://source.jasig.org/schemas/uportal" version="4.0">
-    <title>${fname}</title>
-    <name>${fname}</name>
-    <fname>${fname}</fname>
-    <desc>Published by the Playwright SQL Query spec</desc>
-    <type>Portlet</type>
-    <timeout>20000</timeout>
-    <portlet-descriptor>
-        <up:isFramework>true</up:isFramework>
-        <up:portletName>SqlQuery</up:portletName>
-    </portlet-descriptor>
-    <category>Development</category>
-    <group>Portal Administrators</group>
-    ${preferenceXml}
-</portlet-definition>`,
-    );
+    await publishPortlet(admin, {
+      fname,
+      title: fname,
+      portletName: "SqlQuery",
+      preferences,
+    });
   }
 
-  /** The query that the portlet's definition holds. */
+  /** The query that the portlet's definition contains. */
   async function storedQuery(): Promise<string | undefined> {
-    const response = await admin.get<unknown>(
-      `${config.url}api/entity/portlet-definition/${fname}`,
-    );
-    expect(response.status()).toEqual(200);
-    const xml = await response.text();
+    const xml = await exportedPortlet(admin, fname);
     return /<name>sql<\/name>[\S\s]*?<value>([^<]*)<\/value>/.exec(xml)?.[1];
   }
 
   test.beforeEach(async ({ page, playwright }) => {
     admin = await playwright.request.newContext();
     await loginViaApi(admin, config.users.admin);
-    count += 1;
-    fname = `e2e-sql-${Date.now()}-${test.info().workerIndex}-${count}`;
+    fname = uniqueFname("sql");
     await loginViaUrl(page, config.users.admin);
   });
 
   test.afterEach(async () => {
-    await admin.delete<unknown>(
-      `${config.url}api/entity/portlet-definition/${fname}`,
-      { headers: await sessionCsrfHeaders(admin) },
-    );
+    await deletePortlet(admin, fname);
     await admin.dispose();
   });
 
