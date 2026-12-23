@@ -3,17 +3,17 @@
 `tests/cluster/cluster.sh` runs two uPortal nodes from one checkout against one PostgreSQL 18
 database and checks the things a cluster depends on: cache invalidation between the nodes,
 clustered jobs that run on one node at a time, and lock failover when a node is killed. It is the
-required cluster check of the uPortal 6.0 modernization (MOD-D29 item 9): the move from Ehcache 2 and
-JGroups to JCache (Infinispan, or Valkey through Redisson) and from Hibernate 4.3 to 7 must keep
-these checks green.
+required cluster check of the uPortal 6.0 modernization (MOD-D29 item 9): the move from Ehcache 2 to
+uPortal's own caches and from Hibernate 4.3 to 7 must keep these checks green.
 
 ## The cluster
 
 The nodes use uPortal's default cluster configuration, unchanged:
 
-* **Cache replication:** `ehcache.xml` replicates removals and updates (invalidation, not copies)
-  of about 110 caches over JGroups (`properties/jgroups.xml`: TCP, `JDBC_PING` discovery through
+* **Cache removals:** for about 110 caches in uPortal's `cache-regions.properties`, a node sends
+  its removals to the other node, which drops the same entries. They go over JGroups (`properties/jgroups.xml`: TCP, `JDBC_PING` discovery through
   the `JGROUPSPING` table in the shared database, AES encryption, an `AUTH` token).
+  Hibernate's two update timestamps regions are the only ones that copy their values.
 * **Cluster locks:** each clustered job (raw-event aggregation, event and session purges,
   dimension population, portlet-rating aggregation, portlet-cookie purge) runs inside
   `IClusterLockService.doInTryLock`, which holds a row of `UP_MUTEX`
@@ -57,7 +57,7 @@ still allows the old bound of 330 s for new sessions, and `permission-session` h
 that checked the permission before the change to 30 s. A check that node B ran while it applied
 the removals node A sent kept the old decision in run 42458398202 (job 128662855202).
 `permission-rounds` makes many such changes while node B is polled, and both nodes log each
-replication message they queue, send and receive (`net.sf.ehcache.distribution.jgroups` at
+batch of removals they send and receive (`org.apereo.portal.cache.invalidation` at
 `DEBUG`, in `logs-a/portal/portal.log` and `logs-b/portal/portal.log`).
 
 A node that fails to join is split from the cluster. In a local run node B's JOIN timed out
@@ -95,7 +95,7 @@ seeded fault and passes only if the checks meant to catch it fail:
 
 | Fault | Seeded by | Must fail |
 | --- | --- | --- |
-| `replication-off` | `org.apereo.portal.ehcache.filename=ehcache-no-jgroups.xml` (uPortal's own non-clustered cache file) | `invalidation-portlet`, `invalidation-permission` |
+| `replication-off` | `org.apereo.portal.cache.cluster.enabled=false`: the nodes send each other no cache removals | `invalidation-portlet`, `invalidation-permission` |
 | `lock-ignored` | `org.apereo.portal.concurrency.locking.ClusterLockDao.abandonedLockAge=PT0S`: a held lock counts as abandoned at once | `failover-takeover` |
 | (fixture) | `tests/cluster/fixtures/overlap-*.log`: two node logs where the aggregation job runs on both at once, checked before each run | `no-overlap` |
 | `event-flush-delayed` | `org.apereo.portal.events.handlers.db.PortalEventDaoQueuingEventHandler.flushInitialDelay=PT120S`: events are written 120 s after start, as in uPortal 5 | `events-aggregated` |

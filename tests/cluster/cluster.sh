@@ -3,7 +3,7 @@
 # Two-node cluster test. See docs/cluster-tests.md.
 #
 # Runs two uPortal Tomcats from this checkout on one PostgreSQL 18 database, with uPortal's
-# default cluster configuration (Ehcache 2 replication over JGroups, JDBC_PING discovery in the
+# default cluster configuration (cache removals sent over JGroups, JDBC_PING discovery in the
 # shared database, UP_MUTEX cluster locks for the clustered jobs), and checks:
 #
 #   cluster-join             node B joins node A's JGroups cluster when it starts: both nodes
@@ -40,7 +40,8 @@
 # Options:
 #   --fault F    seed a fault and expect the checks that should catch it to fail (exit 0 when
 #                they all failed, 1 when one of them passed); F is one of:
-#                  replication-off  the nodes use ehcache-no-jgroups.xml (no cache replication)
+#                  replication-off  the nodes send each other no cache removals
+#                                   (org.apereo.portal.cache.cluster.enabled=false)
 #                  lock-ignored     a held cluster lock counts as abandoned at once
 #                                   (abandonedLockAge=PT0S), so another node can take it
 #                  event-flush-delayed  the nodes write their portal events only 120 s after
@@ -217,7 +218,7 @@ append_properties() {  # append_properties <node> <server name>
         case "$FAULT" in
             replication-off)
                 echo "# Seeded fault (tests/cluster/cluster.sh --fault replication-off)"
-                echo "org.apereo.portal.ehcache.filename=ehcache-no-jgroups.xml" ;;
+                echo "org.apereo.portal.cache.cluster.enabled=false" ;;
             lock-ignored)
                 echo "# Seeded fault (tests/cluster/cluster.sh --fault lock-ignored)"
                 echo "org.apereo.portal.concurrency.locking.ClusterLockDao.abandonedLockAge=PT0S" ;;
@@ -238,9 +239,9 @@ trace_cluster_locks() {  # trace_cluster_locks <node>: log every cluster-lock ch
     sed -i 's#</configuration>#  <logger name="org.apereo.portal.concurrency.locking.ClusterLockServiceImpl" level="TRACE"/>\n</configuration>#' "$file"
     # JGroups' warnings and each cluster view the node installs, to the portal log
     sed -i 's#</configuration>#  <logger name="org.jgroups" level="INFO"/>\n  <logger name="org.jgroups.protocols.pbcast.GMS" level="TRACE"/>\n  <logger name="org.jgroups.protocols.MERGE3" level="DEBUG"/>\n  <logger name="org.jgroups.protocols.ASYM_ENCRYPT" level="TRACE"/>\n</configuration>#' "$file"
-    # Each cache replication message a node queues, sends and receives ("received remove all:
-    # cache=..."), to the portal log, so a lost change can be traced to the removals node B applied
-    sed -i 's#</configuration>#  <logger name="net.sf.ehcache.distribution.jgroups" level="DEBUG"/>\n</configuration>#' "$file"
+    # Each batch of cache removals a node sends and receives ("Received batch 3 from ...: [CLEAR
+    # ...]"), to the portal log, so a lost change can be traced to the removals node B applied
+    sed -i 's#</configuration>#  <logger name="org.apereo.portal.cache.invalidation" level="DEBUG"/>\n</configuration>#' "$file"
     # ASYM_ENCRYPT discards a message sent or received while the node has no secret key or an
     # older one, and logs that below INFO. JGroups writes through java.util.logging, which
     # Tomcat's logging.properties filters, so its levels are raised there too.
@@ -490,7 +491,7 @@ check_layout_invalidation() {
 
 PERMISSION_FNAME=permissionsmanager
 # uPortal caches permission checks per node (AuthorizationImpl.PRINCIPAL_HAS_PERMISSION, 180 s,
-# and AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT, 300 s, in ehcache.xml). A change
+# and AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT, 300 s, in cache-regions.properties). A change
 # clears both caches and the clear is replicated, so the other node enforces it at once.
 PERMISSION_BOUND_S=330
 # Sessions that checked the permission before the change
