@@ -1,7 +1,6 @@
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
-import { defect } from "../utils/known-defect";
 import {
   Account,
   grantPortlet,
@@ -25,19 +24,12 @@ import {
  * to add it to a page or to the favorites. ADR 0012 in uPortal maps it to a web
  * component with a REST API.
  *
- * Known defects:
- * - "Search Portlets" searches the names of the categories, not the titles or
- *   descriptions.
- * - No rating can be saved. The page's script calls a function that Bootstrap
- *   5 no longer has, and stops there. The Submit button then sends the form as
- *   an ordinary one, which opens the list again. For the same reason the page
- *   never says whether the user has rated the portlet, or how many characters
- *   of the review are left. A replacement has to save the rating, and then the
- *   last test has to change.
- *
  * Each test signs in as an account of its own, because it changes the user's
- * layout. The portlet it rates is one that it publishes.
+ * layout and ratings. The portlet it rates is one that it publishes.
  */
+// The page's script contains the title and the review, so both have quotes
+const REVIEW = `It's "useful"`;
+
 test.describe("Portlet Marketplace", () => {
   test.describe.configure({ timeout: 60_000 });
 
@@ -87,19 +79,21 @@ test.describe("Portlet Marketplace", () => {
     await expect(bookmarks).toBeVisible();
   });
 
-  test("searches the categories, not the titles (defect)", async ({ page }) => {
+  test("searches the titles and the categories", async ({ page }) => {
     await loginViaUrl(page, account);
     const marketplace = await MarketplacePage.open(page);
     await marketplace.search.pressSequentially("bookmarks");
-    await expect(
-      marketplace.noMatch,
-      defect("Marketplace", "expect Bookmarks in the list"),
-    ).toBeVisible();
+    await expect(marketplace.entry("Bookmarks")).toBeVisible();
+    await expect(marketplace.entry("Demo Welcome")).toHaveCount(0);
 
     await marketplace.search.fill("");
     await marketplace.search.pressSequentially("demonstration");
     await expect(marketplace.entry("Demo Welcome")).toBeVisible();
     await expect(marketplace.entry("Bookmarks")).toHaveCount(0);
+
+    await marketplace.search.fill("");
+    await marketplace.search.pressSequentially("no-such-portlet");
+    await expect(marketplace.noMatch).toBeVisible();
   });
 
   test("shows a portlet's details and links to it", async ({ page }) => {
@@ -151,9 +145,9 @@ test.describe("Portlet Marketplace", () => {
     await expect(details.go).toHaveCount(0);
   });
 
-  test("doesn't save a rating (defect)", async ({ page }) => {
+  test("saves a rating with its review", async ({ page }) => {
     const fname = uniqueFname("market");
-    const title = `Rated ${fname}`;
+    const title = `Mia's ${fname}`;
     await publishPortlet(admin, { fname, title, ...TEXT_PORTLET });
     rated.push(title);
     await grantPortlet(admin, account.username, fname, ["SUBSCRIBE", "BROWSE"]);
@@ -164,16 +158,14 @@ test.describe("Portlet Marketplace", () => {
 
     await details.rate("4 stars");
     await expect(details.ownStars("4 stars")).toBeChecked();
-    await details.review.fill("Useful");
+    await details.review.fill(REVIEW);
     await details.submitRating();
     await expect(
-      details.text("Browse By"),
-      defect("Marketplace", "expect the thanks, and the rating below"),
+      details.notice("Your rating is much appreciated"),
     ).toBeVisible();
 
     details = await MarketplaceEntryPage.open(page, fname);
-    await expect(details.text("(0 reviews)")).toBeVisible();
-    await expect(details.ownStars("4 stars")).not.toBeChecked();
-    await expect(details.review).toHaveValue("");
+    await expect(details.ownStars("4 stars")).toBeChecked();
+    await expect(details.review).toHaveValue(REVIEW);
   });
 });
