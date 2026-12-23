@@ -12,8 +12,8 @@ import { TenantManagerPage } from "./pages/tenant-manager.page";
  * How Tenant Manager adds, changes and removes a tenant.
  * tenant-manager.spec.ts has the checks of its form. The spec passed on the
  * portlet before uPortal made it an admin page. The page asks before it
- * removes a tenant on a page of its own, where the portlet had a dialog, and
- * an update has no question any more.
+ * updates or removes a tenant on a page of its own, where the portlet had a
+ * dialog.
  *
  * This is a red spec, which normal runs leave out, because it can't share a
  * portal with other specs: removing a tenant leaves its fragments and groups in
@@ -152,10 +152,19 @@ test.describe("Tenant Manager changes", () => {
     await expect(tenants.problem(REQUIRED_ORG)).toBeVisible();
     await tenants.field("Tenant Org Value").fill("second-org");
     await tenants.update();
+    const question = `Do you want to update tenant ${name}?`;
+    await expect(tenants.message(question)).toBeVisible();
+    await tenants.cancel();
+    await expect(tenants.field("Tenant Org Value")).toHaveValue("first-org");
+    await tenants.field("Tenant Org Value").fill("second-org");
+    await tenants.update();
+    await expect(tenants.message(question)).toBeVisible();
+    await tenants.update();
     await expect(tenants.heading).toHaveText("Report: Update Attributes");
     await expect(
       tenants.message(`Tenant ${name} updated successfully`),
     ).toBeVisible();
+    await expect(tenants.message("Wait five minutes")).toBeVisible();
     await tenants.done();
     await tenants.openDetails(name);
     await expect(tenants.field("Tenant Org Value")).toHaveValue("second-org");
@@ -163,7 +172,7 @@ test.describe("Tenant Manager changes", () => {
 
     // The template data of a second tenant would overwrite the first one's
     await tenants.add();
-    await tenants.field("Name:").fill(name);
+    await tenants.field("Name:").fill(name.toUpperCase());
     await tenants.submit();
     await expect(
       tenants.problem("Another tenant has this name. Enter a different one."),

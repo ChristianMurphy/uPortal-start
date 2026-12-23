@@ -84,7 +84,10 @@ export class TenantManagerPage {
     );
   }
 
-  /** Save the details. */
+  /**
+   * Press Update Attributes, which leads to a page with the question. The
+   * answer has the same name there, so pressing it again answers with yes.
+   */
   async update(): Promise<void> {
     await clickToLoad(
       this.page,
