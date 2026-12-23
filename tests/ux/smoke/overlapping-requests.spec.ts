@@ -14,10 +14,13 @@ import { loginViaApi } from "../utils/ux-general-utils";
  *
  * No other spec may add this portlet to the admin's layout, because specs run
  * at the same time. popular-portlets.spec.ts adds fragment-audit.
+ * An admin page won't do either: it redirects once more, and then the first
+ * test hardly ever fails without the fix. So pick another portlet when the
+ * Translator becomes an admin page.
  */
 const ROUNDS = 3;
-const FNAME = "toggle-resources-aggregation";
-const TITLE = "Toggle Resources Aggregation";
+const FNAME = "translator";
+const TITLE = "Translator";
 const LAYOUT = `${config.url}api/v4-3/dlm/layout.json`;
 
 /* The request for alerts that the home page's script sends after sign-in */
