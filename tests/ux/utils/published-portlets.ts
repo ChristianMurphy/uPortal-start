@@ -19,6 +19,8 @@ export interface PublishedPortlet {
   preferences?: Record<string, string>;
   /** Default: Development. */
   category?: string;
+  /** When it is published, such as 2199-01-01T00:00:00Z. Default: now. */
+  published?: string;
 }
 
 /**
@@ -59,6 +61,10 @@ export async function publishPortlet(
     </portlet-preference>`,
     )
     .join("\n    ");
+  const lifecycle =
+    portlet.published === undefined
+      ? ""
+      : `<lifecycle><published user="system">${portlet.published}</published></lifecycle>`;
   await importXml(
     admin,
     `${portlet.fname}.portlet-definition.xml`,
@@ -74,6 +80,7 @@ export async function publishPortlet(
         ${webapp}
         <up:portletName>${portlet.portletName}</up:portletName>
     </portlet-descriptor>
+    ${lifecycle}
     <category>${portlet.category ?? "Development"}</category>
     <group>Portal Administrators</group>
     ${preferences}
