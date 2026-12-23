@@ -69,7 +69,7 @@ START_PATHS='^(tests/db/|data/|\.github/workflows/g-index\.yml$|\.github/scripts
 # uPortal: SQL and Hibernate or JPA mappings and configuration, the data access, the RDBM stores,
 # the aggregation of events, the import and export of data, the scripts of uPortal-tools, and the
 # Spring contexts and property files that set up the data source and the caches.
-UPORTAL_PATHS='(\.sql$|\.hbm\.xml$|\.cfg\.xml$|(^|/)(persistence|orm)\.xml$|(^|/)hibernate[^/]*\.properties$|(^|/)ehcache[^/]*\.xml$|(^|/)[a-z]*(persistence|datasource|cache|importexport)[a-z]*context[^/]*\.xml$|^uPortal-webapp/src/main/resources/properties/(db/|rdbm\.properties$|portal\.properties$)|(^|/)(dao|jpa|aggr|rdbm|hibernate|persistence|entity|entities|usertype)(/|$)|(^|/)RDBM[^/]*\.java$|^uPortal-(rdbm|hibernate|db-migrate|io|events|tools)/|^gradle\.properties$|^gradle/[^/]*\.(toml|properties)$)'
+UPORTAL_PATHS='(\.sql$|\.hbm\.xml$|\.cfg\.xml$|(^|/)(persistence|orm)\.xml$|(^|/)hibernate[^/]*\.properties$|(^|/)cache-regions\.properties$|(^|/)[a-z]*(persistence|datasource|cache|importexport)[a-z]*context[^/]*\.xml$|^uPortal-webapp/src/main/resources/properties/(db/|rdbm\.properties$|portal\.properties$)|(^|/)(dao|jpa|aggr|rdbm|hibernate|persistence|entity|entities|usertype)(/|$)|(^|/)RDBM[^/]*\.java$|^uPortal-(rdbm|hibernate|db-migrate|io|events|tools)/|^gradle\.properties$|^gradle/[^/]*\.(toml|properties)$)'
 
 finish() {  # finish <true|false> <heading> <one-line report> [markdown lines...]
     local run="$1" heading="$2" report="$3" text note
