@@ -118,9 +118,23 @@ Each made the spec fail at the line in the last column.
 | `fragment-audit.spec.ts` | owner, precedence, audience, portlets, order, a user who isn't an administrator | the owner shows the precedence | `Owner: academics-lo` is missing |
 | `attribute-swapper.spec.ts` | stored and current values, update, reset, copy, cancelled search | the copied value is replaced by a fixed one | `Other Department` expected, `wrong` received |
 | the same | | Reset sends the update event | `Stored Department` expected, `Tried Department` received |
+| `sql-query.spec.ts` | rows, a filter, an expression, a failing query, the cache, the config form | the page leaves out the first row | `admin` is missing |
+| the same | | Save has another name | the stored query is the old one |
+| `directory.spec.ts` | attributes and their links, part of a name, no result | every attribute is labelled Title | the Department row is missing |
+| `tenant-manager.spec.ts` | add, change, remove, the questions, missing fields | the list shows the contact's address in place of the user name | the link with the user name is missing |
+| the same | | the form drops the name after an error | `abc` expected, an empty field received |
 
 ## Defects in today's portlets
 
 * Fragment Administration: "Go" without a choice sends `NONE` as the owner's name. An administrator
   who may impersonate everyone is then signed in as a user called NONE, whom the portal creates. A
   user with limited permissions gets the portal's error, and the spec records that.
+* Tenant Manager: no tenant can be added in the quickstart. The templates refer to the group "Respondr
+  Theme Users" and the portlet `weather`, which the quickstart data lacks. The import then aborts and
+  leaves about 35 entities behind, and the tenant isn't in the list. The spec imports both first.
+* Tenant Manager: removing a tenant leaves its fragments, layouts and groups behind, because the
+  portal has no `IDataDeleter` for those types. The report lists them. The fragments of
+  the spec's tenant stay in the test database. Only the tenant's members would see them.
+* Directory: the label says "* supported", but a search with `*` finds nobody.
+* SQL Query: the labels of the config form aren't tied to its fields. The page object finds the
+  fields by their `name`.
