@@ -154,16 +154,16 @@ blank name.
 ## Runs
 
 * Local, on HSQLDB with uPortal `29f02cbbf` built from source, Chromium revision 1243 (Playwright
-  1.64.0 asks for 1248) and about 13 GB of memory available. The specs of `tests/ux/admin`, the new
-  ones in `tests/ux/portlets`, and the two password specs passed three times in a row on `fa627b997`
-  with two workers and without retries (82 tests each). An earlier series started on a new database.
-  It passed twice, and the third run found the "Welcome" match described below.
-* `npm run lint` passed on `fa627b997`.
+  1.64.0 asks for 1248) and about 12 GB of memory available. The specs of `tests/ux/admin`, the new
+  ones in `tests/ux/portlets`, and the two password specs passed three times in a row on a new
+  database, with two workers and without retries (91 tests each).
+* The same specs on a portal with the fixes of `fix/admin-portlet-regressions`: only the seven tests
+  about the fixed defects failed. Each said what to expect instead.
+* `npm run lint` passes.
 * Integration run 51234585695, started by hand on `cbe34d18e`. The harness, the copy from
   MariaDB, the query budgets, the cluster and the CAS job passed. Playwright on HSQLDB and on
   PostgreSQL 18 passed 591 tests each. One test failed in both, "adds a portlet to the user's page and
   to the favorites": the page also showed a related portlet called Welcome. `fa627b997` fixes it.
-* Integration run 51238423021, started by hand on `fa627b997`, hadn't started when this was written.
 * `tenant-manager-changes.red.spec.ts` passed alone, before the last reset of the local database. No CI
   run covers it.
 
@@ -214,6 +214,11 @@ blank name.
   message inside the form, and the place is below the form.
 * Permissions Manager: the answer to "Does ... have ...?" lists every permission of the person. Its
   heading gives the one that was asked for.
+* Permissions Manager and its API: a group that a permission is for can appear as its key, such as
+  `local.35`, in place of its name. `EntityTargetProviderImpl` tries its entity types in the order of a
+  `HashSet` of enum values, which can differ with each start of the portal. When people come first, a
+  group's key is taken for a user. I saw it after one start, for every such request. The specs passed
+  after the earlier ones.
 * Portlet Administration: changing the functional name to the one of another portlet gave no error
   of its own in the form, next to the errors for the title and the name. I didn't save such a form
   without the other errors.
@@ -251,7 +256,7 @@ blank name.
 | MOD-I? | Tenants | The quickstart lacks a group and a portlet that the tenant templates refer to, and adding a tenant aborts. Removing one leaves fragments and groups behind. | Open |
 | MOD-I? | User Administration | The empty form of a new user stores an account with a blank name. | Open |
 | MOD-I? | Fragment Administration | "Go" without a choice signs an administrator in as a new user called NONE. | Open |
-| MOD-I? | Permissions, Directory | "Show me" without a choice does nothing, and its answer isn't filtered. A search with `*` finds nobody. | Open |
+| MOD-I? | Permissions, Directory | "Show me" without a choice does nothing, and its answer isn't filtered. After some starts of the portal, a group appears as its key. A search with `*` finds nobody. | Open |
 | MOD-I? | Entity picker | It takes several groups where one is asked for, fails without a choice, and doesn't let a stored choice be clicked out. | Open. For `feat/admin-shared-pickers`. |
 | MOD-I? | Portlet Administration | Another category for a published portlet isn't stored. | Open |
 | MOD-I? | Import/Export API | A portlet with a rating can't be deleted, and the answer is 500. `deleteData()` in `PortletDefinitionImporterExporter` doesn't delete the ratings, although `removePortletDefinition()` in the same class does. | Open |
