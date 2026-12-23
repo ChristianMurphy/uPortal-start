@@ -4,7 +4,7 @@ The branch is `test/admin-portlet-specs`, in uPortal-start only. ADR 0012 in uPo
 uPortal's built-in portlets with server-rendered pages and web components. This branch lists what
 the Playwright specs cover today and adds the specs that are missing.
 
-Read from uPortal `29f02cbbf` and uPortal-start `835cb4c54`. The column "Spec today" includes the
+Read from uPortal `29f02cbd4` and uPortal-start `835cb4cac`. The column "Spec today" includes the
 specs of this branch.
 
 A second branch, `test/admin-portlet-specs-after-fixes`, is on top of this one. Its specs expect the
@@ -159,13 +159,13 @@ blank name.
 
 These two are for the specs of `test/admin-portlet-specs-after-fixes`:
 
-* The nine changed and new tests failed on uPortal `29f02cbbf`, each at the check for its fix.
+* The changed and new tests failed on uPortal `29f02cbd4`, each at the check for its fix.
 * The specs that the first run below lists passed three times in a row on uPortal `274c666f5`, on a
   new database (93 tests each).
 
 The others are for `test/admin-portlet-specs`:
 
-* Local, on HSQLDB with uPortal `29f02cbbf` built from source, Chromium revision 1243 (Playwright
+* Local, on HSQLDB with uPortal `29f02cbd4` built from source, Chromium revision 1243 (Playwright
   1.64.0 asks for 1248) and about 12 GB of memory available. The specs of `tests/ux/admin`, the new
   ones in `tests/ux/portlets`, and the two password specs passed three times in a row on a new
   database, with two workers and without retries (91 tests each).
@@ -207,10 +207,11 @@ are left:
   message inside the form, and the place is below the form.
 * Permissions Manager: the answer to "Does ... have ...?" lists every permission of the person. Its
   heading gives the one that was asked for.
-* Permissions Manager and its API: a group that a permission is for can appear as its key, such as
-  `local.35`, in place of its name. `EntityTargetProviderImpl` tries its entity types in the order of a
-  `HashSet` of enum values, which can differ with each start of the portal. When people come first, a
-  group's key is taken for a user. I saw it after one start, for every such request. The specs passed
+* Permissions Manager and its API: a group can appear as its key, such as `local.35`, when a
+  permission is for it. uPortal's "fix(permissions): find the name of a target in a fixed order" ends
+  this. `EntityTargetProviderImpl` tried its entity types in the order of a
+  `HashSet` of enum values, which can differ with each start of the portal. When people came first, a
+  group's key was taken for a user. I saw it after one start, for every such request. The specs passed
   after the earlier ones.
 * Portlet Administration: changing the functional name to the one of another portlet gave no error
   of its own in the form, next to the errors for the title and the name. I didn't save such a form
@@ -218,10 +219,9 @@ are left:
 * Entity picker: it takes several groups where one is asked for. "Nothing Selected" stays above them.
   "Next" without a choice shows the portal's error (`IndexOutOfBoundsException`). A click on a stored
   choice doesn't take it out, although a click on a new one does.
-
 * Import/Export API: `DELETE api/entity/portlet-definition/<fname>` answers 500 for a portlet that has
   a rating, because the table `UP_PORTLET_RATING` still refers to it. Portlet Administration
-  deletes the ratings first, so the Marketplace spec removes its portlet there.
+  deletes the ratings first. The Marketplace spec removes its portlet there.
 
 ## Paths without a spec
 
@@ -234,14 +234,14 @@ are left:
 * Portal Administration, IFrame, Image, Error, Google Analytics, the pages of JspInvoker and the
   Soffit Connector. They weren't in the brief. The first four are small.
 
-## Proposed LOG rows (MOD-I?)
+## LOG rows
 
 The rows for the fixed defects are in uPortal's note `admin-portlet-regressions.md`.
 
 | Row | Area | Issue | Proposed status |
 | --- | --- | --- | --- |
-| MOD-I? | Skins | With "Dynamic Skins" on, the page doesn't load the skin's style sheet, because `defaultSkin` is SCSS and the portlet compiles LESS. | Open. Decide whether 6.0 keeps the feature. |
-| MOD-I? | Tenants | The quickstart lacks a group and a portlet that the tenant templates refer to, and adding a tenant aborts. Removing one leaves fragments and groups behind. | Open |
-| MOD-I? | Permissions, Directory | "Show me" without a choice does nothing, and its answer isn't filtered. After some starts of the portal, a group appears as its key. A search with `*` finds nobody. | Open |
-| MOD-I? | Entity picker | It takes several groups where one is asked for, fails without a choice, and doesn't let a stored choice be clicked out. | Open. For `feat/admin-shared-pickers`. |
-| MOD-I? | Import/Export API | A portlet with a rating can't be deleted, and the answer is 500. `deleteData()` in `PortletDefinitionImporterExporter` doesn't delete the ratings, although `removePortletDefinition()` in the same class does. | Open |
+| MOD-I619 | Skins | With "Dynamic Skins" on, the page doesn't load the skin's style sheet, because `defaultSkin` is SCSS and the portlet compiles LESS. | Open. Decide whether 6.0 keeps the feature. |
+| MOD-I620 | Tenants | The quickstart lacks a group and a portlet that the tenant templates refer to, and adding a tenant aborts. Removing one leaves fragments and groups behind. | Open |
+| MOD-I621 | Permissions, Directory | "Show me" without a choice does nothing, and its answer isn't filtered. After some starts of the portal, a group appears as its key. A search with `*` finds nobody. | Open |
+| MOD-I622 | Entity picker | It takes several groups where one is asked for, fails without a choice, and doesn't let a stored choice be clicked out. | Open. For `feat/admin-shared-pickers`. |
+| MOD-I623 | Import/Export API | A portlet with a rating can't be deleted, and the answer is 500. `deleteData()` in `PortletDefinitionImporterExporter` doesn't delete the ratings, although `removePortletDefinition()` in the same class does. | Open |
