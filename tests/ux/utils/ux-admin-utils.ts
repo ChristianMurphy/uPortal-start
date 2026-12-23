@@ -4,7 +4,8 @@ import { waitForPortalRequestsToSettle } from "./ux-general-utils";
 
 /*
  * Helpers for the admin portlets built on Spring Web Flow (Portlet,
- * Groups, Permissions and User Administration). They are rendered as
+ * Permissions and User Administration) and for the admin pages that replace
+ * them, such as Groups Administration. They are rendered as
  * transient portlets for admin, so every page change waits for the
  * current page's portal requests to settle first (see
  * trackPortalRequests() in ux-general-utils.ts).
@@ -51,8 +52,8 @@ export async function clickToNavigate(
 }
 
 /*
- * In the entity-selector flow view (entity-selector/selectEntities.jsp),
- * search for an entity and add the result called `name` to "Your
+ * In the entity selector (entity-selector/selectEntities.jsp for a flow,
+ * entity-selector/selector.html for an admin page), search for an entity and add the result called `name` to "Your
  * Selections".
  */
 export async function selectEntityBySearch(
@@ -62,9 +63,12 @@ export async function selectEntityBySearch(
 ): Promise<void> {
   await content.getByRole("searchbox", { name: "Enter a Name" }).fill(query);
   await content.getByRole("button", { name: "Go" }).click();
-  await content
-    .locator(".search-list")
+  // The flow's result is a link that selects. An admin page has a button beside
+  // the name.
+  const results = content.locator(".search-list");
+  await results
     .getByRole("link", { name, exact: true })
+    .or(results.getByRole("button", { name: `Add to Selection ${name}` }))
     .click();
   await expect(selectionBasket(content, name)).toBeVisible();
 }
@@ -117,7 +121,9 @@ export async function browseToEntity(
 }
 
 function selectionBasket(content: Locator, name: string): Locator {
-  return content
-    .locator(".selection-basket")
-    .getByRole("link", { name, exact: true });
+  // The flow removes a selection with a link, and an admin page with a button
+  const basket = content.locator(".selection-basket");
+  return basket
+    .getByRole("link", { name, exact: true })
+    .or(basket.getByRole("button", { name: `Remove ${name}`, exact: true }));
 }
