@@ -71,12 +71,6 @@
       ]
     },
     {
-      "groupName": "User Type",
-      "packagePatterns": [
-        "^org.jadira.usertype:usertype.core"
-      ]
-    },
-    {
       "groupName": "JAXB2",
       "packagePatterns": [
         "^org.jvnet.jaxb2_commons"
