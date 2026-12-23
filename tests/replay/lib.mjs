@@ -170,6 +170,10 @@ const STRING_MASKS = [
     // user has the hash. The algorithm, the iterations and the length still show.
     // By construction (SecureRandom).
     [/(\{pbkdf2-sha256-\d+\})[0-9a-f]{96}(?![0-9a-f])/g, '$1{salted-hash}'],
+    // uPortal 6 writes the CSRF token as 96 characters that change on every request, where 5.17
+    // wrote a UUID. Masked as the UUID was, so that the recorded URLs still match.
+    // By construction (XorCsrfTokenRequestAttributeHandler: random bytes, base64url).
+    [/(_csrf=)[0-9A-Za-z_-]{96}(?![0-9A-Za-z_-])/g, '$1{uuid}'],
     // Transient portlet subscribe ids (search.ctf1) count up per session in the order portlets are
     // first rendered, and portlets render on parallel worker threads.
     // Seen: search.ctf1 and search.ctf2 for faculty in the stand-in's self-check on 2026-10-10.

@@ -101,9 +101,10 @@ async function execute(items) {
         // Recorded paths carry the recording portal's layout node ids
         let url = resolvePath(item.path, resolver);
         if (route.csrfToken) {
-            // The token the portal puts into its own action URLs for this session
+            // The token the portal puts into its own action URLs for this session: a UUID in 5.17,
+            // 96 characters in 6
             const page = await session.send('GET', '/uPortal/f/welcome/normal/render.uP');
-            const token = page.body.toString('utf8').match(/[?&;]_csrf=([0-9a-f-]{36})/)?.[1] ?? 'none';
+            const token = page.body.toString('utf8').match(/[?&;]_csrf=([0-9A-Za-z_-]+)/)?.[1] ?? 'none';
             url += `${url.includes('?') ? '&' : '?'}_csrf=${token}`;
         }
         if (route.csrfHeader) {
