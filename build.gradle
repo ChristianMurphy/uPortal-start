@@ -47,7 +47,7 @@ ext {
     /*
      * The JVM options of the data import/export tools.  Tomcat's catalina.sh opens these packages
      * itself, and these JVMs start without them.  Without them, on JDK 17 and later, the steps
-     * below fail with InaccessibleObjectException (spike B10).  JDK 11 accepts the options too.
+     * below fail with InaccessibleObjectException (spike B10).
      */
     portalJvmArgs = [
         /*
@@ -110,9 +110,15 @@ if(customTasks.isFile()) {
 }
 
 /*
- * Before compiling Java, ensure the Java version is correct.
+ * Before compiling Java, and before starting any of the portal's JVMs, ensure that the portal's
+ * Java version is correct.
  */
 apply plugin: 'java'
 compileJava {
     dependsOn javaVersionCheck
+}
+allprojects {
+    tasks.matching { it.name in ['hsqlStart', 'tomcatStart', 'dataInit', 'dataImport', 'dataExport', 'dataDelete'] }.configureEach {
+        dependsOn rootProject.tasks.named('javaVersionCheck')
+    }
 }
