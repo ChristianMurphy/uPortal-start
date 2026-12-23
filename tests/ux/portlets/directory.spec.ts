@@ -92,6 +92,7 @@ test.describe("Directory", () => {
     await importLocalAccount(admin, "directory", firstName);
     const directory = await DirectoryPage.open(page);
     await directory.search(`${firstName}*`);
+    // Defect, note row "Permissions, Directory"
     await expect(directory.noResults).toBeVisible();
   });
 });

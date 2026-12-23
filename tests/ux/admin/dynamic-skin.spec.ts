@@ -72,6 +72,7 @@ test.describe("Dynamic Respondr Skin", () => {
     page,
   }) => {
     const form = await DynamicSkinConfigPage.open(page, fname);
+    // Defect, note row "Skins"
     await expect(form.copies).toHaveCount(2);
     await expect(form.enabled).not.toBeChecked();
     await expect(form.primaryColor).toBeVisible();
@@ -113,6 +114,7 @@ test.describe("Dynamic Respondr Skin", () => {
     await form.enabled.check();
     await form.save();
     const after = await skinStyles(page, fname);
+    // Defect, note row "Skins"
     expect(after.size).toBe(1);
   });
 });

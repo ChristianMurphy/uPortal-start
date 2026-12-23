@@ -70,6 +70,7 @@ test.describe("Statistics", () => {
     for (const report of REPORTS) {
       const statistics = await StatisticsPage.open(page);
       await statistics.openReport(report);
+      // Defect, note row "Statistics"
       await expect(statistics.error, report).toBeVisible();
       await expect(statistics.startDate, report).toHaveCount(0);
     }
@@ -110,6 +111,7 @@ test.describe("Statistics", () => {
 
   test("can't give the data for the chart (defect)", async ({ page }) => {
     const response = await reportData(page, "logins", LOGINS);
+    // Defect, note row "Statistics"
     expect(response.status).toBe(503);
   });
 });

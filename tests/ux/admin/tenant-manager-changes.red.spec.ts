@@ -167,7 +167,7 @@ test.describe("Tenant Manager changes", () => {
     await expect(
       tenants.message(`Tenant ${name} was successfully removed`),
     ).toBeVisible();
-    // The defect above
+    // Defect, note row "Tenants"
     await expect(
       tenants.message("Unable to delete the following entities"),
     ).toBeVisible();

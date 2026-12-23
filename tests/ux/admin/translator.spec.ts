@@ -95,6 +95,7 @@ test.describe("Translator", () => {
     );
     await translator.submit.click();
     await answered;
+    // Defect, note row "Translator"
     await expect(translator.saved).toHaveCount(0);
 
     translator = await TranslatorPage.open(page);
@@ -120,6 +121,7 @@ test.describe("Translator", () => {
     );
     await translator.submit.click();
     await answered;
+    // Defect, note row "Translator"
     await expect(translator.saved).toHaveCount(0);
 
     translator = await TranslatorPage.open(page);
