@@ -622,6 +622,32 @@
             "log": "P5-4",
             "visible": true,
             "upgrading": "Stronger password hashes, and no jasypt"
+        },
+        {
+            "id": "health-check-without-session",
+            "path": "/uPortal/health-check",
+            "roles": ["guest"],
+            "field": "cookie:JSESSIONID",
+            "from": {
+                "name": "JSESSIONID",
+                "value": "set",
+                "path": "/",
+                "httponly": true
+            },
+            "to": null,
+            "reason": "Spring Security makes a CSRF token only when something reads it, as in its version 6 (uPortal \"refactor(security): load the CSRF token when something needs it\"). 5.17 made one for each request, and started a session to store it. The health check doesn't read the token, so a guest's request starts no session.",
+            "log": "P4-5",
+            "visible": true,
+            "upgrading": "Spring Security uses the defaults of version 6"
+        },
+        {
+            "id": "health-check-without-session-headers",
+            "security": "headers.guest /uPortal/health-check.cookies",
+            "to": [],
+            "reason": "The header snapshot's view of health-check-without-session.",
+            "log": "P4-5",
+            "visible": true,
+            "upgrading": "Spring Security uses the defaults of version 6"
         }
     ]
 }
