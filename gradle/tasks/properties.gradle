@@ -4,24 +4,39 @@ import org.apereo.portal.start.jdk.PortalJdk
 
 /*
  * The portal's JDK is 21.  25 is for trying out the next step:  the CalendarPortlet and
- * NewsReaderPortlet imports fail on it.  This checks the JDK that starts Tomcat, HSQLDB and
- * the data tools (portalJava, from JAVA_HOME), which need not be the one that runs Gradle.  uPortal
- * 6.0 is compiled for Java 21, so an older JDK would fail later with UnsupportedClassVersionError.
+ * NewsReaderPortlet imports fail on it.  uPortal 6.0 is compiled for Java 21, so an older JDK would
+ * fail later with UnsupportedClassVersionError.
  */
+ext.checkPortalJavaVersion = { int version, String source, String variable ->
+    String problem = PortalJdk.problem(version, [21, 25], source, variable)
+    if (problem != null) {
+        throw new GradleException(problem)
+    }
+    if (version > 21) {
+        logger.warn("The portal isn't ready for Java ${version}:  use a JDK 21, except to try it out")
+    }
+    logger.info("Java version OK:  ${version} (${source})")
+}
+
+/*
+ * The java command of the portal's JDK (JAVA_HOME), which need not be the one that runs Gradle, once
+ * its version is known to be supported.  build.gradle's portalJava calls this.
+ */
+boolean portalJavaChecked = false
+ext.checkedPortalJava = {
+    if (!portalJavaChecked) {
+        checkPortalJavaVersion(PortalJdk.featureRelease(portalJavaCommand), portalJavaCommand, 'JAVA_HOME')
+        portalJavaChecked = true
+    }
+    portalJavaCommand
+}
+
 task javaVersionCheck() {
     group = 'Verification'
     description = "Ensures that the portal's JDK (JAVA_HOME) is supported"
 
     doLast {
-        int portalJavaVersion = PortalJdk.featureRelease(portalJava)
-        String problem = PortalJdk.problem(portalJavaVersion, [21, 25], portalJava)
-        if (problem != null) {
-            throw new GradleException(problem)
-        }
-        if (portalJavaVersion > 21) {
-            logger.warn("The portal isn't ready for Java ${portalJavaVersion}:  use a JDK 21, except to try it out")
-        }
-        logger.lifecycle("Java version OK:  ${portalJavaVersion} (${portalJava})")
+        logger.lifecycle("Java version OK:  ${checkedPortalJava()}")
     }
 }
 
