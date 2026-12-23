@@ -4,7 +4,8 @@ The branch is `test/admin-portlet-specs`, in uPortal-start only. ADR 0012 in uPo
 uPortal's built-in portlets with server-rendered pages and web components. This branch lists what
 the Playwright specs cover today and adds the specs that are missing.
 
-Read from uPortal `29f02cbbf` and uPortal-start `835cb4c54`.
+Read from uPortal `29f02cbbf` and uPortal-start `835cb4c54`. The column "Spec today" includes the
+specs of this branch.
 
 ## How to read the tables
 
@@ -23,41 +24,41 @@ Read from uPortal `29f02cbbf` and uPortal-start `835cb4c54`.
 
 | Portlet | Published as | Spec today | Missing paths | Component | Size |
 | --- | --- | --- | --- | --- | --- |
-| AttributeSwapperPortlet | `AttributeSwapper` | render only | change an attribute, reset, copy from another person, cancel the lookup | none | S (101 and the lookup) |
-| ExitFragmentAdministration | `fragment-admin-exit` | render only | shows the owner's name, Exit returns to the administrator | none | S (35) |
+| AttributeSwapperPortlet | `AttributeSwapper` | `attribute-swapper.spec.ts` | none known | none | S (101 and the lookup) |
+| ExitFragmentAdministration | `fragment-admin-exit` | `fragment-administration.spec.ts` | none known | none | S (35) |
 | Favorites | `favorites` | `favorites.spec.ts` | none known | `up-favorites` | done |
 | WebComponent | many fnames | `web-component-channel.spec.ts` | none known | is the channel type | keep |
-| PortletMarketplace | `portletmarketplace` | render only | search, categories, details, rating and review, link, favorite, add to a tab | none | L (1777, 619) |
-| FragmentAdministration | `fragment-admin` | render only | list of fragments, choose one, choose none, a user without the permission | none | S (51) |
+| PortletMarketplace | `portletmarketplace` | `portlet-marketplace.spec.ts` | a saved rating (broken today), screenshots, release notes | none | L (1777, 619) |
+| FragmentAdministration | `fragment-admin` | `fragment-administration.spec.ts` | none known | none | S (51) |
 | ImportExportPortlet | `ImportExportPortlet` | `import-export.spec.ts` | other entity types, a file that can't be imported | none | M (405, 148) |
 | IFrame | `uportal-home-page` | render only | the frame's address and its attributes | none | S (32, 149) |
 | Image | `admin-feature` and 5 more | render only | the image, its link and its captions | none | S (32, 86) |
 | Error | `error` | render only | the user's view and the administrator's view with the stack trace | none | S (198) |
 | GroupsAdministration | `groupsmanager` | `groups-manager.spec.ts` | permissions of a group, cancel, search from the first page | none | L (647 and the selector) |
-| PortletAdministration | `portlet-admin` | `portlet-manager.spec.ts` | edit, lifecycle states, cancel, form errors, the type's own config mode, permissions, filters | none | L (1968, 2708) |
+| PortletAdministration | `portlet-admin` | `portlet-manager.spec.ts`, `portlet-editing.spec.ts` | publishing dates, maintenance message, filters by state and category | none | L (1968, 2708) |
 | PortalAdministration | `portal-administration` | render only | the links to the tools, the skin link | none | S (114) |
-| PermissionsAdministration | `permissionsmanager` | `permissions-manager.spec.ts` | look up who has what, deny and inherit, cancel, group and portlet targets | none | L (1281) |
-| SqlQuery | not published | none | results, cache, config mode, both charts | none | M (500, 379) |
-| Statistics | `statistics` | render only | list of reports, each report's form, its data and its downloads | none | L (611, 2614) |
-| PortalActivity | `portal-activity` | render only | the counts for each period, the popular searches | none | M (120, 406) |
-| Snooper | `snooper` | render only | the request, the locales | none | S (179) |
+| PermissionsAdministration | `permissionsmanager` | `permissions-manager.spec.ts`, `permissions-lookup.spec.ts` | group and portlet targets | none | L (1281) |
+| SqlQuery | not published | `sql-query.spec.ts`, `cache-manager.spec.ts` | both charts | none | M (500, 379) |
+| Statistics | `statistics` | `statistics.spec.ts` | the reports' forms and charts (broken today) | none | L (611, 2614) |
+| PortalActivity | `portal-activity` | `portal-activity.spec.ts` | the list of searches | none | M (120, 406) |
+| Snooper | `snooper` | `snooper.spec.ts` | none known | none | S (179) |
 | UserLocale | `user-locales-selector` | `user-locale.spec.ts`, `user-locale-component.spec.ts` | none known | `up-user-locale` | done |
 | ToggleResourcesAggregation | `toggle-resources-aggregation` | render only | another session has it | none | S (62) |
-| CacheManager | `cache-manager` | `user-administration.spec.ts` empties one cache with it | statistics, cancel, empty every cache | none | M (290) |
-| UserAdministration | `user-administration` | `user-administration.spec.ts` | permissions of a user, become the user, reset the layout, cancel, form errors, a search without a result | none | L (595, and edit-account 284) |
+| CacheManager | `cache-manager` | `cache-manager.spec.ts`, `user-administration.spec.ts` | empty every cache | none | M (290) |
+| UserAdministration | `user-administration` | `user-administration.spec.ts`, `user-details.spec.ts` | editing a permission from here | none | L (595, and edit-account 284) |
 | SelfEditAccount | `passwordmgr` | `self-edit-account.spec.ts`, `self-edit-account-component.spec.ts` | none known | `up-self-edit-account` | done |
 | ResetMyLayout | `reset-my-layout` | `reset-my-layout.spec.ts` | none known | `up-reset-my-layout` | done |
-| FragmentAudit | `fragment-audit` | render only | each fragment with its owner, precedence, audience and portlets | none | S (103) |
-| DynamicRespondrSkin | `dynamic-respondr-skin` | `custom-skin.spec.ts` checks the skin of a page | the config form: enable, choose a skin, colors, cancel | none | M (235, 651) |
-| Directory | `directory` | render only | search, no result, the maximum, the search portlet's use of it | none | S (277, 204) |
+| FragmentAudit | `fragment-audit` | `fragment-audit.spec.ts` | none known | none | S (103) |
+| DynamicRespondrSkin | `dynamic-respondr-skin` | `dynamic-skin.spec.ts`, `custom-skin.spec.ts` | colors in a compiled skin (broken today) | none | M (235, 651) |
+| Directory | `directory` | `directory.spec.ts` | the search portlet's use of it | none | S (277, 204) |
 | PopularPortlets | `popular-portlets` | `popular-portlets.spec.ts` | none known | `up-popular-portlets` | done |
 | Login | `login` | `uportal-auth.spec.ts`, `forgot-password.spec.ts` | none known | none | S (104) |
 | JspInvoker | `login-launcher`, `logout-launcher`, `personalization-gallery`, `portal-greeting`, `sitemap`, `tenant-portal-administration` | `per-role-pages.spec.ts` checks some of the pages | the gallery's actions, the tenant administrator's links | none | M (610, 165) |
-| ForgotPassword | `forgot-password` | `forgot-password.spec.ts` | an account without an email address, a blank name | none | S (114) |
-| Translator | `translator` | render only | translate a portlet's texts, translate a message | none | M (179, 535) |
+| ForgotPassword | `forgot-password` | `forgot-password.spec.ts` | none known | none | S (114) |
+| Translator | `translator` | `translator.spec.ts` | a saved translation (broken today) | none | M (179, 535) |
 | GoogleAnalytics | `google-analytics-config` | render only | the config form, what each page then sends | none | M (441, 256) |
 | backgroundPreference | `background-preference` | `background-preference.spec.ts` | none known | `up-background-preference` | done |
-| TenantManager | `tenant-manager` | render only | add, form errors, details, update, a listener's action, remove | none | M (398, 434) |
+| TenantManager | `tenant-manager` | `tenant-manager.spec.ts`, and `tenant-manager-changes.red.spec.ts`, which normal runs leave out | the action that mails the tenant's administrator | none | M (398, 434) |
 | SessionTimeout | `session-timeout` | `session-timeout.spec.ts` | none known | `up-session-timeout` | done |
 | Soffit Connector | not published | none in the quickstart | a page from a soffit server | none | M (no JSP) |
 
@@ -70,32 +71,32 @@ Read from uPortal `29f02cbbf` and uPortal-start `835cb4c54`.
 
 | Flow | Used by | Spec today | Missing paths | Size |
 | --- | --- | --- | --- | --- |
-| attribute-swapper | AttributeSwapperPortlet | none | all | S |
-| cache-manager | CacheManager | confirms the flush of one cache | statistics, cancel, flush all | M |
-| edit-account | user-manager | create, edit, name taken | cancel, passwords that differ, blank fields | M |
+| attribute-swapper | AttributeSwapperPortlet | `attribute-swapper.spec.ts` | none known | S |
+| cache-manager | CacheManager | `cache-manager.spec.ts` | flush all | M |
+| edit-account | user-manager | create, edit, name taken, passwords that differ, cancel | custom attributes | M |
 | edit-group | groups-manager, and itself | create, add a member, remove | cancel, permissions | L |
-| edit-permission | permissions-administration, user-manager, edit-group | grant | deny, inherit, group and portlet targets, breadcrumbs | M |
-| edit-portlet | portlet-manager | register | edit, cancel, config mode, lifecycle dates, form errors | L |
+| edit-permission | permissions-administration, user-manager, edit-group | grant, deny, inherit | group and portlet targets, breadcrumbs | M |
+| edit-portlet | portlet-manager | register, edit, cancel, config mode, form errors, maintenance | publishing dates, a second functional name | L |
 | entity-selector | groups-manager, edit-group, edit-permission, edit-portlet | search, browse, add | remove from the selection, back, cancel | M |
-| exit-fragment-administration | ExitFragmentAdministration | none | all | S |
-| forgot-password | ForgotPassword, local-login, reset-password | covered | an account without an email address | S |
-| fragment-administration | FragmentAdministration | none | all | S |
-| fragment-audit | FragmentAudit | none | all | S |
+| exit-fragment-administration | ExitFragmentAdministration | `fragment-administration.spec.ts` | none known | S |
+| forgot-password | ForgotPassword, local-login, reset-password | `forgot-password.spec.ts` | none known | S |
+| fragment-administration | FragmentAdministration | `fragment-administration.spec.ts` | none known | S |
+| fragment-audit | FragmentAudit | `fragment-audit.spec.ts` | none known | S |
 | groups-manager | GroupsAdministration | create and remove | start with a search, cancel | M |
 | local-login | Login | covered | none known | S |
 | locale-selector | UserLocale, replaced | `user-locale.spec.ts` | none known | drop |
-| permissions-administration | PermissionsAdministration | browse, add, delete | look up a principal, cancel | L |
-| person-lookup | attribute-swapper, user-manager | search by any attribute | search by one attribute, no result, cancel | M |
+| permissions-administration | PermissionsAdministration | browse, add, delete, look up | cancel | L |
+| person-lookup | attribute-swapper, user-manager | search by any and by one attribute, no result, cancel | none known | M |
 | portal-administration | PortalAdministration | none | all | S |
-| portlet-manager | PortletAdministration | list, filter, remove | cancel the removal | M |
+| portlet-manager | PortletAdministration | list, filter, remove, cancel the removal | none known | M |
 | reset-my-layout | ResetMyLayout, replaced | `reset-my-layout.spec.ts` | none known | drop |
 | reset-password | local-login | covered | none known | M |
-| reset-user-layout | reset-my-layout, user-manager | through Reset My Layout | reset by an administrator, cancel | S |
+| reset-user-layout | reset-my-layout, user-manager | `user-details.spec.ts`, and through Reset My Layout | none known | S |
 | self-edit-account | SelfEditAccount, replaced | `self-edit-account.spec.ts` | none known | drop |
-| snooper | Snooper | none | all | S |
+| snooper | Snooper | `snooper.spec.ts` | none known | S |
 | toggle-resources-aggregation | ToggleResourcesAggregation | none | another session has it | S |
 | update-password | none: no portlet maps a flow id to it | none | not reachable | drop |
-| user-manager | UserAdministration | find, create, edit, remove | permissions, become the user, reset the layout | L |
+| user-manager | UserAdministration | find, create, edit, remove, permissions, become the user, reset the layout | none known | L |
 
 `edit-permission`, `entity-selector` and `person-lookup` are used by several tools, so build their
 pages once, before the four large tools that need them (Groups, Permissions, Portlet and User
@@ -128,7 +129,15 @@ Each made the spec fail at the line in the last column.
 | `portlet-marketplace.spec.ts` | list, categories, search, details, link, add to a tab, favorite, a portlet the user may not see, a rating that isn't saved | every Details link opens Calendar | `Bookmarks` expected, `Calendar` received |
 | `statistics.spec.ts` | list of reports, CSV tables, reports and chart data that fail | the list leaves out the first report | `Concurrent Users` is missing |
 | `portal-activity.spec.ts` | counts for guests, hide and show, without searches | today's total shows `-` | a number expected |
-| `dynamic-skin.spec.ts` | the settings, save, cancel, the form shown twice, no style sheet with dynamic skins on | the checkbox sends `no` | `true` expected, `no` stored |
+| `dynamic-skin.spec.ts` | the settings, save, cancel, the form shown twice, no style sheet with compiled colors | the checkbox sends `no` | `true` expected, `no` stored |
+| `user-details.spec.ts` | a search without a result, attributes, groups, permissions, become the user, reset the layout, passwords that differ | Reset Layout sends the cancel event | the message that the layout was reset is missing |
+| the same | | the first profile sends the cancel event | "You are swapped as" is missing |
+| `portlet-editing.spec.ts` | edit, cancel, missing title, maintenance and back, own configuration, cancel a removal | every state sends PUBLISHED | `MAINTENANCE` expected, `PUBLISHED` shown |
+| `permissions-lookup.spec.ts` | deny, take back, ask what someone may do | every decision sends GRANT | `DENY` expected, `GRANT` received |
+| `cache-manager.spec.ts` | SQL rows kept and emptied, cancel, statistics, the question before all caches | Cancel empties the cache | the second account appears too early |
+
+`forgot-password.spec.ts` existed, and it now also covers an account without an email address and a
+blank name.
 
 ## Defects in today's portlets
 
@@ -162,9 +171,46 @@ Each made the spec fail at the line in the last column.
 * Statistics: the data for the charts fails with HTTP 503 ("Java 8 date/time type
   `java.time.LocalDate` not supported by default"), since the move to `java.time`. The CSV and HTML
   tables of the same data work.
-* Dynamic Respondr Skin: with dynamic skins on, the page loses the skin's style sheet. The portlet
+* Dynamic Respondr Skin: with "Dynamic Skins" on, the page loses the skin's style sheet. The portlet
   compiles LESS, and `defaultSkin` is a SCSS file now. The log says that `defaultSkin.less` doesn't
   exist. On the portal's own skin portlet that would affect every page. `playwrightSkin`, which is
   still LESS, didn't compile either. I didn't look into why.
 * Dynamic Respondr Skin: the config form is on the page twice, because the portlet also writes it
   into the page's head. The colors are always visible, because Bootstrap 5 has no class `hidden`.
+* User Administration: saving the empty form of a new user stores a local account whose user name is
+  blank, and then shows the portal's error (`NullPointerException`). The next empty form gets
+  "Username is already in use". No spec saves the empty form, because the account would stay.
+* User Administration: an IMPERSONATE grant on a user, imported as XML, didn't appear in the tab
+  "Permissions on" that user. I didn't look into why.
+* Permissions Manager: "Show me" without a choice does nothing. The script looks for the place of its
+  message inside the form, and the place is below the form.
+* Permissions Manager: the answer to "Does ... have ...?" lists every permission of the person. Its
+  heading gives the one that was asked for.
+* Portlet Administration: changing the functional name to the one of another portlet gave no error
+  of its own in the form, next to the errors for the title and the name. I didn't save such a form
+  without the other errors.
+
+## Paths without a spec
+
+* Permissions of a group, and starting Groups Manager with a search.
+* Group and portlet targets in the form that edits a permission.
+* Dates of automatic publishing and expiry, and the custom maintenance message.
+* The charts of Statistics and SQL Query, which load Google's library, and the list of searches in
+  Portal Activity.
+* The mail that a new tenant's administrator gets.
+* Portal Administration, IFrame, Image, Error, Google Analytics, the pages of JspInvoker and the
+  Soffit Connector. They weren't in the brief. The first four are small.
+* A rating and a translation that are saved, since neither works today.
+
+## Proposed LOG rows (MOD-I?)
+
+| Row | Area | Issue | Proposed status |
+| --- | --- | --- | --- |
+| MOD-I? | Statistics | No report opens, because `reportGraph.jsp` uses `commandName`, which Spring 5 removed. The chart data fails too, because its JSON has `java.time` dates. | Open. Both are regressions of the 6.0 upgrades. |
+| MOD-I? | Skins | With "Dynamic Skins" on, the page doesn't load the skin's style sheet, because `defaultSkin` is SCSS and the portlet compiles LESS. | Open. Decide whether 6.0 keeps the feature. |
+| MOD-I? | Translator | It can't save a translation, because the script posts to `[object HTMLInputElement]`. | Open |
+| MOD-I? | Marketplace | It can't save a rating, because the script stops at Bootstrap's old `modal()`. The search looks at categories only. | Open |
+| MOD-I? | Tenants | The quickstart lacks a group and a portlet that the tenant templates refer to, and adding a tenant aborts. Removing one leaves fragments and groups behind. | Open |
+| MOD-I? | User Administration | The empty form of a new user stores an account with a blank name. | Open |
+| MOD-I? | Fragment Administration | "Go" without a choice signs an administrator in as a new user called NONE. | Open |
+| MOD-I? | Permissions, Directory | "Show me" without a choice does nothing, and its answer isn't filtered. A search with `*` finds nobody. | Open |
