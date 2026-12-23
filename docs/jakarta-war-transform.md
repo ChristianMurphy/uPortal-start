@@ -125,7 +125,7 @@ registered its annotation processor. `VALIDATE=1` also has Tomcat validate `web.
 for jar in .gradle/tomcat/shared/lib/*.jar; do
     ./gradlew -PjakartaTransform jakartaTransformWar -PjakartaWar=$jar
 done
-JAVA_HOME=/path/to/jdk-11 PORTAL_HOME=.gradle/tomcat/portal ANT_JAR=/path/to/ant-1.10.15.jar \
+JAVA_HOME=/path/to/jdk-21 PORTAL_HOME=.gradle/tomcat/portal ANT_JAR=/path/to/ant-1.10.15.jar \
     tests/jakarta/deploy-check.sh tomcat-10.1.62.tar.gz build/jakarta overlays/*/build/jakarta/*.war
 ```
 

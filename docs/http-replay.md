@@ -261,8 +261,9 @@ logs users in, and the Playwright requests render portlets).
 ## Recording the reference
 
 The reference is uPortal-start `master`: the released uPortal 5.17 (`uPortalVersion` in its
-`gradle.properties.example`) on Tomcat 8.5, Gradle 6.9.4 and Java 11. Recording is never run
-implicitly. To re-record, do either of these:
+`gradle.properties.example`) on Tomcat 8.5, Gradle 6.9.4 and Java 11. Gradle 6.9.4 can't run
+on JDK 21, so recording needs a JDK 11 as `JAVA_HOME`. The portal under test runs on JDK 21.
+Recording is never run implicitly. To re-record, do either of these:
 
 * run the **HTTP replay** workflow by hand with `record` checked (this needs the workflow on the
   default branch); check `commit` too to have the run commit the fixtures to the branch;
