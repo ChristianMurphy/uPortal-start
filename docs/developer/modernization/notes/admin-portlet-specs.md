@@ -139,6 +139,22 @@ Each made the spec fail at the line in the last column.
 `forgot-password.spec.ts` existed, and it now also covers an account without an email address and a
 blank name.
 
+## Runs
+
+* Local, on HSQLDB with uPortal `29f02cbbf` built from source, Chromium revision 1243 (Playwright
+  1.64.0 asks for 1248) and about 13 GB of memory available. The specs of `tests/ux/admin`, the new
+  ones in `tests/ux/portlets`, and the two password specs passed three times in a row on `fa627b997`
+  with two workers and without retries (82 tests each). An earlier series started on a new database.
+  It passed twice, and the third run found the "Welcome" match described below.
+* `npm run lint` passed on `fa627b997`.
+* Integration run 51234585695, started by hand on `cbe34d18e`. The harness, the copy from
+  MariaDB, the query budgets, the cluster and the CAS job passed. Playwright on HSQLDB and on
+  PostgreSQL 18 passed 591 tests each. One test failed in both, "adds a portlet to the user's page and
+  to the favorites": the page also showed a related portlet called Welcome. `fa627b997` fixes it.
+* Integration run 51238423021, started by hand on `fa627b997`, hadn't started when this was written.
+* `tenant-manager-changes.red.spec.ts` passed alone, before the last reset of the local database. No CI
+  run covers it.
+
 ## Defects in today's portlets
 
 * Fragment Administration: "Go" without a choice sends `NONE` as the owner's name. An administrator
