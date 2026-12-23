@@ -1,4 +1,4 @@
-import { test, Page } from "@playwright/test";
+import { test, expect, Page } from "@playwright/test";
 import { config } from "../general-config";
 import {
   loginViaUrl,
@@ -99,7 +99,9 @@ async function serveCalendarEvents(page: Page): Promise<void> {
 }
 
 async function open(page: Page, url: string): Promise<void> {
-  await page.goto(url);
+  const response = await page.goto(url);
+  // An error page has no layout problems either
+  expect(response?.status(), url).toBe(200);
   await waitForPortalRequestsToSettle(page);
 }
 
