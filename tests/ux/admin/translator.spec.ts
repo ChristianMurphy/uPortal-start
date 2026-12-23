@@ -1,23 +1,55 @@
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { config } from "../../general-config";
-import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
+import {
+  loginViaApi,
+  loginViaUrl,
+  sessionCsrfHeaders,
+} from "../utils/ux-general-utils";
+import { portletContent } from "../utils/ux-admin-utils";
+import {
+  grantPortlet,
+  importLocalAccount,
+  importXml,
+} from "../utils/local-account-utils";
 import {
   deletePortlet,
   publishPortlet,
-  TEXT_PORTLET,
   uniqueFname,
 } from "../utils/published-portlets";
 import { TranslatorPage } from "./pages/translator.page";
 
 /*
- * What the Translator does today (TranslatorPortletController, and
- * modern-translator.js in the browser): it lists the portlets or the stored
- * messages, and opens a form with the text in the chosen language. ADR 0012 in
- * uPortal maps it to a server-rendered admin page.
+ * What the Translator does: it lists the portlets or the stored messages, and
+ * opens a form with the text in the chosen language. The spec passed on the
+ * portlet before uPortal made it an admin page.
  *
- * Each test publishes a portlet of its own to translate. The message that one
- * test adds has a code that nothing uses, and it stays in the database.
+ * The page has a Show button in place of a script that followed the two
+ * selects.
+ *
+ * A portlet is translated by those who may manage it, and a message by an
+ * administrator. Each test publishes a portlet of its own to translate.
  */
+const ANY_TEXT = "École 日本語 😀 <b>&";
+
+/** Lets the user manage every portlet of the portal. */
+async function grantManage(
+  admin: APIRequestContext,
+  username: string,
+): Promise<void> {
+  await importXml(
+    admin,
+    `${username}-MANAGE.permission-set.xml`,
+    `<?xml version="1.0" encoding="UTF-8"?>
+<permission-set script="classpath://org/jasig/portal/io/import-permission_set_v3-1.crn">
+    <owner>UP_PORTLET_PUBLISH</owner>
+    <principal-type>org.apereo.portal.security.IPerson</principal-type>
+    <principal><literal>${username}</literal></principal>
+    <activity>MANAGE</activity>
+    <target permission-type="GRANT"><literal>ALL_PORTLETS</literal></target>
+</permission-set>`,
+  );
+}
+
 test.describe("Translator", () => {
   let admin: APIRequestContext;
   let portlet: { fname: string; title: string; description: string };
@@ -31,7 +63,7 @@ test.describe("Translator", () => {
       title: `Title of ${fname}`,
       description: `Description of ${fname}`,
     };
-    await publishPortlet(admin, { ...portlet, ...TEXT_PORTLET });
+    await publishPortlet(admin, { ...portlet, portletName: "Snooper" });
     await loginViaUrl(page, config.users.admin);
   });
 
@@ -60,63 +92,161 @@ test.describe("Translator", () => {
     page,
   }) => {
     const translator = await TranslatorPage.open(page);
-    await translator.language.selectOption({ label: "French" });
-    await translator.entry(portlet.title).click();
+    await translator.show("Portlet", "French");
+    await translator.press(translator.entry(portlet.title));
 
     await expect(translator.heading).toHaveText(
       `Translating portlet definition: ${portlet.title}`,
     );
-    await expect(translator.original("Title")).toContainText(portlet.title);
-    await expect(translator.original("Name")).toContainText(portlet.title);
+    for (const field of ["Title", "Name"]) {
+      await expect(translator.original(field)).toContainText(portlet.title);
+      await expect(translator.translation(field)).toHaveValue(portlet.title);
+    }
     await expect(translator.original("Description")).toContainText(
       portlet.description,
     );
-    await expect(translator.translation("Title")).toHaveValue(portlet.title);
-    await expect(translator.translation("Name")).toHaveValue(portlet.title);
     await expect(translator.translation("Description")).toHaveValue(
       portlet.description,
     );
   });
 
-  test("saves a portlet's translation", async ({ page }) => {
-    let translator = await TranslatorPage.open(page);
-    await translator.language.selectOption({ label: "French" });
-    await translator.entry(portlet.title).click();
-    await expect(translator.translation("Title")).toHaveValue(portlet.title);
-    await translator.translation("Title").fill("Titre traduit");
-    await translator.submit.click();
+  test("saves a portlet's translation, and takes it back", async ({ page }) => {
+    const translator = await TranslatorPage.open(page);
+    await translator.show("Portlet", "French");
+    await translator.press(translator.entry(portlet.title));
+    await translator.translation("Title").fill(ANY_TEXT);
+    await translator.press(translator.submit);
     await expect(translator.saved).toBeVisible();
 
-    translator = await TranslatorPage.open(page);
-    await translator.language.selectOption({ label: "French" });
-    await translator.entry(portlet.title).click();
-    await expect(translator.translation("Title")).toHaveValue("Titre traduit");
+    // The language is still chosen, and the list has the original titles
+    await translator.press(translator.entry(portlet.title));
+    await expect(translator.translation("Title")).toHaveValue(ANY_TEXT);
+    await expect(translator.original("Title")).toContainText(portlet.title);
     // Another language still has the original
-    await translator.language.selectOption({ label: "Spanish" });
+    await TranslatorPage.open(page);
+    await translator.show("Portlet", "Spanish");
+    await translator.press(translator.entry(portlet.title));
+    await expect(translator.translation("Title")).toHaveValue(portlet.title);
+
+    await TranslatorPage.open(page);
+    await translator.show("Portlet", "French");
+    await translator.press(translator.entry(portlet.title));
+    await translator.translation("Title").fill("");
+    await translator.press(translator.submit);
+    await translator.press(translator.entry(portlet.title));
     await expect(translator.translation("Title")).toHaveValue(portlet.title);
   });
 
-  test("saves a new message, but not a blank one", async ({ page }) => {
+  test("saves a new message, but not a blank one, and changes it", async ({
+    page,
+  }) => {
     const code = `${portlet.fname}.message`;
-    let translator = await TranslatorPage.open(page);
-    await translator.language.selectOption({ label: "French" });
-    await translator.kind.selectOption({ label: "Message" });
-    await translator.addMessage.click();
-    await expect(translator.heading).toHaveText("Translating message:");
-    await expect(translator.translation("Code")).toHaveValue("");
+    const translator = await TranslatorPage.open(page);
+    await translator.show("Message", "French");
+    await translator.press(translator.addMessage);
     await translator.translation("Code").fill(code);
     await translator.translation("Value").fill(" ");
-    await translator.submit.click();
-    await expect(translator.incomplete).toBeVisible();
-
-    await translator.translation("Value").fill("Valeur");
-    await translator.submit.click();
+    await translator.press(translator.submit);
+    await expect(translator.missingText).toBeVisible();
+    await translator.translation("Value").fill("Hi {name");
+    await translator.press(translator.submit);
+    await expect(translator.translation("Value")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await translator.translation("Value").fill(ANY_TEXT);
+    await translator.press(translator.submit);
     await expect(translator.saved).toBeVisible();
 
-    translator = await TranslatorPage.open(page);
-    await translator.language.selectOption({ label: "French" });
-    await translator.kind.selectOption({ label: "Message" });
-    await translator.entry(code).click();
+    await translator.press(translator.entry(code));
+    await expect(translator.heading).toHaveText(`Translating message: ${code}`);
+    await expect(translator.translation("Value")).toHaveValue(ANY_TEXT);
+    await translator.translation("Value").fill("Valeur");
+    await translator.press(translator.submit);
+    await translator.press(translator.entry(code));
     await expect(translator.translation("Value")).toHaveValue("Valeur");
+  });
+
+  test("lets a user translate the portlets that they manage, and no messages", async ({
+    browser,
+  }) => {
+    const manager = await importLocalAccount(admin, "manager", "Mona");
+    const reader = await importLocalAccount(admin, "reader", "Rita");
+    for (const account of [manager, reader]) {
+      await grantPortlet(admin, account.username, "translator");
+    }
+    await grantManage(admin, manager.username);
+    const form = `${config.url}admin/translator/portlet/fr_FR/${portlet.fname}`;
+    const message = `${config.url}admin/translator/message/fr_FR`;
+
+    for (const [account, status] of [
+      [manager, 200],
+      [reader, 403],
+    ] as const) {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      await loginViaUrl(page, account);
+      const translator = await TranslatorPage.open(page);
+      await expect(translator.kind.getByRole("option")).toHaveText(["Portlet"]);
+      await expect(translator.entry(portlet.title)).toHaveCount(
+        status === 200 ? 1 : 0,
+      );
+      await expect(translator.noPortlets).toHaveCount(status === 200 ? 0 : 1);
+      const opened = await page.goto(form);
+      expect(opened?.status()).toBe(status);
+      const messages = await page.goto(message);
+      expect(messages?.status()).toBe(403);
+      const headers = await sessionCsrfHeaders(page.request);
+      const saved = await page.request.post<unknown>(form, {
+        headers,
+        form: { title: `By ${account.username}` },
+      });
+      expect(saved.status()).toBe(status);
+      const refused = await page.request.post<unknown>(message, {
+        headers,
+        form: { code: "refused.message", value: "x" },
+      });
+      expect(refused.status()).toBe(403);
+      await context.close();
+    }
+    // What was stored, in the form of an administrator
+    const adminPage = await browser.newPage();
+    await loginViaUrl(adminPage, config.users.admin);
+    await adminPage.goto(form);
+    await expect(
+      portletContent(adminPage, "translator").getByRole("textbox", {
+        name: "Title",
+        exact: true,
+      }),
+    ).toHaveValue(`By ${manager.username}`);
+    await adminPage.close();
+  });
+
+  test("needs the portlet's permission", async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await loginViaUrl(page, config.users.staff);
+    const response = await page.goto(`${config.url}admin/translator`);
+    expect(response?.status()).toBe(403);
+    await context.close();
+  });
+
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("opens the form of a portlet", async ({ page }) => {
+      await page.goto(`${config.url}admin/translator`);
+      const content = portletContent(page, "translator");
+      await content
+        .getByRole("combobox", { name: "Language" })
+        .selectOption({ label: "French" });
+      await content.getByRole("button", { name: "Show" }).click();
+      await content
+        .getByRole("link", { name: portlet.title, exact: true })
+        .click();
+      await expect(
+        content.getByRole("textbox", { name: "Title", exact: true }),
+      ).toHaveValue(portlet.title);
+    });
   });
 });
