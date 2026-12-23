@@ -6,7 +6,8 @@ import { sessionCsrfHeaders } from "./ux-general-utils";
 /*
  * Portlets of a spec's own. A spec that changes a portlet's definition, its
  * ratings or its settings publishes one of these, and deletes it afterwards.
- * Only Portal Administrators may see it, so other specs' pages don't change.
+ * Only Portal Administrators may see it unless the spec names another group, so
+ * other specs' pages don't change.
  */
 export interface PublishedPortlet {
   fname: string;
@@ -17,6 +18,10 @@ export interface PublishedPortlet {
   webapp?: string;
   description?: string;
   preferences?: Record<string, string>;
+  /** Parameters of the definition, such as blockImpersonation. */
+  parameters?: Record<string, string>;
+  /** Who may see it. Default: Portal Administrators. */
+  group?: string;
   /** Default: Development. */
   category?: string;
   /** When it is published, such as 2199-01-01T00:00:00Z. Default: now. */
@@ -61,6 +66,12 @@ export async function publishPortlet(
     </portlet-preference>`,
     )
     .join("\n    ");
+  const parameters = Object.entries(portlet.parameters ?? {})
+    .map(
+      ([name, value]) =>
+        `<parameter><name>${name}</name><value>${value}</value></parameter>`,
+    )
+    .join("\n    ");
   const lifecycle =
     portlet.published === undefined
       ? ""
@@ -82,7 +93,8 @@ export async function publishPortlet(
     </portlet-descriptor>
     ${lifecycle}
     <category>${portlet.category ?? "Development"}</category>
-    <group>Portal Administrators</group>
+    <group>${portlet.group ?? "Portal Administrators"}</group>
+    ${parameters}
     ${preferences}
 </portlet-definition>`,
   );
