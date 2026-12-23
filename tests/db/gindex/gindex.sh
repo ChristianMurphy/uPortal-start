@@ -180,7 +180,7 @@ customize_template() {
     # portal's own scripts read it; a portal without them (5.17) has it in its forms
     tok=$(grep -o '<meta name="_csrf" content="[^"]*"' <<< "$home" | head -1 | sed 's/.*content="//; s/"$//')
     hdr=$(grep -o '<meta name="_csrf_header" content="[^"]*"' <<< "$home" | head -1 | sed 's/.*content="//; s/"$//')
-    if [ -z "$tok" ]; then tok=$(grep -o '_csrf=[0-9a-f-]*' <<< "$home" | head -1 | cut -d= -f2); fi
+    if [ -z "$tok" ]; then tok=$(grep -o '_csrf=[0-9A-Za-z_-]*' <<< "$home" | head -1 | cut -d= -f2); fi
     local csrf=()
     if [ -n "$hdr" ] && [ -n "$tok" ]; then csrf=(-H "$hdr: $tok"); fi
     cal=$(echo "SELECT portlet_def_id FROM up_portlet_def WHERE portlet_fname = 'calendar';" | dbsql | tr -d '[:space:]')
