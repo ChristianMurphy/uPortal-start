@@ -643,6 +643,18 @@
             "log": "MOD-D19",
             "visible": true,
             "upgrading": "Groups Administration is an admin page"
+        },
+        {
+            "id": "admin-page-permissionsmanager",
+            "path": "/uPortal/p/permissionsmanager*",
+            "roles": ["admin"],
+            "set": "suite",
+            "status": 302,
+            "field": "*",
+            "reason": "Permissions Administration is an admin page. The portal's URLs of the maximized portlet redirect to /admin/permissionsmanager, and the steps of the old flow in such a URL are left out.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Permissions Administration is an admin page"
         }
     ]
 }
