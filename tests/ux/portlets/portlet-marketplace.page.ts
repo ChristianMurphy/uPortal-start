@@ -125,10 +125,16 @@ export class MarketplaceEntryPage {
     return this.page.getByText(text);
   }
 
-  /** Open the Options menu and choose an entry. */
+  /**
+   * Open the Options menu and choose an entry. The page also shows a random
+   * choice of related portlets, which can have the same name as an entry.
+   */
   async choose(option: string): Promise<void> {
     await this.content.getByRole("button", { name: "Options" }).click();
-    await this.content.getByText(option, { exact: true }).click();
+    await this.content
+      .getByRole("menu", { name: "Options" })
+      .getByText(option, { exact: true })
+      .click();
   }
 
   get link(): Locator {
