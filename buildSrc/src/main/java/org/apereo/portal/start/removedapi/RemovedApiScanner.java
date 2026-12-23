@@ -36,6 +36,9 @@ import org.objectweb.asm.ClassReader;
  *       the implicit objects, removed class names, and {@code <spring:eval>} (Spring's
  *       {@code EvalTag} before Spring 5 links against the removed {@code jsp.el} API).
  * </ul>
+ *
+ * <p>The rules and the hits use the {@code javax} names.  A WAR built on {@code jakarta.servlet}
+ * (uPortal 6.0's) is read as if it used them, so the same rules and allowlist cover both.
  */
 public final class RemovedApiScanner {
 
@@ -67,22 +70,25 @@ public final class RemovedApiScanner {
         final Set<String> declared;
 
         ClassInfo(ClassReader r) {
-            this.superName = r.getSuperName();
-            this.interfaces = r.getInterfaces();
+            this.superName = javaxName(r.getSuperName());
+            this.interfaces =
+                    java.util.Arrays.stream(r.getInterfaces())
+                            .map(RemovedApiScanner::javaxName)
+                            .toArray(String[]::new);
             Set<String> d = new HashSet<>();
             r.accept(
                     new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
                         @Override
                         public org.objectweb.asm.FieldVisitor visitField(
                                 int access, String name, String desc, String sig, Object value) {
-                            d.add(name + ":" + desc);
+                            d.add(name + ":" + javaxName(desc));
                             return null;
                         }
 
                         @Override
                         public org.objectweb.asm.MethodVisitor visitMethod(
                                 int access, String name, String desc, String sig, String[] ex) {
-                            d.add(name + desc);
+                            d.add(name + javaxName(desc));
                             return null;
                         }
                     },
@@ -100,6 +106,10 @@ public final class RemovedApiScanner {
     }
 
     private static final Pattern DESCRIPTOR_TYPE = Pattern.compile("L([\\w/$]+)[;<]");
+
+    /** The packages of the rules, at the start of a class name inside a name or a descriptor. */
+    private static final Pattern JAKARTA_API =
+            Pattern.compile("(^|[L\\[])jakarta/(servlet|el|annotation)/");
 
     private static final Pattern JSP_FILE = Pattern.compile(".*\\.(jsp|jspf|jspx|tag|tagx)$");
 
@@ -125,7 +135,7 @@ public final class RemovedApiScanner {
                     if (e.getName().endsWith(".class")) {
                         try (InputStream in = z.getInputStream(e)) {
                             ClassReader r = new ClassReader(in.readAllBytes());
-                            index.putIfAbsent(r.getClassName(), new ClassInfo(r));
+                            index.putIfAbsent(javaxName(r.getClassName()), new ClassInfo(r));
                         }
                     }
                 }
@@ -140,10 +150,10 @@ public final class RemovedApiScanner {
                 (location, path, bytes) -> {
                     ClassReader r = new ClassReader(bytes);
                     if (location.equals("WEB-INF/classes")) {
-                        ownClasses.add(r.getClassName());
-                        warClasses.put(r.getClassName(), new ClassInfo(r));
+                        ownClasses.add(javaxName(r.getClassName()));
+                        warClasses.put(javaxName(r.getClassName()), new ClassInfo(r));
                     } else {
-                        warClasses.putIfAbsent(r.getClassName(), new ClassInfo(r));
+                        warClasses.putIfAbsent(javaxName(r.getClassName()), new ClassInfo(r));
                     }
                 },
                 null);
@@ -156,7 +166,7 @@ public final class RemovedApiScanner {
                 war,
                 (location, path, bytes) -> {
                     ClassReader r = new ClassReader(bytes);
-                    String self = r.getClassName();
+                    String self = javaxName(r.getClassName());
                     if (rules.classes.containsKey(self)) {
                         return; // a copy of a removed API class itself
                     }
@@ -172,7 +182,7 @@ public final class RemovedApiScanner {
                         }
                         int tag = r.readByte(offset - 1);
                         if (tag == 7) { // Class
-                            String n = r.readUTF8(offset, buf);
+                            String n = javaxName(r.readUTF8(offset, buf));
                             names.add(n.startsWith("[") ? stripArray(n) : n);
                         } else if (tag == 1) { // Utf8:  descriptors and signatures (ASCII is enough here)
                             String s = new String(
@@ -180,14 +190,14 @@ public final class RemovedApiScanner {
                             if (s.indexOf(';') >= 0) {
                                 Matcher m = DESCRIPTOR_TYPE.matcher(s);
                                 while (m.find()) {
-                                    names.add(m.group(1));
+                                    names.add(javaxName(m.group(1)));
                                 }
                             }
                         } else if (tag == 9 || tag == 10 || tag == 11) { // Field/Method/InterfaceMethodref
-                            String owner = r.readClass(offset, buf);
+                            String owner = javaxName(r.readClass(offset, buf));
                             int nat = r.getItem(r.readUnsignedShort(offset + 2));
                             String name = r.readUTF8(nat, buf);
-                            String desc = r.readUTF8(nat + 2, buf);
+                            String desc = javaxName(r.readUTF8(nat + 2, buf));
                             if (owner.startsWith("[")) {
                                 continue;
                             }
@@ -213,6 +223,11 @@ public final class RemovedApiScanner {
                     }
                 });
         return hits;
+    }
+
+    /** The names in an internal name or a descriptor with the javax package of each container API. */
+    private static String javaxName(String s) {
+        return s == null || s.indexOf("jakarta/") < 0 ? s : JAKARTA_API.matcher(s).replaceAll("$1javax/$2/");
     }
 
     private static String stripArray(String n) {

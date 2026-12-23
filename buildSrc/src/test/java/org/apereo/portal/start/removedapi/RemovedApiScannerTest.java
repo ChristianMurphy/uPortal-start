@@ -21,9 +21,12 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.commons.ClassRemapper;
+import org.objectweb.asm.commons.Remapper;
 
 /**
  * Seeded faults:  a WAR with known uses of removed APIs, in its classes, in a jar and in JSPs, must
@@ -65,6 +68,23 @@ class RemovedApiScannerTest {
                         "member WEB-INF/classes seed/MyWrapper javax/servlet/http/HttpServletResponseWrapper#encodeUrl(Ljava/lang/String;)Ljava/lang/String;",
                         "member WEB-INF/classes seed/UsesSession javax/servlet/http/HttpSession#getValue(Ljava/lang/String;)Ljava/lang/Object;"),
                 found);
+    }
+
+    @Test
+    void findsTheSameUsesInAWarOnJakarta() throws Exception {
+        Map<String, byte[]> javax = new TreeMap<>();
+        javax.put("WEB-INF/classes/seed/Clean.class", cleanClass());
+        javax.put("WEB-INF/classes/seed/UsesSession.class", sessionGetValue());
+        javax.put("WEB-INF/classes/seed/MyWrapper.class", wrapperCallingInheritedEncodeUrl());
+        javax.put("WEB-INF/classes/seed/lib/Evaluator.class", jspElField());
+        Map<String, byte[]> jakarta = new TreeMap<>();
+        for (Map.Entry<String, byte[]> e : javax.entrySet()) {
+            jakarta.put(e.getKey(), onJakarta(e.getValue()));
+        }
+
+        List<String> expected = scan(javax).stream().map(Object::toString).sorted().collect(Collectors.toList());
+        assertEquals(3, expected.size());
+        assertEquals(expected, scan(jakarta).stream().map(Object::toString).sorted().collect(Collectors.toList()));
     }
 
     @Test
@@ -152,6 +172,26 @@ class RemovedApiScannerTest {
             }
         }
         return jars;
+    }
+
+    /** The class with every javax.servlet name changed to jakarta.servlet. */
+    private static byte[] onJakarta(byte[] bytes) {
+        ClassWriter cw = new ClassWriter(0);
+        new ClassReader(bytes)
+                .accept(
+                        new ClassRemapper(
+                                cw,
+                                new Remapper(Opcodes.ASM9) {
+                                    @Override
+                                    public String map(String name) {
+                                        return name.replaceFirst("^javax/servlet/", "jakarta/servlet/");
+                                    }
+                                }),
+                        0);
+        byte[] out = cw.toByteArray();
+        String text = new String(out, StandardCharsets.ISO_8859_1);
+        assertTrue(text.contains("jakarta/servlet/") && !text.contains("javax/servlet/"));
+        return out;
     }
 
     private static byte[] text(String s) {
