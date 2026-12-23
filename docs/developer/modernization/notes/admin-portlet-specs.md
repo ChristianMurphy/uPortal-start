@@ -126,6 +126,9 @@ Each made the spec fail at the line in the last column.
 | `translator.spec.ts` | languages, portlets, a portlet's texts, a translation and a message that aren't saved | the languages show their codes | `English` is missing |
 | `snooper.spec.ts` | the request, its headers, the languages | the method shows the protocol | `GET` expected, `HTTP/1.1` received |
 | `portlet-marketplace.spec.ts` | list, categories, search, details, link, add to a tab, favorite, a portlet the user may not see, a rating that isn't saved | every Details link opens Calendar | `Bookmarks` expected, `Calendar` received |
+| `statistics.spec.ts` | list of reports, CSV tables, reports and chart data that fail | the list leaves out the first report | `Concurrent Users` is missing |
+| `portal-activity.spec.ts` | counts for guests, hide and show, without searches | today's total shows `-` | a number expected |
+| `dynamic-skin.spec.ts` | the settings, save, cancel, the form shown twice, no style sheet with dynamic skins on | the checkbox sends `no` | `true` expected, `no` stored |
 
 ## Defects in today's portlets
 
@@ -144,7 +147,7 @@ Each made the spec fail at the line in the last column.
   fields by their `name`.
 * Translator: it can't save anything. `modern-translator.js` reads `form.action`, and each form has a
   hidden field called `action`. The browser returns that field in place of the address. The script
-  then posts to `[object HTMLInputElement]`, gets HTTP 400. The page stays silent about it. `getAttribute("action")`
+  then posts to `[object HTMLInputElement]`, gets HTTP 400. The page doesn't show the error. `getAttribute("action")`
   would fix the address. I didn't check whether the server then accepts the form, which the script
   sends as `multipart/form-data`.
 * Translator: the original title isn't shown above the translated one. The script fills only the
@@ -154,3 +157,14 @@ Each made the spec fail at the line in the last column.
   then loads the list with the rating in the address.
 * Portlet Marketplace: "Search Portlets" searches the categories only. `view.jsp` chains the search
   to `column(3)`, and DataTables applies it to that column.
+* Statistics: no report can be opened. `reportGraph.jsp:76` uses `commandName` on `form:form`, which
+  Spring 5 removed. With `modelAttribute` in the deployed file, the form of Login Totals appeared.
+* Statistics: the data for the charts fails with HTTP 503 ("Java 8 date/time type
+  `java.time.LocalDate` not supported by default"), since the move to `java.time`. The CSV and HTML
+  tables of the same data work.
+* Dynamic Respondr Skin: with dynamic skins on, the page loses the skin's style sheet. The portlet
+  compiles LESS, and `defaultSkin` is a SCSS file now. The log says that `defaultSkin.less` doesn't
+  exist. On the portal's own skin portlet that would affect every page. `playwrightSkin`, which is
+  still LESS, didn't compile either. I didn't look into why.
+* Dynamic Respondr Skin: the config form is on the page twice, because the portlet also writes it
+  into the page's head. The colors are always visible, because Bootstrap 5 has no class `hidden`.
