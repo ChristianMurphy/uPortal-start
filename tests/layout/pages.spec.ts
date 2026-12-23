@@ -55,6 +55,12 @@ const VISITORS: Visitor[] = [
       groupsmanager: "p/groupsmanager/max/render.uP",
       "user-administration": "p/user-administration/max/render.uP",
       "toggle-resources-aggregation": "admin/toggle-resources-aggregation",
+      "cache-manager": "admin/cache-manager",
+      "cache-manager statistics":
+        "admin/cache-manager/statistics?cache=org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults",
+      "cache-manager empty":
+        "admin/cache-manager/empty?cache=org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults",
+      "cache-manager empty-all": "admin/cache-manager/empty-all",
     },
   },
 ];
