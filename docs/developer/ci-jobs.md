@@ -141,7 +141,7 @@ uploads `~/.gradle/caches/modules-2` and `~/.gradle/wrapper/dists` as the artifa
 action `.github/actions/gradle-seed`. On a topic or staging branch it turns off the cache save of
 setup-gradle, and when the Gradle home is empty it downloads the newest seed that a passing push run of
 this repository uploaded on the integration branch. A staging branch reads the seed on Linux,
-and its Windows and macOS cells still resolve every dependency from Maven Central. On the integration branch it does nothing.
+and its Windows cell still resolves every dependency from Maven Central. On the integration branch it does nothing.
 `.github/scripts/find-gradle-seed.sh` has the rules, and `find-gradle-seed.test.sh` checks them
 with a table of examples.
 
