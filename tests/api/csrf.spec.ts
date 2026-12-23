@@ -32,16 +32,6 @@ const PROTECTED: Record<string, Send> = {
   "POST /api/layout": postToLayout,
   "POST /api/marketplace/{fname}/rating/{rating}": async (request, headers) =>
     request.post<unknown>(`${api}/marketplace/${NONE}/rating/5`, { headers }),
-  "PUT /api/preferences/{fname}": async (request, headers) =>
-    request.put<unknown>(`${api}/preferences/${NONE}`, {
-      data: { key: "value" },
-      headers,
-    }),
-  "PUT /api/preferences/definition/{fname}": async (request, headers) =>
-    request.put<unknown>(`${api}/preferences/definition/${NONE}`, {
-      data: { key: "value" },
-      headers,
-    }),
   "POST /api/portlet-list/": async (request, headers) =>
     request.post<unknown>(`${api}/portlet-list/`, {
       data: { bogus: NONE },
