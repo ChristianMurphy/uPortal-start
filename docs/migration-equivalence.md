@@ -36,7 +36,8 @@ The vendor names are the files in `tests/db/vendors`. Every vendor but HSQLDB ne
      into it with `--target-profile 6.0` and `--source-zone` (see "Time zones"), and it starts once
      on the copy.
 6. The build under test exports everything. Its export must equal 5.17's second export with
-   nothing masked.
+   nothing masked. After a copy it must differ by exactly `tests/db/equivalence/copy-6.0.diff`
+   (see "Definitions of replaced portlets").
 
 Only uPortal and News Reader are deployed. The other bundled portlets keep their data in tables
 that `dataExport` does not cover. The copy tool's row hashes cover those tables.
@@ -58,6 +59,7 @@ what it covers.
 * A fragment with DLM restrictions.
 * A layout that a user customised on 5.17, with a renamed fragment tab, one fragment portlet
   removed and one moved, a tab of the user's own and a favorite.
+* 5.17 definitions of portlets that web components replaced (`fixture-old-*`).
 
 The import drops the `<user>` subscriber of a portlet definition (MOD-I155), so the reference has
 none.
@@ -100,6 +102,18 @@ loses the milliseconds of four values: three lifecycle entries and one `lastPass
 `vendors/mysql.diff` and `vendors/mariadb.diff` record exactly that. On SQL Server, 5.17 stores them
 as `datetime`, in steps of 1/300 s: the one value in the reference that isn't on such a step,
 feedback-admin's PUBLISHED date, comes back 2 ms later. `vendors/sqlserver.diff` records that.
+
+## Definitions of replaced portlets
+
+uPortal 6.0 replaced some of its portlets with web components, and `dbMigrate` converts the
+definitions that name them (uPortal's `docs/UPGRADING-6.0.md`). The fixture has such definitions for
+Favorites, the search box of the page header and Session Timeout. `tests/db/equivalence/copy-6.0.diff`
+records what the copy changes in their exports: the type, the portlet name and the parameters. The
+export after a copy must differ from 5.17's by exactly that. After an
+upgrade in place the definitions must be as 5.17 exported them.
+
+If the conversion rules change (`WebComponentConversion` in uPortal), take the new diff from the run's
+`equivalence-report.txt` and check it line by line.
 
 ## SQL Server: the fixture in windows-1252
 

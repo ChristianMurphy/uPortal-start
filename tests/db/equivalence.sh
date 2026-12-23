@@ -22,8 +22,10 @@
 #   copy      The build under test creates <target> with dataInit, dbMigrate copies <source> into
 #             it (--target-profile 6.0, --source-zone of the run's zone: MOD-I141), and the build
 #             under test starts on <target> and exports; identical to 5.17's export of <source>,
-#             unmasked. Timestamps compare in whole seconds when one side keeps less precision than
-#             the other (MySQL/MariaDB DATETIME, SQL Server datetime: MOD-I95).
+#             unmasked, apart from exactly tests/db/equivalence/copy-6.0.diff: the fixture's
+#             definitions of portlets that web components replaced (MOD-I133). Timestamps compare in
+#             whole seconds when one side keeps less precision than the other (MySQL/MariaDB
+#             DATETIME, SQL Server datetime: MOD-I95).
 #
 # Options:
 #   --record   in-place only: write the masked 5.17 export as the new reference instead of comparing
@@ -58,7 +60,7 @@ while [ $# -gt 0 ]; do
         --record) RECORD=true ;;
         --keep) KEEP=true ;;
         --) shift; GRADLE_EXTRA=("$@"); break ;;
-        -h|--help) sed -n '2,46p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,47p' "$0"; exit 0 ;;
         -*) echo "Unknown option: $1" >&2; exit 2 ;;
         *) ARGS+=("$1") ;;
     esac
@@ -150,6 +152,12 @@ vendor_diff() {  # vendor_diff <vendor>: the recorded difference of 5.17's expor
     else
         echo "$EQ/vendors/$(family "$1").diff"
     fi
+}
+
+copy_diff() {  # copy_diff <label>: what a copy into 6.0 changes, against 5.17's export or the reference
+    [ "$MODE" = copy ] || return 0
+    sed "s#^--- 5\.17/#--- $1/#" "$EQ/copy-6.0.diff" > "$OUT/copy-$1.diff"
+    echo "$OUT/copy-$1.diff"
 }
 
 code_page() {  # code_page <vendor>: the code page 5.17's text columns keep on the vendor, if not Unicode
@@ -398,10 +406,10 @@ if [ "$RECORD" = false ] && [ "$OLD_OK" = true ]; then
         step "normalise the export of the build under test" new-normalize.log normalize_current; then
         if [ "$OLD_EXPORTS" = true ]; then
             compare "$NEW on $TARGET = 5.17 on $SOURCE" "$OUT/normalized-5.17" "$OUT/normalized-current" 5.17,current \
-                "$OUT/equivalence-report.txt"
+                "$OUT/equivalence-report.txt" "$(copy_diff 5.17)"
         else
             compare "$NEW on $TARGET = reference" "$REFERENCE" "$OUT/normalized-current" reference,current \
-                "$OUT/equivalence-report.txt" "$(vendor_diff "$SOURCE")"
+                "$OUT/equivalence-report.txt" "$([ "$MODE" = copy ] && copy_diff reference || vendor_diff "$SOURCE")"
         fi
     fi
 fi
