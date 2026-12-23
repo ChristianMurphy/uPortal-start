@@ -643,6 +643,18 @@
             "log": "MOD-D19",
             "visible": true,
             "upgrading": "Portlet Administration is an admin page"
+        },
+        {
+            "id": "admin-page-portlet-admin-content",
+            "path": "/uPortal/api/v4-3/portlet/portlet-admin.html",
+            "roles": ["admin"],
+            "set": "crawl",
+            "status": 200,
+            "field": "body",
+            "reason": "The API that renders a portlet gives the link to the admin page. It gave the list of portlets with its script.",
+            "log": "MOD-D19",
+            "visible": true,
+            "upgrading": "Portlet Administration is an admin page"
         }
     ]
 }
