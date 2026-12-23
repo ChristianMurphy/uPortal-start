@@ -94,12 +94,14 @@ const normalize = (target: string): string => target.replaceAll(/\d+/g, "#");
 const byText = (a: string, b: string): number => a.localeCompare(b);
 
 async function open(page: Page, keyPage: KeyPage): Promise<void> {
-  if (keyPage.user === undefined) {
-    await trackPortalRequests(page);
-    await page.goto(`${config.url}${keyPage.path}`);
-  } else {
-    await loginViaUrl(page, config.users[keyPage.user]);
-    if (keyPage.path !== "") await page.goto(`${config.url}${keyPage.path}`);
+  await (keyPage.user === undefined
+    ? trackPortalRequests(page)
+    : loginViaUrl(page, config.users[keyPage.user]));
+  // The home page of a user is where the login leads
+  if (keyPage.path !== "") {
+    const response = await page.goto(`${config.url}${keyPage.path}`);
+    // An error page has no violations either
+    expect(response?.status(), keyPage.path).toBe(200);
   }
   await waitForPortalRequestsToSettle(page);
   await notificationIconRendered(page);
