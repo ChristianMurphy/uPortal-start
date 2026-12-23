@@ -857,10 +857,6 @@ test("happy path", async ({ request }) => {
 
   await loginViaApi(request, config.users.student);
 
-  const jsonBaseline = await getAllPortletLists(request);
-  const jsonBaselineWithNewList = await getAllPortletLists(request);
-  const jsonBaselineWithUpdatedList = await getAllPortletLists(request);
-
   const itemsOfNewList = [
     { entityId: "fname1" },
     { entityId: "fname3" },
@@ -887,10 +883,12 @@ test("happy path", async ({ request }) => {
   };
   expect(jsonSpecificList).toEqual(expectedCreatedList);
 
-  // Retrieve all lists and confirm baseline portlet-lists and the new list equals the current set of lists
-  const jsonCurrentListWithNewList = await getAllPortletLists(request);
-  jsonBaselineWithNewList.push(jsonSpecificList);
-  expect(jsonCurrentListWithNewList).toEqual(jsonBaselineWithNewList);
+  // Retrieve all lists and confirm the new list is there once. The user can have
+  // other lists, and the API returns them in no particular order.
+  const listsWithNewList = await getAllPortletLists(request);
+  expect(listsWithNewList.filter((list) => list.id === idOfNewList)).toEqual([
+    jsonSpecificList,
+  ]);
 
   // login_via_api with a different user
   await loginViaApi(request, config.users.staff);
@@ -931,15 +929,18 @@ test("happy path", async ({ request }) => {
   };
   expect(jsonSpecificListUpdated).toEqual(expectedUpdatedList);
 
-  // Retrieve all lists and confirm baseline portlet-lists and the new list equals the current set of lists
-  const jsonCurrentListWithUpdatedList = await getAllPortletLists(request);
-  jsonBaselineWithUpdatedList.push(expectedUpdatedList);
-  expect(jsonCurrentListWithUpdatedList).toEqual(jsonBaselineWithUpdatedList);
+  // Retrieve all lists and confirm the updated list is there once
+  const listsWithUpdatedList = await getAllPortletLists(request);
+  expect(
+    listsWithUpdatedList.filter((list) => list.id === idOfNewList)
+  ).toEqual([expectedUpdatedList]);
 
   // Remove portlet list
   await removePortletList(request, idOfNewList);
 
-  // Retrieve all lists and confirm baseline portlet-lists equals the current set of lists
-  const jsonCurrentListWithRemovedList = await getAllPortletLists(request);
-  expect(jsonCurrentListWithRemovedList).toEqual(jsonBaseline);
+  // Retrieve all lists and confirm the list is gone
+  const listsWithoutTheList = await getAllPortletLists(request);
+  expect(
+    listsWithoutTheList.filter((list) => list.id === idOfNewList)
+  ).toEqual([]);
 });
