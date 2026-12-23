@@ -4,6 +4,7 @@ import {
   loginViaUrl,
   logout,
   sessionCsrfHeaders,
+  unhidePortletOptionsMenus,
   waitForPortalRequestsToSettle,
 } from "../utils/ux-general-utils";
 import { ownUser } from "../utils/own-users";
@@ -21,7 +22,10 @@ import {
  * two. Two columns to one kept the second column, at a width of 0. The last
  * column must go, and its portlets move to the last one that stays.
  *
- * The test works on a tab that it adds to the layout of a user of its own.
+ * The tests work on a tab that they add to the layout of a user of their own,
+ * and one on the Welcome tab, whose portlets come from a fragment. Those must
+ * keep their node ids: the user's settings and window states are stored under
+ * them.
  */
 const TAB = "Fewer columns";
 // One for each column of the new tab, all in the users' subscribe permissions
@@ -37,12 +41,13 @@ interface Folder {
 /** The tab's columns, each with its id and its portlets' fnames. */
 async function columns(
   page: Page,
+  tabName = TAB,
 ): Promise<{ id: string; portlets: (string | undefined)[] }[]> {
   const response = await page.request.get<{
     layout: { navigation: { tabs: Folder[] } };
   }>(LAYOUT_JSON);
   const { layout } = await response.json();
-  const tab = layout.navigation.tabs.find(({ name }) => name === TAB);
+  const tab = layout.navigation.tabs.find(({ name }) => name === tabName);
   return (tab?.content ?? []).map((column) => ({
     id: column.ID,
     portlets: (column.content ?? []).map(({ fname }) => fname),
@@ -106,6 +111,65 @@ async function chooseLayout(page: Page, widths: string): Promise<void> {
   await waitForPortalRequestsToSettle(page);
 }
 
+const WELCOME = `${config.url}f/welcome/normal/render.uP`;
+
+async function resetLayout(page: Page): Promise<void> {
+  const response = await page.request.post<unknown>(
+    `${config.url}api/v6-0/layout/reset`,
+    { headers: await sessionCsrfHeaders(page.request) },
+  );
+  expect(response.status(), "reset the layout").toBe(200);
+}
+
+/** The Minimize link of Calendar on the Welcome tab, or Return to dashboard. */
+async function calendarLink(
+  page: Page,
+  control: "hide-content" | "show-content",
+): Promise<Locator> {
+  await page.goto(WELCOME);
+  await waitForPortalRequestsToSettle(page);
+  await unhidePortletOptionsMenus(page);
+  return page.locator(
+    `.up-portlet-wrapper.calendar .up-portlet-options-item.minimize a.${control}`,
+  );
+}
+
+async function followLink(page: Page, link: Locator): Promise<void> {
+  const href = await link.getAttribute("href");
+  await page.goto(new URL(href ?? "", page.url()).href);
+  await waitForPortalRequestsToSettle(page);
+}
+
+/** Opens Calendar's own settings, and returns the list of time zones. */
+async function openCalendarSettings(
+  page: Page,
+  nodeId: string,
+): Promise<Locator> {
+  await page.goto(
+    `${config.url}f/welcome/p/calendar.${nodeId}/max/render.uP?pCm=edit`,
+  );
+  return page.locator("select[name=timezone]");
+}
+
+/** Saves a time zone that isn't the saved one, and returns it. */
+async function changeTimeZone(page: Page, nodeId: string): Promise<string> {
+  const zones = await openCalendarSettings(page, nodeId);
+  const zone = await zones.evaluate((list: HTMLSelectElement) => {
+    const other = [...list.options].find((option) => !option.selected);
+    // Calendar escapes the form's URL twice, and the action in it is lost
+    if (list.form) {
+      list.form.action = list.form.action.replaceAll("&amp;", "&");
+    }
+    return other?.value ?? "";
+  });
+  await zones.selectOption(zone);
+  const saved = page.waitForEvent("load");
+  await page.getByRole("button", { name: "Save Preferences" }).click();
+  await saved;
+  await expect(await openCalendarSettings(page, nodeId)).toHaveValue(zone);
+  return zone;
+}
+
 test.describe("Fewer columns in the Customize panel", () => {
   test.beforeEach(async ({ page }) => {
     await loginViaUrl(page, ownUser("columns"));
@@ -113,7 +177,7 @@ test.describe("Fewer columns in the Customize panel", () => {
   });
 
   test.afterEach(async ({ page }) => {
-    await removeTab(page);
+    await resetLayout(page);
     await logout(page);
   });
 
@@ -144,6 +208,39 @@ test.describe("Fewer columns in the Customize panel", () => {
     await logout(page);
     await loginViaUrl(page, ownUser("columns"));
     expect(await columns(page)).toEqual([{ id: first.id, portlets: PORTLETS }]);
+  });
+
+  test("keep the settings and the window of a fragment's portlet", async ({
+    page,
+  }) => {
+    await resetLayout(page);
+    const [first, second] = await columns(page, "Welcome");
+    const portlets = await layoutTabs(page.request);
+    const ids = portlets.find(({ name }) => name === "Welcome")?.ids ?? {};
+    const zone = await changeTimeZone(page, ids.calendar);
+    await followLink(page, await calendarLink(page, "hide-content"));
+    await page.goto(WELCOME);
+    await waitForPortalRequestsToSettle(page);
+
+    await chooseLayout(page, "100");
+
+    for (const signIn of ["first", "second"]) {
+      await logout(page);
+      await loginViaUrl(page, ownUser("columns"));
+      await expect(
+        await calendarLink(page, "show-content"),
+        `minimized after the ${signIn} sign-in`,
+      ).toHaveCount(1);
+      expect(await columns(page, "Welcome")).toEqual([
+        { id: first.id, portlets: [...first.portlets, ...second.portlets] },
+      ]);
+      const tabs = await layoutTabs(page.request);
+      expect(tabs.find(({ name }) => name === "Welcome")?.ids).toEqual(ids);
+    }
+    await followLink(page, await calendarLink(page, "show-content"));
+    await expect(await openCalendarSettings(page, ids.calendar)).toHaveValue(
+      zone,
+    );
   });
 
   test("say so when the change isn't possible, and can be tried again", async ({
