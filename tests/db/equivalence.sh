@@ -15,7 +15,8 @@
 # test must reproduce. On SQL Server, where 5.17 keeps only windows-1252 text (MOD-I196), the
 # fixture and the reference are first converted to that code page (tests/db/equivalence/code_page.py).
 # On Oracle, where 5.17 can't export layout profiles (MOD-I200), 5.17 doesn't export: the build
-# under test's export, masked, must equal the reference apart from the vendor's recorded diff.
+# under test's export, masked, must equal the reference apart from the vendor's recorded diff. A copy
+# into Oracle must also differ by exactly vendors/oracle.diff: Oracle keeps empty text as null.
 #
 #   in-place  The build under test (NEW_UPORTAL_VERSION) is deployed on the same database, starts
 #             once and exports everything; that export must be identical to 5.17's, unmasked.
@@ -154,10 +155,12 @@ vendor_diff() {  # vendor_diff <vendor>: the recorded difference of 5.17's expor
     fi
 }
 
-copy_diff() {  # copy_diff <label>: what a copy into 6.0 changes, against 5.17's export or the reference
-    [ "$MODE" = copy ] || return 0
-    sed "s#^--- 5\.17/#--- $1/#" "$EQ/copy-6.0.diff" > "$OUT/copy-$1.diff"
-    echo "$OUT/copy-$1.diff"
+copy_diff() {  # copy_diff: what a copy into 6.0 changes
+    if [ "$MODE" = copy ]; then echo "$EQ/copy-6.0.diff"; fi
+}
+
+empty_text_diff() {  # empty_text_diff: what a copy into Oracle changes, which keeps empty text as null
+    if [ "$(family "$TARGET")" = oracle ]; then vendor_diff "$TARGET"; fi
 }
 
 code_page() {  # code_page <vendor>: the code page 5.17's text columns keep on the vendor, if not Unicode
@@ -249,10 +252,14 @@ normalize() {  # normalize <export dir> <normalised dir> [Gradle options]
     gradle dataExportNormalize -PexportDir="$ROOT/$from" -PnormalizedDir="$ROOT/$to" "$@"
 }
 
-compare() {  # compare <title> <expected dir> <actual dir> <labels> <report> [expected diff]
-    local title="$1" expected="$2" actual="$3" labels="$4" report="$5" diff="${6:-}" status
+compare() {  # compare <title> <expected dir> <actual dir> <labels> <report> [recorded diff...]
+    local title="$1" expected="$2" actual="$3" labels="$4" report="$5" status diff diffs=''
+    shift 5
     local options=()
-    if [ -n "$diff" ] && [ -f "$diff" ]; then options+=(-PexpectedDiff="$ROOT/$diff"); fi
+    for diff in "$@"; do
+        if [ -f "$diff" ]; then diffs="$diffs${diffs:+,}$ROOT/$diff"; fi
+    done
+    if [ -n "$diffs" ]; then options+=(-PexpectedDiff="$diffs"); fi
     use_vendor ''
     gradle dataExportCompare -Pexpected="$ROOT/$expected" -Pactual="$ROOT/$actual" \
         -PcompareLabels="$labels" -PcompareReport="$ROOT/$report" "${options[@]+"${options[@]}"}" \
@@ -406,10 +413,10 @@ if [ "$RECORD" = false ] && [ "$OLD_OK" = true ]; then
         step "normalise the export of the build under test" new-normalize.log normalize_current; then
         if [ "$OLD_EXPORTS" = true ]; then
             compare "$NEW on $TARGET = 5.17 on $SOURCE" "$OUT/normalized-5.17" "$OUT/normalized-current" 5.17,current \
-                "$OUT/equivalence-report.txt" "$(copy_diff 5.17)"
+                "$OUT/equivalence-report.txt" "$(copy_diff)" "$(empty_text_diff)"
         else
             compare "$NEW on $TARGET = reference" "$REFERENCE" "$OUT/normalized-current" reference,current \
-                "$OUT/equivalence-report.txt" "$([ "$MODE" = copy ] && copy_diff reference || vendor_diff "$SOURCE")"
+                "$OUT/equivalence-report.txt" "$(copy_diff)" "$(vendor_diff "$SOURCE")"
         fi
     fi
 fi

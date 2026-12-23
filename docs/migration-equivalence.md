@@ -166,8 +166,15 @@ uPortal 5.17's `dataExport` fails for every layout profile on Oracle (MOD-I200).
 Oracle returns its `NUMBER` columns as `BigDecimal`, which Groovy doesn't convert. 6.0 converts
 them, but 5.17's export on Oracle can't be the comparison. When the 5.17 side of a run is Oracle
 (in place, or the source of a copy), `equivalence.sh` skips 5.17's export. The export of the build
-under test, masked like the reference, must then equal the reference, apart from
-`vendors/oracle.diff` if 5.17 stores the fixture differently on Oracle.
+under test, masked like the reference, is then compared with the reference. It must differ by exactly
+`vendors/oracle.diff`, and a copy by exactly that and `copy-6.0.diff`.
+
+`vendors/oracle.diff` has the empty descriptions of two permission activities, `FIXTURE_ACT_2` and
+the error channel's `VIEW`. Oracle stores empty text as null, so they aren't in the export. A copy
+into Oracle loses the same two, and must differ from 5.17's export by exactly the same two files.
+
+The export of the build under test is then the first one of the data. It has no profiles that the
+reference lacks, because 6.0's export no longer stores default profiles (MOD-I154).
 
 ## Time zones
 
