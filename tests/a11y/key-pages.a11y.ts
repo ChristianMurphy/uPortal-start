@@ -59,6 +59,32 @@ const KEY_PAGES: KeyPage[] = [
     path: "admin/toggle-resources-aggregation",
   },
   {
+    // With the values of a person who was looked up
+    name: "admin-attribute-swapper",
+    user: "admin",
+    path: "admin/AttributeSwapper?person=student",
+  },
+  {
+    name: "admin-person-lookup",
+    user: "admin",
+    path: "admin/AttributeSwapper/person?terms=student",
+  },
+  {
+    name: "admin-fragment-administration",
+    user: "admin",
+    path: "admin/fragment-admin",
+  },
+  {
+    name: "admin-fragment-administration-exit",
+    user: "admin",
+    path: "admin/fragment-admin-exit",
+  },
+  {
+    name: "admin-fragment-audit",
+    user: "admin",
+    path: "admin/fragment-audit",
+  },
+  {
     name: "student-maximized-portlet",
     user: "student",
     path: "p/what-is-uportal/max/render.uP",

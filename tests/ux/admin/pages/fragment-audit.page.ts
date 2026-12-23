@@ -2,21 +2,14 @@ import { Locator, Page } from "@playwright/test";
 import { openPortlet } from "../../utils/ux-admin-utils";
 
 /*
- * Fragment Audit (fname fragment-audit): one card for each fragment, with its
+ * Fragment Audit (fname fragment-audit): one section for each fragment, with its
  * name as the heading.
  */
 export class FragmentAuditPage {
-  private constructor(
-    private readonly page: Page,
-    private readonly content: Locator,
-  ) {}
+  private constructor(private readonly content: Locator) {}
 
   static async open(page: Page): Promise<FragmentAuditPage> {
-    // The page fetches the list once it has loaded
-    const listed = page.waitForResponse(/\/api\/fragmentList/);
-    const content = await openPortlet(page, "fragment-audit");
-    await listed;
-    return new FragmentAuditPage(page, content);
+    return new FragmentAuditPage(await openPortlet(page, "fragment-audit"));
   }
 
   get introduction(): Locator {
@@ -25,16 +18,20 @@ export class FragmentAuditPage {
     );
   }
 
+  /** What a user who isn't an administrator sees in place of the list. */
+  get administratorsOnly(): Locator {
+    return this.content.getByText(
+      "Only a portal administrator can see the fragments.",
+    );
+  }
+
   get names(): Locator {
-    return this.content.getByRole("heading", { level: 2 });
+    return this.content.getByRole("heading", { level: 3 });
   }
 
   fragment(name: string): FragmentCard {
     return new FragmentCard(
-      this.content.locator(".card").filter({
-        has: this.page.getByRole("heading", { name, exact: true }),
-        hasNot: this.page.locator(".card"),
-      }),
+      this.content.getByRole("region", { name, exact: true }),
     );
   }
 }
@@ -44,11 +41,15 @@ export class FragmentCard {
 
   /** The audience's rules, one for each entry. */
   get audience(): Locator {
-    return this.card.getByRole("list").nth(0).getByRole("listitem");
+    return this.card
+      .getByRole("list", { name: "Audience" })
+      .getByRole("listitem");
   }
 
   /** The titles of the portlets in the fragment's layout. */
   get portlets(): Locator {
-    return this.card.getByRole("list").nth(1).getByRole("listitem");
+    return this.card
+      .getByRole("list", { name: "Portlets" })
+      .getByRole("listitem");
   }
 }

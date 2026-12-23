@@ -55,6 +55,11 @@ const VISITORS: Visitor[] = [
       groupsmanager: "p/groupsmanager/max/render.uP",
       "user-administration": "p/user-administration/max/render.uP",
       "toggle-resources-aggregation": "admin/toggle-resources-aggregation",
+      "attribute-swapper": "admin/AttributeSwapper?person=student",
+      "person-lookup": "admin/AttributeSwapper/person?terms=student",
+      "fragment-admin": "admin/fragment-admin",
+      "fragment-admin-exit": "admin/fragment-admin-exit",
+      "fragment-audit": "admin/fragment-audit",
     },
   },
 ];
