@@ -1588,6 +1588,88 @@
             "log": "MOD-D19",
             "visible": true,
             "upgrading": "Portlet Administration is an admin page"
+        },
+        {
+            "id": "layout-json-v1-status",
+            "path": "/uPortal/api/v1/dlm/layout.json",
+            "method": "GET",
+            "set": "crawl",
+            "status": 200,
+            "field": "status",
+            "from": 500,
+            "to": 200,
+            "reason": "5.17 answers 500, because the address uses a stylesheet descriptor that is gone. It uses the one of v4-3 now.",
+            "log": "uPortal fix/layout-json-v1 (MOD-I672)",
+            "visible": true,
+            "upgrading": "The first version of layout.json works again"
+        },
+        {
+            "id": "layout-json-v1-type",
+            "path": "/uPortal/api/v1/dlm/layout.json",
+            "method": "GET",
+            "set": "crawl",
+            "status": 200,
+            "field": "header:content-type",
+            "from": "text/html;charset=UTF-8",
+            "to": "application/json;charset=UTF-8",
+            "reason": "The JSON (layout-json-v1-status) in place of the compressed error page.",
+            "log": "uPortal fix/layout-json-v1 (MOD-I672)",
+            "visible": true,
+            "upgrading": "The first version of layout.json works again"
+        },
+        {
+            "id": "layout-json-v1-encoding",
+            "path": "/uPortal/api/v1/dlm/layout.json",
+            "method": "GET",
+            "set": "crawl",
+            "status": 200,
+            "field": "header:content-encoding",
+            "from": "gzip",
+            "to": null,
+            "reason": "The JSON (layout-json-v1-status) in place of the compressed error page.",
+            "log": "uPortal fix/layout-json-v1 (MOD-I672)",
+            "visible": true,
+            "upgrading": "The first version of layout.json works again"
+        },
+        {
+            "id": "layout-json-v1-vary",
+            "path": "/uPortal/api/v1/dlm/layout.json",
+            "method": "GET",
+            "set": "crawl",
+            "status": 200,
+            "field": "header:vary",
+            "from": "accept-encoding",
+            "to": null,
+            "reason": "The JSON (layout-json-v1-status) in place of the compressed error page.",
+            "log": "uPortal fix/layout-json-v1 (MOD-I672)",
+            "visible": true,
+            "upgrading": "The first version of layout.json works again"
+        },
+        {
+            "id": "layout-json-v1-etag",
+            "path": "/uPortal/api/v1/dlm/layout.json",
+            "method": "GET",
+            "set": "crawl",
+            "status": 200,
+            "field": "header:etag",
+            "reason": "ShallowEtagHeaderFilter gives a successful answer of the API an ETag, and an error none.",
+            "log": "uPortal fix/layout-json-v1 (MOD-I672)",
+            "visible": true,
+            "upgrading": "The first version of layout.json works again"
+        },
+        {
+            "id": "layout-json-v1-body",
+            "path": "/uPortal/api/v1/dlm/layout.json",
+            "method": "GET",
+            "set": "crawl",
+            "status": 200,
+            "field": "body",
+            "from": "html",
+            "to": "json",
+            "reason": "The JSON (layout-json-v1-status) in place of the compressed error page.",
+            "log": "uPortal fix/layout-json-v1 (MOD-I672)",
+            "visible": true,
+            "upgrading": "The first version of layout.json works again"
         }
     ]
 }
