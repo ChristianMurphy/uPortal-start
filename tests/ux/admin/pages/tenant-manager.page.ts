@@ -96,7 +96,11 @@ export class TenantManagerPage {
   async cancel(): Promise<void> {
     await clickToLoad(
       this.page,
-      this.content.getByRole("link", { name: "Cancel", exact: true }),
+      // A link when adding a tenant, and a link with the role of a button in
+      // its details
+      this.content
+        .getByRole("link", { name: "Cancel", exact: true })
+        .or(this.content.getByRole("button", { name: "Cancel", exact: true })),
     );
   }
 
