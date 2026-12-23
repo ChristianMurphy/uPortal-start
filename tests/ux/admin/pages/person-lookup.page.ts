@@ -16,7 +16,10 @@ export class PersonLookupPage {
   }
 
   get noResults(): Locator {
-    return this.content.getByText("No matching records found");
+    // The table says it in other words when the search found nothing at all
+    return this.content.getByText(
+      /No matching records found|No data available in table/,
+    );
   }
 
   /** The result for that user name. */
