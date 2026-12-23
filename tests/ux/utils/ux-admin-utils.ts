@@ -34,6 +34,11 @@ export async function openPortlet(page: Page, fname: string): Promise<Locator> {
   return content;
 }
 
+/** Whether the page is an admin page of uPortal 6, and not a portlet with a Web Flow. */
+export function isAdminPage(page: Page): boolean {
+  return page.url().startsWith(`${config.url}admin/`);
+}
+
 /*
  * Click a link or submit button that loads a new page, and wait for that
  * page to load. Web Flow gives every view a new execution key in the URL,

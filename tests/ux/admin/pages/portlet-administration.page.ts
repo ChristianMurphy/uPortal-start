@@ -1,10 +1,17 @@
 import { expect, Locator, Page } from "@playwright/test";
-import { clickToLoad, openPortlet } from "../../utils/ux-admin-utils";
+import {
+  clickToLoad,
+  isAdminPage,
+  openPortlet,
+  portletContent,
+} from "../../utils/ux-admin-utils";
 import { EntityPickerPage } from "./entity-picker.page";
 
 /*
  * Portlet Administration (fname portlet-admin): the registry of portlets, the
- * form of one, and the question before a removal.
+ * form of one, and the question before a removal. It was the portlet-manager
+ * Web Flow with the edit-portlet subflow, and is an admin page now. This works
+ * with both.
  */
 export class PortletAdministrationPage {
   private constructor(
@@ -38,15 +45,22 @@ export class PortletAdministrationPage {
   }
 
   private async follow(title: string, link: string): Promise<void> {
-    await this.content.getByLabel("Search").pressSequentially(title);
+    await this.search(title);
     await clickToLoad(
       this.page,
       this.portlet(title).getByRole("link", { name: link }),
     );
   }
 
+  /** The portlet's table filters on each key. The page has a button. */
   async search(title: string): Promise<void> {
-    await this.content.getByLabel("Search").pressSequentially(title);
+    const field = this.content.getByLabel("Search");
+    if (isAdminPage(this.page)) {
+      await field.fill(title);
+      await this.press("Go");
+    } else {
+      await field.pressSequentially(title);
+    }
   }
 
   async edit(title: string): Promise<void> {
@@ -68,7 +82,33 @@ export class PortletAdministrationPage {
     return this.content.getByText(text);
   }
 
+  /** The message about what was just done. */
+  get success(): Locator {
+    return this.content.locator(".alert-success, .alert.theme-success");
+  }
+
   // The form of a portlet
+
+  /** Add a preference that the portlet's type doesn't describe. */
+  async addPreference(name: string, value: string): Promise<void> {
+    if (isAdminPage(this.page)) {
+      await this.content.getByLabel("Preference Name").fill(name);
+      await this.press("Add Preference");
+    } else {
+      await this.content.getByRole("link", { name: "Add Preference" }).click();
+      const dialog = this.page.getByRole("dialog", { name: "Add Preference" });
+      await dialog.locator("input[name='name']").fill(name);
+      await dialog.getByRole("button", { name: "Add" }).click();
+    }
+    await this.content
+      .locator(`[name="portletPreferences['${name}'].value"]:not([type=hidden])`)
+      .fill(value);
+  }
+
+  /** The portlet's own configuration, which the flow shows inside itself. */
+  configuration(fname: string): Locator {
+    return this.content.or(portletContent(this.page, fname));
+  }
 
   field(label: string): Locator {
     return this.content.getByLabel(label, { exact: true });
@@ -77,6 +117,11 @@ export class PortletAdministrationPage {
   /** The radio button of a state such as Maintenance. */
   state(name: string): Locator {
     return this.content.getByRole("radio", { name, exact: true });
+  }
+
+  /** The date and the time of a planned change, by their heading. */
+  dates(name: string): Locator {
+    return this.content.getByRole("group", { name });
   }
 
   async editPrincipals(): Promise<EntityPickerPage> {

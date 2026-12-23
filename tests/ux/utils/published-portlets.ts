@@ -17,6 +17,8 @@ export interface PublishedPortlet {
   webapp?: string;
   description?: string;
   preferences?: Record<string, string>;
+  /** Default: Development. */
+  category?: string;
 }
 
 /**
@@ -72,7 +74,7 @@ export async function publishPortlet(
         ${webapp}
         <up:portletName>${portlet.portletName}</up:portletName>
     </portlet-descriptor>
-    <category>Development</category>
+    <category>${portlet.category ?? "Development"}</category>
     <group>Portal Administrators</group>
     ${preferences}
 </portlet-definition>`,
