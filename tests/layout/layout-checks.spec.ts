@@ -132,6 +132,11 @@ const TITLED_ELLIPSIS = `<div title="A long name that does not fit" style="width
  */
 const WRAPPED_LINKS = `<p style="width: 130px"><a href="#c">Edit user attribute</a>, <a href="#d">Impersonate users</a>, <a href="#e">Delete users</a>, <a href="#f">View user</a>, <a href="#g">Edit users</a></p>`;
 
+/* A tab that is narrower than some words and may break them */
+function narrowTab(text: string): string {
+  return `${FITS}<div role="tab" style="width: 60px; overflow-wrap: anywhere">${text}</div>`;
+}
+
 test.describe("Layout checks", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 
@@ -166,4 +171,15 @@ test.describe("Layout checks", () => {
       );
     });
   }
+
+  test("wrap finds a word broken in two on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.setContent(narrowTab("Two words"));
+    expect(await measureLayout(page)).toEqual([]);
+
+    await page.setContent(narrowTab("Effectiveness"));
+    expect(await measureLayout(page)).toEqual([
+      { check: "wrap", node: "div", detail: 'breaks "Effectiveness"' },
+    ]);
+  });
 });
