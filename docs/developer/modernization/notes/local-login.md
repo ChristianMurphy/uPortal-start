@@ -137,11 +137,11 @@ guest following a link that needs a login gets the login form.
   `apereo/cas:8.0.2` by digest, with static quickstart users and a JSON registry, and it needs
   zero Initializr code. CI runs the whole suite with local login, and the auth and proxy-ticket
   specs against CAS on every push, with a CAS-down seeded fault. Evidence is in this note.
-* **MOD-I?: guest deep links answer 400 with a local Sign In URL** (finding 1). uPortal-start
+* **MOD-I672: guest deep links answer 400 with a local Sign In URL** (finding 1). uPortal-start
   works around it. It is an upstream fix candidate.
-* **MOD-I?: a failed local login hides its error** (finding 2). It is an upstream candidate.
-* **MOD-I?: uPortal-start never enabled proxy tickets** (finding 3). This branch fixes it.
-* **MOD-I?: `npm run lint` fails on `tests/db/migrate/matrix.mjs`, and CI never lints** (finding 8).
+* **MOD-I672: a failed local login hides its error** (finding 2). It is an upstream candidate.
+* **MOD-I672: uPortal-start never enabled proxy tickets** (finding 3). This branch fixes it.
+* **MOD-I672: `npm run lint` fails on `tests/db/migrate/matrix.mjs`, and CI never lints** (finding 8).
 * Mark MOD-I85 **Closed**, since the CAS data source is gone, and MOD-Q3 **Decided**.
 * Correct REPORT.md's `apereo/cas:v8.0.x` to `apereo/cas:8.0.x` (finding 9).
 

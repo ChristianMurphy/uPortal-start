@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks that Markdown files hold no placeholder the coordinator must fill in before a landing:
-# MOD-I?, MOD-D?, RUNS_PLACEHOLDER or START_SHA. A placeholder inside backticks is a mention, such
+# MOD-I672, MOD-D?, RUNS_PLACEHOLDER or START_SHA. A placeholder inside backticks is a mention, such
 # as in the agent guide, and is skipped.
 #
 # Usage: check-placeholders.sh <base> [<head>]   lines that <base>..<head> adds (head: HEAD)

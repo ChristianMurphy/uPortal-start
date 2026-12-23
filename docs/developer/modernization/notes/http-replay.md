@@ -197,22 +197,22 @@ their registry entries, and the CI replay did.
   on every push against fixtures recorded from uPortal-start `master` (5.17.9). Differences
   fail unless `tests/replay/intended-differences.json` lists them with a reason and a log
   reference. Recording runs only on request (`[replay-record]` or `workflow_dispatch`).
-* `MOD-I?` (Persistence/API): 5.17's `/api/permissionAssignments` gives a target the name of
+* `MOD-I672` (Persistence/API): 5.17's `/api/permissionAssignments` gives a target the name of
   another entity with the same number (finding 1). Upstream candidate.
-* `MOD-I?` (uPortal-start): `dataInit` on a used portal breaks NotificationPortlet (finding 5).
-* `MOD-I?` (Security): the Tomcat error pages show the server version (finding 3), and failed
+* `MOD-I672` (uPortal-start): `dataInit` on a used portal breaks NotificationPortlet (finding 5).
+* `MOD-I672` (Security): the Tomcat error pages show the server version (finding 3), and failed
   portlet actions put exception messages into URLs (finding 4). Both are 5.17 behaviour and
   candidates for hardening.
-* `MOD-I?` (Spring 6 heads-up): suffix pattern matching and trailing-slash matching (finding 7
+* `MOD-I672` (Spring 6 heads-up): suffix pattern matching and trailing-slash matching (finding 7
   and the path-matching fault) change at least 22 matrix cells. WS6 should decide per route
   whether to keep the old URLs.
-* `MOD-I?` (API): a portlet-list POST without a name answers 500 (finding 9).
-* `MOD-I?` (Persistence): generated ids depend on the machine because the data import runs in
+* `MOD-I672` (API): a portlet-list POST without a name answers 500 (finding 9).
+* `MOD-I672` (Persistence): generated ids depend on the machine because the data import runs in
   parallel over an unsorted directory listing (finding 12). Upstream candidate (sort the listing,
   or import one type in one thread).
-* `MOD-I?` (Web): unmapped `/api` GETs answer 404 instead of 405, and `/resources/*` is gone
+* `MOD-I672` (Web): unmapped `/api` GETs answer 404 instead of 405, and `/resources/*` is gone
   (finding 13). WS6 to confirm both are intended.
-* `MOD-I?` (Tests): readiness probes that render `/uPortal/` can break NotificationPortlet's
+* `MOD-I672` (Tests): readiness probes that render `/uPortal/` can break NotificationPortlet's
   emergency alert for the whole run (finding 10). The Playwright jobs could probe
   `/uPortal/health-check` instead.
 

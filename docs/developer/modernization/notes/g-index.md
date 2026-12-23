@@ -190,10 +190,10 @@ The same `SELECT COUNT(USER_ID) FROM UP_USER` now has one id on both vendors (`u
 ## Proposed LOG entries
 
 * **MOD-D? G-index (MOD-D12) delivered.** It covers the generator, driver, audit, allowlist and CI described above. Every push runs PostgreSQL 18 at 1/100 with seeded faults, and the nightly runs PostgreSQL 18 and MariaDB 12.3 at 1/20. The 6.0 index set is R1 to R15 in `notes/g-index.md`, where R7 is a code change. At 100,000 accounts the proposed DDL cut database time by 41 % and login lookups by 350×.
-* **MOD-I? The local-account login reads all of `UP_PERSON_ATTR`.** `USER_DIR_ID` has no index, so at 100,000 accounts each login spends about 130 ms in two lookups. R1 fixes it. It is also a 5.17.x upstream candidate, since it adds an index only.
-* **MOD-I? The aggregation job's `DISTINCT` group query reads whole aggregation tables every minute** (`getAggregatedGroupMappings`). It is the top statement by total time and grows with history. Fix: R7, then R8.
-* **MOD-I? The groups-of-a-member lookup has no index on `MEMBER_KEY`** and runs on every login and permission check. Fix: R12.
-* **MOD-I? `UP_RAW_EVENTS` has five unused indexes**, one on the `AGGREGATED` flag that is updated 5 M times a day. Fix: R9, −53 % to −64 % per statement.
-* **MOD-I? Foreign keys without an index on parents that are purged or deleted**: cookies, unique strings, portlet entities. Fix: R2 to R4.
-* **MOD-I? The 5.17.9 MariaDB schema has 43 duplicate or covered InnoDB foreign-key indexes.** The integration build has none of them. Fix: R10.
-* **MOD-I? The portal and its portlets use all 100 default PostgreSQL connections.** Document a connection budget for 6.0.
+* **MOD-I672 The local-account login reads all of `UP_PERSON_ATTR`.** `USER_DIR_ID` has no index, so at 100,000 accounts each login spends about 130 ms in two lookups. R1 fixes it. It is also a 5.17.x upstream candidate, since it adds an index only.
+* **MOD-I672 The aggregation job's `DISTINCT` group query reads whole aggregation tables every minute** (`getAggregatedGroupMappings`). It is the top statement by total time and grows with history. Fix: R7, then R8.
+* **MOD-I672 The groups-of-a-member lookup has no index on `MEMBER_KEY`** and runs on every login and permission check. Fix: R12.
+* **MOD-I672 `UP_RAW_EVENTS` has five unused indexes**, one on the `AGGREGATED` flag that is updated 5 M times a day. Fix: R9, −53 % to −64 % per statement.
+* **MOD-I672 Foreign keys without an index on parents that are purged or deleted**: cookies, unique strings, portlet entities. Fix: R2 to R4.
+* **MOD-I672 The 5.17.9 MariaDB schema has 43 duplicate or covered InnoDB foreign-key indexes.** The integration build has none of them. Fix: R10.
+* **MOD-I672 The portal and its portlets use all 100 default PostgreSQL connections.** Document a connection budget for 6.0.

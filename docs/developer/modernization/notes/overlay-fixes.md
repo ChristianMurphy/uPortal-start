@@ -275,22 +275,22 @@ Code head `3d144aa`. Later commits only touch this note and carry `[skip ci]`.
 
 ## Proposed LOG entries
 
-* **MOD-I?** (Portlets, Tomcat 11). MOD-I60, MOD-I61 and MOD-I62 are fixed in uPortal-start's
+* **MOD-I672** (Portlets, Tomcat 11). MOD-I60, MOD-I61 and MOD-I62 are fixed in uPortal-start's
   overlays: `overlayLibraries` rules, a patched Spring 3 `ExpressionEvaluationUtils` and a Boot
   auto-config exclude. Transformed with jakartaee-migration, the bundled WARs run on Tomcat 11.0.26
   with JDK 25 without further fixups, and Playwright, the crawl and Pluto match Tomcat 9. *Plan:*
   move each fix into its portlet repository during 6.x (MOD-D13), and drop a rule once every
   bundled WAR has the fix.
-* **MOD-I?** (Build). `removedApiScan` fails the overlay build on the Servlet 6.0, Pages 4.0,
+* **MOD-I672** (Build). `removedApiScan` fails the overlay build on the Servlet 6.0, Pages 4.0,
   EL 5.0 and 6.0, Annotations 3.0 and Tomcat 9 to 11 internal removals. Its 143 rules come from the
   Tomcat API diff, and its allowlist holds 17 entries, each with a reason. It is the P5-5 scanner
   the spike asked for. *Plan:* once P5-5 transforms the WARs at build time, run it on the jakarta
   output too, with the rules renamed.
-* **MOD-I?** (Portlets). icu4j 2.6.1 in CalendarPortlet and NewsReaderPortlet contains a corrupt
+* **MOD-I672** (Portlets). icu4j 2.6.1 in CalendarPortlet and NewsReaderPortlet contains a corrupt
   class (`com/ibm/icu/impl/data/LocaleElements_zh__PINYIN.class`) that aborts jakartaee-migration
   (B1). *Plan:* `-exclude=icu4j-*.jar` in the P5-5 transform, and drop or upgrade icu4j in the
   portlets.
-* **MOD-I?** (Tests). Pluto's `checkEnumerateAttributes` passes on Tomcat 11 with the integration
+* **MOD-I672** (Tests). Pluto's `checkEnumerateAttributes` passes on Tomcat 11 with the integration
   branch's uPortal and fails on Tomcat 9. The cause is open (finding 3).
 * **MOD-D?** (proposed). Keep JSP-level and library-level Tomcat 11 fixes as `overlayLibraries`
   rules in `overlays/build.gradle` until the portlet repositories release them. The removed-API
