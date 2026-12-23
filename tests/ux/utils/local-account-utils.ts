@@ -142,12 +142,14 @@ export async function grantUsersPermission(
 
 /**
  * Let a single user open a portlet that is published to other groups only,
- * such as an administration tool. The user stays out of those groups.
+ * such as an administration tool. The user stays out of those groups. BROWSE
+ * also lets the user find it in lists such as the Marketplace.
  */
 export async function grantPortlet(
   admin: APIRequestContext,
   username: string,
   fname: string,
+  activities: ("SUBSCRIBE" | "BROWSE")[] = ["SUBSCRIBE"],
 ): Promise<void> {
   const response = await admin.get<{
     portlets: { id: string; fname: string }[];
@@ -156,9 +158,11 @@ export async function grantPortlet(
   const { portlets } = await response.json();
   const portlet = portlets.find((candidate) => candidate.fname === fname);
   if (portlet === undefined) throw new Error(`No portlet ${fname}`);
-  await grantPermission(admin, username, "UP_PORTLET_SUBSCRIBE", "SUBSCRIBE", [
-    `PORTLET_ID.${portlet.id}`,
-  ]);
+  for (const activity of activities) {
+    await grantPermission(admin, username, "UP_PORTLET_SUBSCRIBE", activity, [
+      `PORTLET_ID.${portlet.id}`,
+    ]);
+  }
 }
 
 /** The local account as the export API sees it. */
