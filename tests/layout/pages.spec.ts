@@ -54,6 +54,7 @@ const VISITORS: Visitor[] = [
       permissionsmanager: "p/permissionsmanager/max/render.uP",
       groupsmanager: "p/groupsmanager/max/render.uP",
       "user-administration": "p/user-administration/max/render.uP",
+      "toggle-resources-aggregation": "admin/toggle-resources-aggregation",
     },
   },
 ];
