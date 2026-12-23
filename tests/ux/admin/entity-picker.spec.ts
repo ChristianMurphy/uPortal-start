@@ -90,7 +90,7 @@ test.describe("Entity picker", () => {
       ).toHaveText(isAdminPage(page) ? [] : ["Portal Administrators"]);
     });
 
-    test("doesn't store another category (defect)", async ({ page }) => {
+    test("stores another category", async ({ page }) => {
       const portlets = await PortletAdministrationPage.open(page);
       await portlets.edit(title);
       const picker = await portlets.editCategories();
@@ -102,11 +102,8 @@ test.describe("Entity picker", () => {
       await portlets.save();
       await expect(portlets.registry).toBeVisible();
       const stored = await exportedPortlet(admin, fname);
-      expect(
-        stored,
-        defect("Portlet Administration", "expect Library, not Development"),
-      ).toContain("<category>Development</category>");
-      expect(stored).not.toContain("<category>Library</category>");
+      expect(stored).toContain("<category>Library</category>");
+      expect(stored).not.toContain("<category>Development</category>");
     });
 
     test("keeps the stored choice after Cancel", async ({ page }) => {
