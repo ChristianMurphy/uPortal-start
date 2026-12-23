@@ -140,6 +140,36 @@ export async function grantUsersPermission(
   await grantPermission(admin, username, "UP_USERS", activity, targets);
 }
 
+/** The portlet as the target of a permission. */
+async function portletTarget(
+  admin: APIRequestContext,
+  fname: string,
+): Promise<string> {
+  const response = await admin.get<{
+    portlets: { id: string; fname: string }[];
+  }>(`${config.url}api/portlets.json`);
+  expect(response.status()).toEqual(200);
+  const { portlets } = await response.json();
+  const portlet = portlets.find((candidate) => candidate.fname === fname);
+  if (portlet === undefined) throw new Error(`No portlet ${fname}`);
+  return `PORTLET_ID.${portlet.id}`;
+}
+
+/** Let a single user change the settings of a portlet (its CONFIG mode). */
+export async function grantPortletSettings(
+  admin: APIRequestContext,
+  username: string,
+  fname: string,
+): Promise<void> {
+  await grantPermission(
+    admin,
+    username,
+    "UP_PORTLET_PUBLISH",
+    "PORTLET_MODE_CONFIG",
+    [await portletTarget(admin, fname)],
+  );
+}
+
 /**
  * Let a single user open a portlet that is published to other groups only,
  * such as an administration tool. The user stays out of those groups. BROWSE
@@ -151,16 +181,10 @@ export async function grantPortlet(
   fname: string,
   activities: ("SUBSCRIBE" | "BROWSE")[] = ["SUBSCRIBE"],
 ): Promise<void> {
-  const response = await admin.get<{
-    portlets: { id: string; fname: string }[];
-  }>(`${config.url}api/portlets.json`);
-  expect(response.status()).toEqual(200);
-  const { portlets } = await response.json();
-  const portlet = portlets.find((candidate) => candidate.fname === fname);
-  if (portlet === undefined) throw new Error(`No portlet ${fname}`);
+  const target = await portletTarget(admin, fname);
   for (const activity of activities) {
     await grantPermission(admin, username, "UP_PORTLET_SUBSCRIBE", activity, [
-      `PORTLET_ID.${portlet.id}`,
+      target,
     ]);
   }
 }
