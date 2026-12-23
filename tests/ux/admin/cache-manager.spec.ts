@@ -51,7 +51,8 @@ test.describe("Cache Manager", () => {
   }) => {
     const fname = uniqueFname("sql");
     const prefix = `sqlrow-${Date.now()}`;
-    const sql = `select user_name from up_person_dir where user_name like '${prefix}%' order by user_name`;
+    // A range, because LIKE can't use the index on PostgreSQL and G-index reports that
+    const sql = `select user_name from up_person_dir where user_name between '${prefix}' and '${prefix}z' order by user_name`;
     const first = await importLocalAccount(admin, prefix, "Rowan");
     const portlet = { fname, title: fname, portletName: "SqlQuery" };
     published.push(fname);

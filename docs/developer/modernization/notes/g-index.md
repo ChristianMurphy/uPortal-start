@@ -93,6 +93,7 @@ All of them are on the allowlist with reasons. The main findings, by cost:
 | 38100597244 | `31142c6` | First run with executed plans in CI. MariaDB 0.05 green. PostgreSQL found 4 (0.01) and 15 (0.05) new statements, now reviewed into the allowlist and R15. |
 | 38106800664 | `74bb1f7` | Push job on the light profile (MOD-D30): one new finding, a `DELETE` on `UP_UNIQUE_STR_SEGMENT__UIDS` that the audit didn't re-plan. The primary key serves it, and the table had grown after `ANALYZE` (fixed in `d43f914`). |
 | 38108477585 | `d43f914` | Green. PostgreSQL 18 at 1/100: 3,242,266 rows in 246 s, 131 Playwright specs passed, 355 statements, 182,553 executions, 161,682 executed plans. The audit passed (0 failing, 51 allowlisted). The seeded-fault run failed the audit with all three expected findings: seq-scan and fk-no-index on `UP_PORTLET_PREF`, duplicate-index on `UP_USER`. |
+| 51270974039 | `b94f1cfb2` | Landing 30 adds specs for the old admin pages. They found 3 statements of the portal that no spec had run before, now reviewed into the allowlist (R1, R6, R7), and a spec's own `LIKE` query, now a range. |
 
 The audit now fails when its plan log doesn't contain a plan. A capture problem can't pass unnoticed again.
 
