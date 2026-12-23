@@ -166,6 +166,10 @@ const STRING_MASKS = [
     // UUIDs are generated (analytics event ids, request ids, CSRF tokens in some forms).
     // By construction (UUID.randomUUID); the CSRF token in action URLs is one.
     [/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '{uuid}'],
+    // uPortal 6 writes the CSRF token as 96 characters that change on every request, where 5.17
+    // wrote a UUID. Masked as the UUID was, so that the recorded URLs still match.
+    // By construction (XorCsrfTokenRequestAttributeHandler: random bytes, base64url).
+    [/(_csrf=)[0-9A-Za-z_-]{96}(?![0-9A-Za-z_-])/g, '$1{uuid}'],
     // Transient portlet subscribe ids (search.ctf1) count up per session in the order portlets are
     // first rendered, and portlets render on parallel worker threads.
     // Seen: search.ctf1 and search.ctf2 for faculty in the stand-in's self-check on 2026-10-10.

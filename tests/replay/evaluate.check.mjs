@@ -233,3 +233,14 @@ test("the entity type id in a person's principal key is a generated id", () => {
     assert.equal(run(recorded, now('PERSON.admin'), []).failed, true);
     assert.equal(run(recorded, now('13.staff'), []).failed, true);
 });
+
+test('the CSRF token in an action URL may have the form of 5.17 or of 6, and nothing else', () => {
+    // 5.17 writes a UUID. 6 writes 96 characters of base64url that change on every request.
+    const path = '/uPortal/p/search/max/render.uP';
+    const to = (token) => normaliseResponse({ status: 302, headers: new Headers({ location: `/uPortal/p/search/max/action.uP?_csrf=${token}&pP_a=b` }), setCookies: [], body: Buffer.alloc(0) }, origin);
+    const recorded = [{ ...exchange('student', path, 302), response: to('0b1f7a52-6d2e-4c57-9a43-1f0e8d7c6b5a') }];
+    const now = (token) => run(recorded, [{ ...recorded[0], response: to(token) }], []).failed;
+    assert.equal(now('Ab-_'.repeat(24)), false);
+    assert.equal(now('Ab-_'.repeat(23)), true, 'a shorter text');
+    assert.equal(now(''), true, 'no token');
+});
