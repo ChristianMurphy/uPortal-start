@@ -26,6 +26,19 @@ class PortalJdkTest {
     }
 
     @Test
+    void readsTheFeatureReleaseThatTomcatReports() {
+        final String output = "Server version: Apache Tomcat/9.0.122\nJVM Version:    ";
+        assertEquals(21, PortalJdk.parseTomcatFeatureRelease(output + "21.0.13.1+2-1-Ubuntu"));
+        assertEquals(8, PortalJdk.parseTomcatFeatureRelease(output + "1.8.0_402-b06"));
+        // What Tomcat's scripts say about a wrong directory
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        PortalJdk.parseTomcatFeatureRelease(
+                                "The JRE_HOME environment variable is not defined correctly"));
+    }
+
+    @Test
     void readsTheReleaseOfARealJdk() {
         final String java = new File(System.getProperty("java.home"), "bin/java").getPath();
         assertEquals(Runtime.version().feature(), PortalJdk.featureRelease(java));
@@ -35,8 +48,8 @@ class PortalJdkTest {
 
     @Test
     void refusesAnOlderJdk() {
-        assertNull(PortalJdk.problem(21, List.of(21, 25), "java"));
-        final String problem = PortalJdk.problem(11, List.of(21, 25), "/jdk-11/bin/java");
+        assertNull(PortalJdk.problem(21, List.of(21, 25), "java", "JAVA_HOME"));
+        final String problem = PortalJdk.problem(11, List.of(21, 25), "/jdk-11/bin/java", "JAVA_HOME");
         assertTrue(problem.contains("Java 11 (/jdk-11/bin/java)"), problem);
         assertTrue(problem.contains("JAVA_HOME at a JDK 21"), problem);
     }

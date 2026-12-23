@@ -26,7 +26,7 @@ The following software packages are required for working with uPortal-start:
 
 Download and install the **latest JDK 21 release**.  Make sure you select the full JDK;  _a JRE is
 not sufficient!_  Point `JAVA_HOME` at it:  Tomcat, HSQLDB and the uPortal-start CLI tools run on
-that JDK.
+that JDK.  If `JRE_HOME` is set, Tomcat uses it instead, so unset it or point it at the same JDK.
 
 The Gradle Wrapper runs Gradle on a JDK 21 too (see `gradle/gradle-daemon-jvm.properties`),
 whichever JDK `JAVA_HOME` points to.  Gradle finds JDKs installed in the usual places for your OS, with SDKMAN!,

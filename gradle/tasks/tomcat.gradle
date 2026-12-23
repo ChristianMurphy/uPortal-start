@@ -1,5 +1,7 @@
 import org.apache.tools.ant.filters.ReplaceTokens
 
+import org.apereo.portal.start.jdk.PortalJdk
+
 repositories {
     mavenLocal()
     mavenCentral()
@@ -203,6 +205,13 @@ task tomcatStart() {
         String portalHome = rootProject.ext['buildProperties'].getProperty('portal.home')
         logger.lifecycle("Starting Tomcat servlet container in ${serverHome}")
         String executable = isWindows ? 'cmd' : './catalina.sh'
+
+        // Tomcat prefers JRE_HOME to JAVA_HOME, and setenv may set either, so ask Tomcat's own script
+        File serverBin = file("${serverHome}/bin")
+        List<String> versionCommand = isWindows ? ['cmd', '/c', 'catalina.bat', 'version'] : [executable, 'version']
+        checkPortalJavaVersion(PortalJdk.tomcatFeatureRelease(versionCommand, serverBin), "${serverBin}, started by catalina",
+                'JRE_HOME, or JAVA_HOME if JRE_HOME is not set,')
+
         ant.exec(dir: "${serverHome}/bin", executable: executable, spawn: true) {
             env(key: "PORTAL_HOME", value: file(portalHome).getCanonicalPath()) // Must be absolute
             if (isWindows) {

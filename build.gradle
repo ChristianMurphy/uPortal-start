@@ -42,8 +42,12 @@ ext {
      * import/export tools.  Like Tomcat's catalina.sh, it comes from JAVA_HOME (or the PATH), so the
      * whole portal runs on one JDK, which need not be the JDK that runs Gradle itself (see
      * gradle/gradle-daemon-jvm.properties).
+     *
+     * Reading portalJava checks its version first, so every task that starts a JVM with it is
+     * covered, whatever the task's name.
      */
-    portalJava = System.getenv('JAVA_HOME') ? new File(System.getenv('JAVA_HOME'), 'bin/java').path : 'java'
+    portalJavaCommand = System.getenv('JAVA_HOME') ? new File(System.getenv('JAVA_HOME'), 'bin/java').path : 'java'
+    portalJava = "${-> checkedPortalJava()}"
     /*
      * The JVM options of the data import/export tools.  Tomcat's catalina.sh opens these packages
      * itself, and these JVMs start without them.  Without them, on JDK 17 and later, the steps
@@ -110,15 +114,10 @@ if(customTasks.isFile()) {
 }
 
 /*
- * Before compiling Java, and before starting any of the portal's JVMs, ensure that the portal's
- * Java version is correct.
+ * Before compiling Java, ensure that the portal's Java version is correct.  The tasks that start the
+ * portal's JVMs check it themselves (portalJava and tomcatStart).
  */
 apply plugin: 'java'
 compileJava {
     dependsOn javaVersionCheck
-}
-allprojects {
-    tasks.matching { it.name in ['hsqlStart', 'tomcatStart', 'dataInit', 'dataImport', 'dataExport', 'dataDelete'] }.configureEach {
-        dependsOn rootProject.tasks.named('javaVersionCheck')
-    }
 }
