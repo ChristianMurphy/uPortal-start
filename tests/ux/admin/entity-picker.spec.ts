@@ -1,10 +1,12 @@
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
+import { defect } from "../utils/known-defect";
 import {
   deletePortlet,
   exportedPortlet,
   publishPortlet,
+  TEXT_PORTLET,
   uniqueFname,
 } from "../utils/published-portlets";
 import { isAdminPage } from "../utils/ux-admin-utils";
@@ -17,9 +19,6 @@ import { PortletAdministrationPage } from "./pages/portlet-administration.page";
  * entity-selector/selector.html in an admin page. The specs of
  * these tools use it to pick one entry. This one adds taking an entry out,
  * browsing, a search without a result, Back and Cancel.
- *
- * The comments that begin with "Defect, note row" give the row under "Proposed
- * LOG rows" in docs/developer/modernization/notes/admin-portlet-specs.md.
  *
  * The changes are to a portlet that the test publishes. In Groups
  * Administration the tests only pick, and store nothing.
@@ -41,7 +40,7 @@ test.describe("Entity picker", () => {
       await loginViaApi(admin, config.users.admin);
       fname = uniqueFname("pick");
       title = `Title of ${fname}`;
-      await publishPortlet(admin, { fname, title, portletName: "Snooper" });
+      await publishPortlet(admin, { fname, title, ...TEXT_PORTLET });
     });
 
     test.afterEach(async () => {
@@ -103,8 +102,10 @@ test.describe("Entity picker", () => {
       await portlets.save();
       await expect(portlets.registry).toBeVisible();
       const stored = await exportedPortlet(admin, fname);
-      // Defect, note row "Portlet Administration"
-      expect(stored).toContain("<category>Development</category>");
+      expect(
+        stored,
+        defect("Portlet Administration", "expect Library, not Development"),
+      ).toContain("<category>Development</category>");
       expect(stored).not.toContain("<category>Library</category>");
     });
 
@@ -153,14 +154,12 @@ test.describe("Entity picker", () => {
     const groups = await GroupsAdministrationPage.open(page);
     const picker = await groups.pickGroup();
     await expect(picker.selections).toHaveText(["Nothing Selected"]);
-    // Defect, note row "Entity picker"
     await picker.addMember("Staff");
     await picker.addMember("Faculty");
-    await expect(picker.selections).toHaveText([
-      "Nothing Selected",
-      "Staff",
-      "Faculty",
-    ]);
+    await expect(
+      picker.selections,
+      defect("Entity picker", "expect the second choice only"),
+    ).toHaveText(["Nothing Selected", "Staff", "Faculty"]);
   });
 
   test("shows the portal's error when no group was chosen (defect)", async ({
@@ -169,7 +168,9 @@ test.describe("Entity picker", () => {
     const groups = await GroupsAdministrationPage.open(page);
     const picker = await groups.pickGroup();
     await picker.leave("Next");
-    // Defect, note row "Entity picker"
-    await expect(groups.error).toBeVisible();
+    await expect(
+      groups.error,
+      defect("Entity picker", "expect the picker again, with a message"),
+    ).toBeVisible();
   });
 });

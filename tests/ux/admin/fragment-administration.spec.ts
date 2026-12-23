@@ -1,6 +1,7 @@
 import { test, expect, APIRequestContext, Page } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
+import { defect } from "../utils/known-defect";
 import {
   Account,
   grantPortlet,
@@ -138,8 +139,10 @@ test.describe("Fragment Administration", () => {
     const fragments = await FragmentAdministrationPage.open(page);
     await fragments.go();
 
-    // Defect, note row "Fragment Administration"
-    await expect(fragments.refusal).toBeVisible();
+    await expect(
+      fragments.refusal,
+      defect("Fragment Administration", "expect the list again, no error"),
+    ).toBeVisible();
     await expectSignedInAs(page, account);
   });
 });

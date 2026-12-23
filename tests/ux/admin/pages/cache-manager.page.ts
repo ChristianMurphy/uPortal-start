@@ -1,4 +1,4 @@
-import { Locator, Page } from "@playwright/test";
+import { expect, Locator, Page } from "@playwright/test";
 import { clickToLoad, openPortlet } from "../../utils/ux-admin-utils";
 
 /*
@@ -30,14 +30,16 @@ export class CacheManagerPage {
   }
 
   /** The number that the statistics show for a property. */
-  statistic(property: string): Locator {
-    return this.content
+  async count(property: string): Promise<number> {
+    const cell = this.content
       .getByRole("row")
       .filter({
         has: this.page.getByRole("cell", { name: property, exact: true }),
       })
       .getByRole("cell")
       .nth(1);
+    await expect(cell).toHaveText(/^\d+$/);
+    return Number(await cell.textContent());
   }
 
   async openStatistics(name: string): Promise<void> {

@@ -129,18 +129,24 @@ Each made the spec fail at the line in the last column.
 | `translator.spec.ts` | languages, portlets, a portlet's texts, a translation and a message that aren't saved | the languages show their codes | `English` is missing |
 | `snooper.spec.ts` | the request, its headers, the languages | the method shows the protocol | `GET` expected, `HTTP/1.1` received |
 | `portlet-marketplace.spec.ts` | list, categories, search, details, link, add to a tab, favorite, a portlet the user may not see, a rating that isn't saved | every Details link opens Calendar | `Bookmarks` expected, `Calendar` received |
-| `statistics.spec.ts` | list of reports, CSV tables, reports and chart data that fail | the list leaves out the first report | `Concurrent Users` is missing |
+| `statistics.spec.ts` | list of reports, CSV tables, today's sign-ins, reports and chart data that fail | the list leaves out the first report | `Concurrent Users` is missing |
 | `portal-activity.spec.ts` | counts for guests, hide and show, without searches | today's total shows `-` | a number expected |
+| the same | | the counts of the groups are left out | no group within three minutes |
 | `dynamic-skin.spec.ts` | the settings, save, cancel, the form shown twice, no style sheet with compiled colors | the checkbox sends `no` | `true` expected, `no` stored |
+| the same | | colors 2 to 6 aren't in the form | `#222222` expected, an empty value stored |
 | `user-details.spec.ts` | a search without a result, attributes, groups, permissions, become the user, reset the layout, passwords that differ | Reset Layout sends the cancel event | the message that the layout was reset is missing |
 | the same | | the first profile sends the cancel event | "You are swapped as" is missing |
 | `portlet-editing.spec.ts` | edit, cancel, missing title, maintenance and back, own configuration, cancel a removal | every state sends PUBLISHED | `MAINTENANCE` expected, `PUBLISHED` shown |
 | `permissions-lookup.spec.ts` | deny, take back, grant on a group and on a portlet, ask what someone may do | every decision sends GRANT | `DENY` expected, `GRANT` received |
-| `cache-manager.spec.ts` | SQL rows kept and emptied, cancel, statistics, the question before all caches | Cancel empties the cache | the second account appears too early |
+| `cache-manager.spec.ts` | SQL rows kept and emptied, cancel, hits and misses that go up, the question before all caches | Cancel empties the cache | the second account appears too early |
+| the same | | the hits, or the misses, always show 0 | more than 0 expected |
 | `entity-picker.spec.ts` | add, take out, browse, search, Save, Back and Cancel in the shared picker | Cancel sends the save event | the group `Staff` is stored |
 
-A comment that begins with "Defect, note row" marks each assertion about broken behaviour in the new
-specs. It gives the "Area" of a row in the last table of this note.
+Each assertion about broken behavior in the new specs has a message from `defect()` in
+`tests/ux/utils/known-defect.ts`. It gives the "Area" of a row in the last table of this note, and says
+what the test has to expect once the defect is fixed.
+
+Specs that need any portlet publish one of the Simple Content Portlet, which the rewrite keeps.
 
 `forgot-password.spec.ts` existed, and it now also covers an account without an email address and a
 blank name.
@@ -148,16 +154,16 @@ blank name.
 ## Runs
 
 * Local, on HSQLDB with uPortal `29f02cbbf` built from source, Chromium revision 1243 (Playwright
-  1.64.0 asks for 1248) and about 13 GB of memory available. The specs of `tests/ux/admin`, the new
-  ones in `tests/ux/portlets`, and the two password specs passed three times in a row on `fa627b997`
-  with two workers and without retries (82 tests each). An earlier series started on a new database.
-  It passed twice, and the third run found the "Welcome" match described below.
-* `npm run lint` passed on `fa627b997`.
+  1.64.0 asks for 1248) and about 12 GB of memory available. The specs of `tests/ux/admin`, the new
+  ones in `tests/ux/portlets`, and the two password specs passed three times in a row on a new
+  database, with two workers and without retries (91 tests each).
+* The same specs on a portal with the fixes of `fix/admin-portlet-regressions`: only the seven tests
+  about the fixed defects failed. Each said what to expect instead.
+* `npm run lint` passes.
 * Integration run 51234585695, started by hand on `cbe34d18e`. The harness, the copy from
   MariaDB, the query budgets, the cluster and the CAS job passed. Playwright on HSQLDB and on
   PostgreSQL 18 passed 591 tests each. One test failed in both, "adds a portlet to the user's page and
   to the favorites": the page also showed a related portlet called Welcome. `fa627b997` fixes it.
-* Integration run 51238423021, started by hand on `fa627b997`, hadn't started when this was written.
 * `tenant-manager-changes.red.spec.ts` passed alone, before the last reset of the local database. No CI
   run covers it.
 
@@ -208,6 +214,11 @@ blank name.
   message inside the form, and the place is below the form.
 * Permissions Manager: the answer to "Does ... have ...?" lists every permission of the person. Its
   heading gives the one that was asked for.
+* Permissions Manager and its API: a group that a permission is for can appear as its key, such as
+  `local.35`, in place of its name. `EntityTargetProviderImpl` tries its entity types in the order of a
+  `HashSet` of enum values, which can differ with each start of the portal. When people come first, a
+  group's key is taken for a user. I saw it after one start, for every such request. The specs passed
+  after the earlier ones.
 * Portlet Administration: changing the functional name to the one of another portlet gave no error
   of its own in the form, next to the errors for the title and the name. I didn't save such a form
   without the other errors.
@@ -217,6 +228,10 @@ blank name.
 * Portlet Administration: another category for a published portlet isn't stored. The form shows the
   new one, and after Save the definition and the picker have the old one. Changed groups are stored. I
   didn't look into why.
+
+* Import/Export API: `DELETE api/entity/portlet-definition/<fname>` answers 500 for a portlet that has
+  a rating, because the table `UP_PORTLET_RATING` still refers to it. Portlet Administration
+  deletes the ratings first, so the Marketplace spec removes its portlet there.
 
 ## Paths without a spec
 
@@ -241,6 +256,7 @@ blank name.
 | MOD-I? | Tenants | The quickstart lacks a group and a portlet that the tenant templates refer to, and adding a tenant aborts. Removing one leaves fragments and groups behind. | Open |
 | MOD-I? | User Administration | The empty form of a new user stores an account with a blank name. | Open |
 | MOD-I? | Fragment Administration | "Go" without a choice signs an administrator in as a new user called NONE. | Open |
-| MOD-I? | Permissions, Directory | "Show me" without a choice does nothing, and its answer isn't filtered. A search with `*` finds nobody. | Open |
+| MOD-I? | Permissions, Directory | "Show me" without a choice does nothing, and its answer isn't filtered. After some starts of the portal, a group appears as its key. A search with `*` finds nobody. | Open |
 | MOD-I? | Entity picker | It takes several groups where one is asked for, fails without a choice, and doesn't let a stored choice be clicked out. | Open. For `feat/admin-shared-pickers`. |
 | MOD-I? | Portlet Administration | Another category for a published portlet isn't stored. | Open |
+| MOD-I? | Import/Export API | A portlet with a rating can't be deleted, and the answer is 500. `deleteData()` in `PortletDefinitionImporterExporter` doesn't delete the ratings, although `removePortletDefinition()` in the same class does. | Open |

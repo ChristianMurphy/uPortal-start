@@ -1,4 +1,4 @@
-import { Locator, Page } from "@playwright/test";
+import { expect, Locator, Page } from "@playwright/test";
 import {
   clickToLoad,
   isAdminPage,
@@ -69,6 +69,13 @@ export class PortletAdministrationPage {
 
   async askToRemove(title: string): Promise<void> {
     await this.follow(title, "Delete");
+  }
+
+  /** Remove the portlet, with its ratings and permissions. */
+  async remove(title: string): Promise<void> {
+    await this.askToRemove(title);
+    await this.press("Remove Portlet");
+    await expect(this.text(`Portlet ${title} has been removed.`)).toBeVisible();
   }
 
   text(text: string): Locator {

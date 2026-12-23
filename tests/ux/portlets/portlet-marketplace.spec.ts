@@ -1,17 +1,19 @@
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
+import { defect } from "../utils/known-defect";
 import {
   Account,
   grantPortlet,
   importLocalAccount,
 } from "../utils/local-account-utils";
 import {
-  deletePortlet,
   publishPortlet,
+  TEXT_PORTLET,
   uniqueFname,
 } from "../utils/published-portlets";
 import { layoutTabs } from "../utils/layout-api";
+import { PortletAdministrationPage } from "../admin/pages/portlet-administration.page";
 import {
   MarketplaceEntryPage,
   MarketplacePage,
@@ -41,14 +43,26 @@ test.describe("Portlet Marketplace", () => {
 
   let admin: APIRequestContext;
   let account: Account;
+  /** The titles of the portlets that the test published. */
+  let rated: string[];
 
   test.beforeEach(async ({ playwright }) => {
+    rated = [];
     admin = await playwright.request.newContext();
     await loginViaApi(admin, config.users.admin);
     account = await importLocalAccount(admin, "market", "Mia");
   });
 
-  test.afterEach(async () => {
+  test.afterEach(async ({ browser }) => {
+    // The API can't delete a portlet with a rating, so this uses the tool
+    for (const title of rated) {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      await loginViaUrl(page, config.users.admin);
+      const portlets = await PortletAdministrationPage.open(page);
+      await portlets.remove(title);
+      await context.close();
+    }
     await admin.dispose();
   });
 
@@ -77,8 +91,10 @@ test.describe("Portlet Marketplace", () => {
     await loginViaUrl(page, account);
     const marketplace = await MarketplacePage.open(page);
     await marketplace.search.pressSequentially("bookmarks");
-    // Defect, note row "Marketplace"
-    await expect(marketplace.noMatch).toBeVisible();
+    await expect(
+      marketplace.noMatch,
+      defect("Marketplace", "expect Bookmarks in the list"),
+    ).toBeVisible();
 
     await marketplace.search.fill("");
     await marketplace.search.pressSequentially("demonstration");
@@ -137,34 +153,27 @@ test.describe("Portlet Marketplace", () => {
 
   test("doesn't save a rating (defect)", async ({ page }) => {
     const fname = uniqueFname("market");
-    await publishPortlet(admin, {
-      fname,
-      title: `Rated ${fname}`,
-      portletName: "Snooper",
-    });
-    try {
-      await grantPortlet(admin, account.username, fname, [
-        "SUBSCRIBE",
-        "BROWSE",
-      ]);
-      await loginViaUrl(page, account);
-      let details = await MarketplaceEntryPage.open(page, fname);
-      await expect(details.text("(0 reviews)")).toBeVisible();
-      await expect(details.ownStars("4 stars")).not.toBeChecked();
+    const title = `Rated ${fname}`;
+    await publishPortlet(admin, { fname, title, ...TEXT_PORTLET });
+    rated.push(title);
+    await grantPortlet(admin, account.username, fname, ["SUBSCRIBE", "BROWSE"]);
+    await loginViaUrl(page, account);
+    let details = await MarketplaceEntryPage.open(page, fname);
+    await expect(details.text("(0 reviews)")).toBeVisible();
+    await expect(details.ownStars("4 stars")).not.toBeChecked();
 
-      await details.rate("4 stars");
-      await expect(details.ownStars("4 stars")).toBeChecked();
-      await details.review.fill("Useful");
-      await details.submitRating();
-      // Defect, note row "Marketplace"
-      await expect(details.text("Browse By")).toBeVisible();
+    await details.rate("4 stars");
+    await expect(details.ownStars("4 stars")).toBeChecked();
+    await details.review.fill("Useful");
+    await details.submitRating();
+    await expect(
+      details.text("Browse By"),
+      defect("Marketplace", "expect the thanks, and the rating below"),
+    ).toBeVisible();
 
-      details = await MarketplaceEntryPage.open(page, fname);
-      await expect(details.text("(0 reviews)")).toBeVisible();
-      await expect(details.ownStars("4 stars")).not.toBeChecked();
-      await expect(details.review).toHaveValue("");
-    } finally {
-      await deletePortlet(admin, fname);
-    }
+    details = await MarketplaceEntryPage.open(page, fname);
+    await expect(details.text("(0 reviews)")).toBeVisible();
+    await expect(details.ownStars("4 stars")).not.toBeChecked();
+    await expect(details.review).toHaveValue("");
   });
 });
