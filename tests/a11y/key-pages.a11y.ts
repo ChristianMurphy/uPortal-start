@@ -140,6 +140,16 @@ const KEY_PAGES: KeyPage[] = [
     path: "admin/fragment-audit",
   },
   {
+    name: "admin-tenant-manager",
+    user: "admin",
+    path: "admin/tenant-manager",
+  },
+  {
+    name: "admin-tenant-manager-add",
+    user: "admin",
+    path: "admin/tenant-manager/add",
+  },
+  {
     name: "student-maximized-portlet",
     user: "student",
     path: "p/what-is-uportal/max/render.uP",

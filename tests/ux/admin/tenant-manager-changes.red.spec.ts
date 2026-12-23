@@ -10,8 +10,11 @@ import { exportedAccount, importXml } from "../utils/local-account-utils";
 import { TenantManagerPage } from "./pages/tenant-manager.page";
 
 /*
- * How Tenant Manager adds, changes and removes a tenant today
- * (TenantManagerController). tenant-manager.spec.ts has the checks of its form.
+ * How Tenant Manager adds, changes and removes a tenant.
+ * tenant-manager.spec.ts has the checks of its form. The spec passed on the
+ * portlet before uPortal made it an admin page. The page asks before it
+ * removes a tenant on a page of its own, where the portlet had a dialog, and
+ * an update has no question any more.
  *
  * Normal runs leave it out, although it passes, because it can't share a
  * portal with other specs: removing a tenant leaves its fragments and groups in
@@ -159,11 +162,25 @@ test.describe("Tenant Manager changes", () => {
     await expect(tenants.field("Tenant Org Value")).toHaveValue("second-org");
     await tenants.cancel();
 
-    expect(await tenants.remove(name, "dismiss")).toBe(
-      `Are you sure you want to delete tenant ${name} and all its data?`,
-    );
+    // The template data of a second tenant would overwrite the first one's
+    await tenants.add();
+    await tenants.field("Name:").fill(name);
+    await tenants.submit();
+    await expect(
+      tenants.problem("Another tenant has this name. Enter a different one."),
+    ).toBeVisible();
+    await tenants.cancel();
+
+    await tenants.askToRemove(name);
+    await expect(
+      tenants.problem(
+        `Are you sure you want to delete tenant ${name} and all its data?`,
+      ),
+    ).toBeVisible();
+    await tenants.cancel();
     await expect(row).toBeVisible();
-    await tenants.remove(name, "accept");
+    await tenants.askToRemove(name);
+    await tenants.confirmRemoval();
     await expect(tenants.heading).toHaveText("Report: Remove tenant");
     await expect(
       tenants.message(`Tenant ${name} was successfully removed`),

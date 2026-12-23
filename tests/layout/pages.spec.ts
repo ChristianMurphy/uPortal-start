@@ -76,6 +76,8 @@ const VISITORS: Visitor[] = [
       "fragment-admin": "admin/fragment-admin",
       "fragment-admin-exit": "admin/fragment-admin-exit",
       "fragment-audit": "admin/fragment-audit",
+      "tenant-manager": "admin/tenant-manager",
+      "tenant-manager-add": "admin/tenant-manager/add",
     },
   },
 ];
