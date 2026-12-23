@@ -49,10 +49,18 @@ subprojects {
         shell "org.jasig.portal:uPortal-soffit-connector:${uPortalVersion}"
         shell "org.jasig.portal:uPortal-utils-jmx:${uPortalVersion}"
 
-        shell portletApiDependency
         shell servletApiDependency
-
-        shell "org.apache.portals.pluto:pluto-container-driver-api:${plutoVersion}"
+        if (rootProject.findProperty('jakartaTransform') != null) {
+            // The deployed WARs name jakarta.servlet, and so do uPortal's builds of these APIs
+            shell 'jakarta.servlet:jakarta.servlet-api:6.0.0'
+            impexp 'jakarta.servlet:jakarta.servlet-api:6.0.0'
+            ['portlet-api', 'container-api', 'container-driver-api'].each {
+                shell("org.jasig.portal:uPortal-pluto-${it}:${uPortalVersion}") { transitive = false }
+            }
+        } else {
+            shell portletApiDependency
+            shell "org.apache.portals.pluto:pluto-container-driver-api:${plutoVersion}"
+        }
         shell "javax.ccpp:ccpp:${ccppVersion}"
     }
 

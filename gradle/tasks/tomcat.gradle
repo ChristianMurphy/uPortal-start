@@ -33,7 +33,15 @@ dependencies {
     // Without their dependencies: the three jars depend only on each other, and uPortal's on JSpecify
     sharedPlutoJars.each { shared(it) { transitive = false } }
     shared "org.apereo.service.persondir:person-directory-api:${personDirectoryVersion}"
-    shared "${portletApiDependency}"
+    /*
+     * With -PjakartaTransform, uPortal's own build of the portlet API:  it is compiled against
+     * jakarta.servlet, and Apache's names javax.servlet.
+     */
+    if (findProperty('jakartaTransform') != null) {
+        shared("org.jasig.portal:uPortal-pluto-portlet-api:${uPortalVersion}") { transitive = false }
+    } else {
+        shared "${portletApiDependency}"
+    }
     /*
      * With -PjakartaTransform (docs/jakarta-war-transform.md), the JSR-250 API that Tomcat 9's lib
      * provides and Tomcat 10.1's doesn't:  six bundled WARs package none, and without it Spring
