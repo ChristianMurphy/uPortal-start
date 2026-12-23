@@ -7,6 +7,10 @@ the Playwright specs cover today and adds the specs that are missing.
 Read from uPortal `29f02cbbf` and uPortal-start `835cb4c54`. The column "Spec today" includes the
 specs of this branch.
 
+A second branch, `test/admin-portlet-specs-after-fixes`, is on top of this one. Its specs expect the
+fixes of uPortal's `fix/admin-portlet-regressions` (`274c666f5`), and fail on a uPortal without them.
+Stage the two together. This copy of the note describes the state with the fixes.
+
 ## How to read the tables
 
 * **Published as** gives the functional name (fname) in `data/base` or `data/quickstart`.
@@ -28,7 +32,7 @@ specs of this branch.
 | ExitFragmentAdministration | `fragment-admin-exit` | `fragment-administration.spec.ts` | none known | none | S (35) |
 | Favorites | `favorites` | `favorites.spec.ts` | none known | `up-favorites` | done |
 | WebComponent | many fnames | `web-component-channel.spec.ts` | none known | is the channel type | keep |
-| PortletMarketplace | `portletmarketplace` | `portlet-marketplace.spec.ts` | a saved rating (broken today), screenshots, release notes | none | L (1777, 619) |
+| PortletMarketplace | `portletmarketplace` | `portlet-marketplace.spec.ts` | screenshots, release notes | none | L (1777, 619) |
 | FragmentAdministration | `fragment-admin` | `fragment-administration.spec.ts` | none known | none | S (51) |
 | ImportExportPortlet | `ImportExportPortlet` | `import-export.spec.ts` | other entity types, a file that can't be imported | none | M (405, 148) |
 | IFrame | `uportal-home-page` | render only | the frame's address and its attributes | none | S (32, 149) |
@@ -39,7 +43,7 @@ specs of this branch.
 | PortalAdministration | `portal-administration` | render only | the links to the tools, the skin link | none | S (114) |
 | PermissionsAdministration | `permissionsmanager` | `permissions-manager.spec.ts`, `permissions-lookup.spec.ts` | breadcrumbs | none | L (1281) |
 | SqlQuery | not published | `sql-query.spec.ts`, `cache-manager.spec.ts` | both charts | none | M (500, 379) |
-| Statistics | `statistics` | `statistics.spec.ts` | the reports' forms and charts (broken today) | none | L (611, 2614) |
+| Statistics | `statistics` | `statistics.spec.ts` | the drawn charts | none | L (611, 2614) |
 | PortalActivity | `portal-activity` | `portal-activity.spec.ts` | the list of searches | none | M (120, 406) |
 | Snooper | `snooper` | `snooper.spec.ts` | none known | none | S (179) |
 | UserLocale | `user-locales-selector` | `user-locale.spec.ts`, `user-locale-component.spec.ts` | none known | `up-user-locale` | done |
@@ -55,7 +59,7 @@ specs of this branch.
 | Login | `login` | `uportal-auth.spec.ts`, `forgot-password.spec.ts` | the choice of a profile, the user name that stays after a refusal | none | S (104) |
 | JspInvoker | `login-launcher`, `logout-launcher`, `personalization-gallery`, `portal-greeting`, `sitemap`, `tenant-portal-administration` | `per-role-pages.spec.ts` checks some of the pages | the gallery's actions, the tenant administrator's links | none | M (610, 165) |
 | ForgotPassword | `forgot-password` | `forgot-password.spec.ts` | none known | none | S (114) |
-| Translator | `translator` | `translator.spec.ts` | a saved translation (broken today) | none | M (179, 535) |
+| Translator | `translator` | `translator.spec.ts` | none known | none | M (179, 535) |
 | GoogleAnalytics | `google-analytics-config` | render only | the config form, what each page then sends | none | M (441, 256) |
 | backgroundPreference | `background-preference` | `background-preference.spec.ts` | none known | `up-background-preference` | done |
 | TenantManager | `tenant-manager` | `tenant-manager.spec.ts`, and `tenant-manager-changes.red.spec.ts`, which normal runs leave out | the action that mails the tenant's administrator | none | M (398, 434) |
@@ -126,15 +130,15 @@ Each made the spec fail at the line in the last column.
 | `directory.spec.ts` | attributes and their links, part of a name, no result | every attribute is labelled Title | the Department row is missing |
 | `tenant-manager-changes.red.spec.ts` | add, change, remove, the questions before a change | the list shows the contact's address in place of the user name | the link with the user name is missing |
 | `tenant-manager.spec.ts` | missing fields, what was entered stays | the form drops the name after an error | `abc` expected, an empty field received |
-| `translator.spec.ts` | languages, portlets, a portlet's texts, a translation and a message that aren't saved | the languages show their codes | `English` is missing |
+| `translator.spec.ts` | languages, portlets, a portlet's texts, a saved translation, a saved message, a message without a value | the languages show their codes | `English` is missing |
 | `snooper.spec.ts` | the request, its headers, the languages | the method shows the protocol | `GET` expected, `HTTP/1.1` received |
-| `portlet-marketplace.spec.ts` | list, categories, search, details, link, add to a tab, favorite, a portlet the user may not see, a rating that isn't saved | every Details link opens Calendar | `Bookmarks` expected, `Calendar` received |
-| `statistics.spec.ts` | list of reports, CSV tables, today's sign-ins, reports and chart data that fail | the list leaves out the first report | `Concurrent Users` is missing |
+| `portlet-marketplace.spec.ts` | list, categories, search, details, link, add to a tab, favorite, a portlet the user may not see, a saved rating with quotes in the title and the review | every Details link opens Calendar | `Bookmarks` expected, `Calendar` received |
+| `statistics.spec.ts` | list of reports, each report's form, CSV tables, today's sign-ins, the chart's data | the list leaves out the first report | `Concurrent Users` is missing |
 | `portal-activity.spec.ts` | counts for guests, hide and show, without searches | today's total shows `-` | a number expected |
 | the same | | the counts of the groups are left out | no group within three minutes |
 | `dynamic-skin.spec.ts` | the settings, save, cancel, the form shown twice, no style sheet with compiled colors | the checkbox sends `no` | `true` expected, `no` stored |
 | the same | | colors 2 to 6 aren't in the form | `#222222` expected, an empty value stored |
-| `user-details.spec.ts` | a search without a result, attributes, groups, permissions, become the user, reset the layout, passwords that differ | Reset Layout sends the cancel event | the message that the layout was reset is missing |
+| `user-details.spec.ts` | a search without a result, attributes, groups, permissions, become the user, reset the layout, passwords that differ, a blank user name | Reset Layout sends the cancel event | the message that the layout was reset is missing |
 | the same | | the first profile sends the cancel event | "You are swapped as" is missing |
 | `portlet-editing.spec.ts` | edit, cancel, missing title, maintenance and back, own configuration, cancel a removal | every state sends PUBLISHED | `MAINTENANCE` expected, `PUBLISHED` shown |
 | `permissions-lookup.spec.ts` | deny, take back, grant on a group and on a portlet, ask what someone may do | every decision sends GRANT | `DENY` expected, `GRANT` received |
@@ -153,6 +157,14 @@ blank name.
 
 ## Runs
 
+These two are for the specs of `test/admin-portlet-specs-after-fixes`:
+
+* The nine changed and new tests failed on uPortal `29f02cbbf`, each at the check for its fix.
+* The specs that the first run below lists passed three times in a row on uPortal `274c666f5`, on a
+  new database (93 tests each).
+
+The others are for `test/admin-portlet-specs`:
+
 * Local, on HSQLDB with uPortal `29f02cbbf` built from source, Chromium revision 1243 (Playwright
   1.64.0 asks for 1248) and about 12 GB of memory available. The specs of `tests/ux/admin`, the new
   ones in `tests/ux/portlets`, and the two password specs passed three times in a row on a new
@@ -169,9 +181,10 @@ blank name.
 
 ## Defects in today's portlets
 
-* Fragment Administration: "Go" without a choice sends `NONE` as the owner's name. An administrator
-  who may impersonate everyone is then signed in as a user called NONE, whom the portal creates. A
-  user with limited permissions gets the portal's error, and the spec records that.
+The fixes removed the defects of Statistics, the Translator and the Marketplace, the blank user name
+and "Go" without a choice. The note `admin-portlet-regressions.md` in uPortal has their causes. These
+are left:
+
 * Tenant Manager: no tenant can be added in the quickstart. The templates refer to the group "Respondr
   Theme Users" and the portlet `weather`, which the quickstart data lacks. The import then aborts and
   leaves about 35 entities behind, and the tenant isn't in the list. The spec imports both first.
@@ -182,32 +195,12 @@ blank name.
 * Directory: the label says "* supported", but a search with `*` finds nobody.
 * SQL Query: the labels of the config form aren't tied to its fields. The page object finds the
   fields by their `name`.
-* Translator: it can't save anything. `modern-translator.js` reads `form.action`, and each form has a
-  hidden field called `action`. The browser returns that field in place of the address. The script
-  then posts to `[object HTMLInputElement]`, gets HTTP 400. The page doesn't show the error. `getAttribute("action")`
-  would fix the address. I didn't check whether the server then accepts the form, which the script
-  sends as `multipart/form-data`.
-* Translator: the original title isn't shown above the translated one. The script fills only the
-  first of two elements with the same class.
-* Portlet Marketplace: no rating can be saved. `entry.jsp` calls jQuery's `modal()`, which Bootstrap 5
-  no longer adds, and the script stops there with `$(...).modal is not a function`. The Submit button
-  then loads the list with the rating in the address.
-* Portlet Marketplace: "Search Portlets" searches the categories only. `view.jsp` chains the search
-  to `column(3)`, and DataTables applies it to that column.
-* Statistics: no report can be opened. `reportGraph.jsp:76` uses `commandName` on `form:form`, which
-  Spring 5 removed. With `modelAttribute` in the deployed file, the form of Login Totals appeared.
-* Statistics: the data for the charts fails with HTTP 503 ("Java 8 date/time type
-  `java.time.LocalDate` not supported by default"), since the move to `java.time`. The CSV and HTML
-  tables of the same data work.
 * Dynamic Respondr Skin: with "Dynamic Skins" on, the page loses the skin's style sheet. The portlet
   compiles LESS, and `defaultSkin` is a SCSS file now. The log says that `defaultSkin.less` doesn't
   exist. On the portal's own skin portlet that would affect every page. `playwrightSkin`, which is
   still LESS, didn't compile either. I didn't look into why.
 * Dynamic Respondr Skin: the config form is on the page twice, because the portlet also writes it
   into the page's head. The colors are always visible, because Bootstrap 5 has no class `hidden`.
-* User Administration: saving the empty form of a new user stores a local account whose user name is
-  blank, and then shows the portal's error (`NullPointerException`). The next empty form gets
-  "Username is already in use". No spec saves the empty form, because the account would stay.
 * User Administration: an IMPERSONATE grant on a user, imported as XML, didn't appear in the tab
   "Permissions on" that user. I didn't look into why.
 * Permissions Manager: "Show me" without a choice does nothing. The script looks for the place of its
@@ -243,19 +236,15 @@ blank name.
 * The mail that a new tenant's administrator gets.
 * Portal Administration, IFrame, Image, Error, Google Analytics, the pages of JspInvoker and the
   Soffit Connector. They weren't in the brief. The first four are small.
-* A rating and a translation that are saved, since neither works today.
 
 ## Proposed LOG rows (MOD-I?)
 
+The rows for the fixed defects are in uPortal's note `admin-portlet-regressions.md`.
+
 | Row | Area | Issue | Proposed status |
 | --- | --- | --- | --- |
-| MOD-I? | Statistics | No report opens, because `reportGraph.jsp` uses `commandName`, which Spring 5 removed. The chart data fails too, because its JSON has `java.time` dates. | Open. Both are regressions of the 6.0 upgrades. |
 | MOD-I? | Skins | With "Dynamic Skins" on, the page doesn't load the skin's style sheet, because `defaultSkin` is SCSS and the portlet compiles LESS. | Open. Decide whether 6.0 keeps the feature. |
-| MOD-I? | Translator | It can't save a translation, because the script posts to `[object HTMLInputElement]`. | Open |
-| MOD-I? | Marketplace | It can't save a rating, because the script stops at Bootstrap's old `modal()`. The search looks at categories only. | Open |
 | MOD-I? | Tenants | The quickstart lacks a group and a portlet that the tenant templates refer to, and adding a tenant aborts. Removing one leaves fragments and groups behind. | Open |
-| MOD-I? | User Administration | The empty form of a new user stores an account with a blank name. | Open |
-| MOD-I? | Fragment Administration | "Go" without a choice signs an administrator in as a new user called NONE. | Open |
 | MOD-I? | Permissions, Directory | "Show me" without a choice does nothing, and its answer isn't filtered. After some starts of the portal, a group appears as its key. A search with `*` finds nobody. | Open |
 | MOD-I? | Entity picker | It takes several groups where one is asked for, fails without a choice, and doesn't let a stored choice be clicked out. | Open. For `feat/admin-shared-pickers`. |
 | MOD-I? | Portlet Administration | Another category for a published portlet isn't stored. | Open |
