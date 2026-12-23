@@ -1,6 +1,7 @@
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
+import { defect } from "../utils/known-defect";
 import { importLocalAccount } from "../utils/local-account-utils";
 import { DirectoryPage } from "./directory.page";
 
@@ -92,7 +93,9 @@ test.describe("Directory", () => {
     await importLocalAccount(admin, "directory", firstName);
     const directory = await DirectoryPage.open(page);
     await directory.search(`${firstName}*`);
-    // Defect, note row "Permissions, Directory"
-    await expect(directory.noResults).toBeVisible();
+    await expect(
+      directory.noResults,
+      defect("Permissions, Directory", "expect the account that matches"),
+    ).toBeVisible();
   });
 });

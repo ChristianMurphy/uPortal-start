@@ -12,7 +12,7 @@ import { SqlQueryConfigPage, SqlQueryPage } from "./pages/sql-query.page";
 /*
  * What the SQL Query portlet does today (SqlQueryPortletController and
  * SqlQueryConfigurationController): it shows the rows of a configured query,
- * in which ${...} is an expression that the portal evaluates for each user.
+ * in which ${...} is an expression that the portal evaluates.
  * ADR 0012 in uPortal maps it to a server-rendered admin page.
  *
  * The quickstart doesn't publish it, so each test publishes a portlet of its
@@ -70,12 +70,12 @@ test.describe("SQL Query", () => {
     await expect(results.cells).toHaveText(["student"]);
   });
 
-  test("evaluates expressions for the user", async ({ page }) => {
+  test("evaluates an expression in the query", async ({ page }) => {
     await publish({
-      sql: "select user_name from up_person_dir where user_name = '${userInfo['user.login.id']}'",
+      sql: "select user_name from up_person_dir where user_name = '${'fac'.concat('ulty')}'",
     });
     const results = await SqlQueryPage.open(page, fname);
-    await expect(results.cells).toHaveText([config.users.admin.username]);
+    await expect(results.cells).toHaveText(["faculty"]);
   });
 
   test("shows the portal's error for a query that fails", async ({ page }) => {

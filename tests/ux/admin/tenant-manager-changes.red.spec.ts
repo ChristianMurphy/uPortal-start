@@ -5,6 +5,7 @@ import {
   loginViaUrl,
   sessionCsrfHeaders,
 } from "../utils/ux-general-utils";
+import { defect } from "../utils/known-defect";
 import { exportedAccount, importXml } from "../utils/local-account-utils";
 import { TenantManagerPage } from "./pages/tenant-manager.page";
 
@@ -12,7 +13,7 @@ import { TenantManagerPage } from "./pages/tenant-manager.page";
  * How Tenant Manager adds, changes and removes a tenant today
  * (TenantManagerController). tenant-manager.spec.ts has the checks of its form.
  *
- * This is a red spec, which normal runs leave out, because it can't share a
+ * Normal runs leave it out, although it passes, because it can't share a
  * portal with other specs: removing a tenant leaves its fragments and groups in
  * the database. Run it with RUN_RED_SPECS=1 against a portal of your own, and
  * run dataInit afterwards.
@@ -167,9 +168,9 @@ test.describe("Tenant Manager changes", () => {
     await expect(
       tenants.message(`Tenant ${name} was successfully removed`),
     ).toBeVisible();
-    // Defect, note row "Tenants"
     await expect(
       tenants.message("Unable to delete the following entities"),
+      defect("Tenants", "expect no such message, and run this in normal runs"),
     ).toBeVisible();
     await tenants.done();
     await expect(row).toHaveCount(0);

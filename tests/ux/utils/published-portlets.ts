@@ -19,6 +19,17 @@ export interface PublishedPortlet {
   preferences?: Record<string, string>;
 }
 
+/**
+ * A portlet that shows a fixed text, for specs that need any portlet. It's a
+ * webapp of its own, so the rewrite of uPortal's built-in portlets keeps it.
+ */
+export const FIXED_TEXT = "The text of a spec's portlet";
+export const TEXT_PORTLET = {
+  webapp: "/SimpleContentPortlet",
+  portletName: "cms",
+  preferences: { content: FIXED_TEXT },
+};
+
 let portletCount = 0;
 
 /**
@@ -80,12 +91,17 @@ export async function exportedPortlet(
   return response.text();
 }
 
+/**
+ * Delete the portlet as admin. uPortal answers 500 for a portlet that has a
+ * rating. Portlet Administration can remove such a portlet.
+ */
 export async function deletePortlet(
   admin: APIRequestContext,
   fname: string,
 ): Promise<void> {
-  await admin.delete<unknown>(
+  const response = await admin.delete<unknown>(
     `${config.url}api/entity/portlet-definition/${fname}`,
     { headers: await sessionCsrfHeaders(admin) },
   );
+  expect(response.status(), `delete ${fname}`).toBe(204);
 }

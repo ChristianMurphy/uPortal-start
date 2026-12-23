@@ -5,7 +5,9 @@ import { openPortlet } from "../utils/ux-admin-utils";
 import {
   deletePortlet,
   exportedPortlet,
+  FIXED_TEXT,
   publishPortlet,
+  TEXT_PORTLET,
   uniqueFname,
 } from "../utils/published-portlets";
 import { PortletAdministrationPage } from "./pages/portlet-administration.page";
@@ -17,7 +19,7 @@ import { PortletAdministrationPage } from "./pages/portlet-administration.page";
  * portlet-manager Web Flow with the edit-portlet subflow). ADR 0012 in uPortal
  * maps the tool to a server-rendered admin page.
  *
- * Each test publishes the portlet it edits, a Snooper or a SQL Query.
+ * Each test publishes the portlet it edits, one with a fixed text or a SQL Query.
  */
 test.describe("Portlet Administration: editing", () => {
   test.describe.configure({ timeout: 90_000 });
@@ -31,7 +33,7 @@ test.describe("Portlet Administration: editing", () => {
     await loginViaApi(admin, config.users.admin);
     fname = uniqueFname("edit");
     title = `Title of ${fname}`;
-    await publishPortlet(admin, { fname, title, portletName: "Snooper" });
+    await publishPortlet(admin, { fname, title, ...TEXT_PORTLET });
     await loginViaUrl(page, config.users.admin);
   });
 
@@ -92,7 +94,7 @@ test.describe("Portlet Administration: editing", () => {
     await expect(portlets.portlet(title)).toContainText("MAINTENANCE");
     let content = await openPortlet(page, fname);
     await expect(content).toContainText("Out of Service");
-    await expect(content).not.toContainText("HTTP Request");
+    await expect(content).not.toContainText(FIXED_TEXT);
 
     portlets = await PortletAdministrationPage.open(page);
     await portlets.edit(title);
@@ -100,7 +102,7 @@ test.describe("Portlet Administration: editing", () => {
     await portlets.state("Published").check();
     await portlets.save();
     content = await openPortlet(page, fname);
-    await expect(content).toContainText("HTTP Request");
+    await expect(content).toContainText(FIXED_TEXT);
   });
 
   test("goes on to the portlet's own configuration", async ({ page }) => {
