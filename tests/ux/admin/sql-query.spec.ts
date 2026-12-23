@@ -1,7 +1,6 @@
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
-import { importLocalAccount } from "../utils/local-account-utils";
 import {
   deletePortlet,
   exportedPortlet,
@@ -21,11 +20,10 @@ import { SqlQueryConfigPage, SqlQueryPage } from "./pages/sql-query.page";
  * local accounts of the quickstart. Databases differ in the case of column
  * names, so the tests ignore it.
  *
- * Not covered: the two chart views, which load Google's chart library.
+ * cache-manager.spec.ts covers the cache of the rows. Not covered: the two
+ * chart views, which load Google's chart library.
  */
 const USER_COLUMN = /^user_name/i;
-const CACHE =
-  "org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults";
 const ADMIN_AND_STUDENT =
   "select user_name from up_person_dir where user_name in ('student', 'admin') order by user_name";
 
@@ -84,25 +82,6 @@ test.describe("SQL Query", () => {
     await publish({ sql: "select nothing from no_such_table" });
     const cause = await SqlQueryPage.openFailing(page, fname);
     await expect(cause).toBeVisible();
-  });
-
-  test("keeps the rows only when a cache is configured", async ({ page }) => {
-    const prefix = `sqlrow-${Date.now()}`;
-    const sql = `select user_name from up_person_dir where user_name like '${prefix}%' order by user_name`;
-    const first = await importLocalAccount(admin, prefix, "Rowan");
-
-    await publish({ sql, cacheName: CACHE });
-    let results = await SqlQueryPage.open(page, fname);
-    await expect(results.cells).toHaveText([first.username]);
-
-    const second = await importLocalAccount(admin, prefix, "Rowena");
-    results = await SqlQueryPage.open(page, fname);
-    await expect(results.cells).toHaveText([first.username]);
-
-    // Without a cache name, every view runs the query
-    await publish({ sql, cacheName: "" });
-    results = await SqlQueryPage.open(page, fname);
-    await expect(results.cells).toHaveText([first.username, second.username]);
   });
 
   test("an administrator changes the query", async ({ page }) => {
