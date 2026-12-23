@@ -1170,11 +1170,12 @@ jobs:
   staged-mark:
     name: Record the pass for this tree
     needs: [staged, uportal, playwright, playwright-cas, harness, playwright-database, migrate, cluster, query-budgets]
-    # A topic push (<type>/<topic>) skips some jobs by design (G-index and the replay when the push
-    # doesn't touch what they test), so there a skipped job counts
+    # success() also refuses a job that got no runner. Its result is neither 'failure' nor
+    # 'cancelled'. A topic push (<type>/<topic>) skips some jobs by design (G-index and the replay
+    # when the push doesn't touch what they test), so there a skipped job counts
     if: >-
-      ${{ !cancelled() && needs.staged.outputs.mark == 'true' && !contains(needs.*.result, 'failure')
-      && !contains(needs.*.result, 'cancelled') && (needs.staged.outputs.kind == 'topic' || !contains(needs.*.result, 'skipped')) }}
+      ${{ needs.staged.outputs.mark == 'true' && (success() || (needs.staged.outputs.kind == 'topic'
+      && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
