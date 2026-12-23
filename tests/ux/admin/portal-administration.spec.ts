@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { config } from "../../general-config";
-import { openPortlet } from "../utils/ux-admin-utils";
+import { clickToLoad, openPortlet } from "../utils/ux-admin-utils";
 import { loginViaUrl } from "../utils/ux-general-utils";
 
 /*
@@ -58,18 +58,37 @@ test.describe("Portal Administration", () => {
     ).toBeVisible();
   });
 
-  test("links to the skin's settings", async ({ page }) => {
+  test("opens the skin's settings in a window over the page", async ({
+    page,
+  }) => {
     await loginViaUrl(page, config.users.admin);
     const content = await openPortlet(page, FNAME);
-    const link = content.getByRole("link", { name: "Manage This Skin" });
-    await expect(link).toBeVisible();
-    const href = (await link.getAttribute("href")) ?? "";
-    await page.goto(new URL(href, page.url()).href);
-    await expect(
-      page.locator(
-        ".up-portlet-wrapper.dynamic-respondr-skin [name='PREFdynamicSkinEnabled']",
-      ),
-    ).not.toHaveCount(0);
+    const skin = page.locator(
+      "head link[rel='stylesheet'][href*='/skins/respondr/']",
+    );
+    await expect(skin).toHaveCount(1);
+    await content.getByRole("link", { name: "Manage This Skin" }).click();
+
+    const forms = page.locator("form:has([name='PREFdynamicSkinName'])");
+    const window = page.getByRole("dialog");
+    await expect(window.locator(forms)).toBeVisible();
+    await expect(forms).toHaveCount(1);
+    await expect(skin).toHaveCount(1);
+
+    // The skin's own values again, because every page uses them
+    const posts: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().includes("/action.uP")) {
+        posts.push(request.postData() ?? "");
+      }
+    });
+    await clickToLoad(page, window.getByRole("button", { name: "Save" }));
+    expect(
+      posts.filter((data) => data.includes("PREFdynamicSkinName")),
+    ).toHaveLength(1);
+    await expect(skin).toHaveCount(1);
+    await expect(forms).toHaveCount(0);
+    await expect(page.locator("div.user-name")).toBeVisible();
   });
 
   for (const role of ["student", "staff", "faculty"] as const) {
