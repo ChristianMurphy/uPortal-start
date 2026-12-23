@@ -1,5 +1,6 @@
 import { Locator, Page } from "@playwright/test";
 import { clickToLoad, openPortlet } from "../../utils/ux-admin-utils";
+import { EntityPickerPage } from "./entity-picker.page";
 
 /*
  * Portlet Administration (fname portlet-admin): the registry of portlets, the
@@ -69,6 +70,22 @@ export class PortletAdministrationPage {
   /** The radio button of a state such as Maintenance. */
   state(name: string): Locator {
     return this.content.getByRole("radio", { name, exact: true });
+  }
+
+  async editPrincipals(): Promise<EntityPickerPage> {
+    return this.pick("Edit Principals");
+  }
+
+  async editCategories(): Promise<EntityPickerPage> {
+    return this.pick("Edit Categories");
+  }
+
+  private async pick(button: string): Promise<EntityPickerPage> {
+    await clickToLoad(
+      this.page,
+      this.content.getByRole("button", { name: button }),
+    );
+    return new EntityPickerPage(this.page, this.content);
   }
 
   async save(): Promise<void> {
