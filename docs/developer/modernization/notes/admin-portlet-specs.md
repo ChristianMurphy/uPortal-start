@@ -1,0 +1,102 @@
+# Handoff: admin-portlet-specs (specs of the built-in portlets before their rewrite)
+
+The branch is `test/admin-portlet-specs`, in uPortal-start only. ADR 0012 in uPortal replaces
+uPortal's built-in portlets with server-rendered pages and web components. This branch lists what
+the Playwright specs cover today and adds the specs that are missing.
+
+Read from uPortal `29f02cbbf` and uPortal-start `835cb4c54`.
+
+## How to read the tables
+
+* **Published as** gives the functional name (fname) in `data/base` or `data/quickstart`.
+* **Render only** means that `portlet-modes.spec.ts` opens the portlet in every mode and window
+  state and checks that it renders without an error. That spec doesn't check any behaviour. It
+  opens every published portlet. The table mentions it only where nothing else covers one.
+* **Component** is the web component in `uPortal-webcomponents/src/components` that replaced the
+  portlet. The published channel is then a `WebComponent` channel, and the old portlet code still
+  exists but nothing publishes it.
+* **Size** is a guess for the rewrite from the lines of JSP, flow and controller code and the number
+  of views. S is one or two simple views. M is a few views, or one with much script. L is many views
+  or shared subflows. The numbers are JSP lines, then Java lines of the portlet's own package.
+
+## The 37 portlets
+
+| Portlet | Published as | Spec today | Missing paths | Component | Size |
+| --- | --- | --- | --- | --- | --- |
+| AttributeSwapperPortlet | `AttributeSwapper` | render only | change an attribute, reset, copy from another person, cancel the lookup | none | S (101 and the lookup) |
+| ExitFragmentAdministration | `fragment-admin-exit` | render only | shows the owner's name, Exit returns to the administrator | none | S (35) |
+| Favorites | `favorites` | `favorites.spec.ts` | none known | `up-favorites` | done |
+| WebComponent | many fnames | `web-component-channel.spec.ts` | none known | is the channel type | keep |
+| PortletMarketplace | `portletmarketplace` | render only | search, categories, details, rating and review, link, favorite, add to a tab | none | L (1777, 619) |
+| FragmentAdministration | `fragment-admin` | render only | list of fragments, choose one, choose none, a user without the permission | none | S (51) |
+| ImportExportPortlet | `ImportExportPortlet` | `import-export.spec.ts` | other entity types, a file that can't be imported | none | M (405, 148) |
+| IFrame | `uportal-home-page` | render only | the frame's address and its attributes | none | S (32, 149) |
+| Image | `admin-feature` and 5 more | render only | the image, its link and its captions | none | S (32, 86) |
+| Error | `error` | render only | the user's view and the administrator's view with the stack trace | none | S (198) |
+| GroupsAdministration | `groupsmanager` | `groups-manager.spec.ts` | permissions of a group, cancel, search from the first page | none | L (647 and the selector) |
+| PortletAdministration | `portlet-admin` | `portlet-manager.spec.ts` | edit, lifecycle states, cancel, form errors, the type's own config mode, permissions, filters | none | L (1968, 2708) |
+| PortalAdministration | `portal-administration` | render only | the links to the tools, the skin link | none | S (114) |
+| PermissionsAdministration | `permissionsmanager` | `permissions-manager.spec.ts` | look up who has what, deny and inherit, cancel, group and portlet targets | none | L (1281) |
+| SqlQuery | not published | none | results, cache, config mode, both charts | none | M (500, 379) |
+| Statistics | `statistics` | render only | list of reports, each report's form, its data and its downloads | none | L (611, 2614) |
+| PortalActivity | `portal-activity` | render only | the counts for each period, the popular searches | none | M (120, 406) |
+| Snooper | `snooper` | render only | the request, the locales | none | S (179) |
+| UserLocale | `user-locales-selector` | `user-locale.spec.ts`, `user-locale-component.spec.ts` | none known | `up-user-locale` | done |
+| ToggleResourcesAggregation | `toggle-resources-aggregation` | render only | another session has it | none | S (62) |
+| CacheManager | `cache-manager` | `user-administration.spec.ts` empties one cache with it | statistics, cancel, empty every cache | none | M (290) |
+| UserAdministration | `user-administration` | `user-administration.spec.ts` | permissions of a user, become the user, reset the layout, cancel, form errors, a search without a result | none | L (595, and edit-account 284) |
+| SelfEditAccount | `passwordmgr` | `self-edit-account.spec.ts`, `self-edit-account-component.spec.ts` | none known | `up-self-edit-account` | done |
+| ResetMyLayout | `reset-my-layout` | `reset-my-layout.spec.ts` | none known | `up-reset-my-layout` | done |
+| FragmentAudit | `fragment-audit` | render only | each fragment with its owner, precedence, audience and portlets | none | S (103) |
+| DynamicRespondrSkin | `dynamic-respondr-skin` | `custom-skin.spec.ts` checks the skin of a page | the config form: enable, choose a skin, colors, cancel | none | M (235, 651) |
+| Directory | `directory` | render only | search, no result, the maximum, the search portlet's use of it | none | S (277, 204) |
+| PopularPortlets | `popular-portlets` | `popular-portlets.spec.ts` | none known | `up-popular-portlets` | done |
+| Login | `login` | `uportal-auth.spec.ts`, `forgot-password.spec.ts` | none known | none | S (104) |
+| JspInvoker | `login-launcher`, `logout-launcher`, `personalization-gallery`, `portal-greeting`, `sitemap`, `tenant-portal-administration` | `per-role-pages.spec.ts` checks some of the pages | the gallery's actions, the tenant administrator's links | none | M (610, 165) |
+| ForgotPassword | `forgot-password` | `forgot-password.spec.ts` | an account without an email address, a blank name | none | S (114) |
+| Translator | `translator` | render only | translate a portlet's texts, translate a message | none | M (179, 535) |
+| GoogleAnalytics | `google-analytics-config` | render only | the config form, what each page then sends | none | M (441, 256) |
+| backgroundPreference | `background-preference` | `background-preference.spec.ts` | none known | `up-background-preference` | done |
+| TenantManager | `tenant-manager` | render only | add, form errors, details, update, a listener's action, remove | none | M (398, 434) |
+| SessionTimeout | `session-timeout` | `session-timeout.spec.ts` | none known | `up-session-timeout` | done |
+| Soffit Connector | not published | none in the quickstart | a page from a soffit server | none | M (no JSP) |
+
+`up-search` is the eighth component. The `search` portlet isn't in `portlet.xml` any more, and
+`search-launcher` is published as a `WebComponent` channel.
+
+"None known" means that I read the test names, not that I compared each spec with the code.
+
+## The 26 flows
+
+| Flow | Used by | Spec today | Missing paths | Size |
+| --- | --- | --- | --- | --- |
+| attribute-swapper | AttributeSwapperPortlet | none | all | S |
+| cache-manager | CacheManager | confirms the flush of one cache | statistics, cancel, flush all | M |
+| edit-account | user-manager | create, edit, name taken | cancel, passwords that differ, blank fields | M |
+| edit-group | groups-manager, and itself | create, add a member, remove | cancel, permissions | L |
+| edit-permission | permissions-administration, user-manager, edit-group | grant | deny, inherit, group and portlet targets, breadcrumbs | M |
+| edit-portlet | portlet-manager | register | edit, cancel, config mode, lifecycle dates, form errors | L |
+| entity-selector | groups-manager, edit-group, edit-permission, edit-portlet | search, browse, add | remove from the selection, back, cancel | M |
+| exit-fragment-administration | ExitFragmentAdministration | none | all | S |
+| forgot-password | ForgotPassword, local-login, reset-password | covered | an account without an email address | S |
+| fragment-administration | FragmentAdministration | none | all | S |
+| fragment-audit | FragmentAudit | none | all | S |
+| groups-manager | GroupsAdministration | create and remove | start with a search, cancel | M |
+| local-login | Login | covered | none known | S |
+| locale-selector | UserLocale, replaced | `user-locale.spec.ts` | none known | drop |
+| permissions-administration | PermissionsAdministration | browse, add, delete | look up a principal, cancel | L |
+| person-lookup | attribute-swapper, user-manager | search by any attribute | search by one attribute, no result, cancel | M |
+| portal-administration | PortalAdministration | none | all | S |
+| portlet-manager | PortletAdministration | list, filter, remove | cancel the removal | M |
+| reset-my-layout | ResetMyLayout, replaced | `reset-my-layout.spec.ts` | none known | drop |
+| reset-password | local-login | covered | none known | M |
+| reset-user-layout | reset-my-layout, user-manager | through Reset My Layout | reset by an administrator, cancel | S |
+| self-edit-account | SelfEditAccount, replaced | `self-edit-account.spec.ts` | none known | drop |
+| snooper | Snooper | none | all | S |
+| toggle-resources-aggregation | ToggleResourcesAggregation | none | another session has it | S |
+| update-password | none: no portlet maps a flow id to it | none | not reachable | drop |
+| user-manager | UserAdministration | find, create, edit, remove | permissions, become the user, reset the layout | L |
+
+`edit-permission`, `entity-selector` and `person-lookup` are used by several tools, so build their
+pages once, before the four large tools that need them (Groups, Permissions, Portlet and User
+Administration).
