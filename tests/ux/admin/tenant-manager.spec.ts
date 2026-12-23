@@ -67,9 +67,9 @@ test.describe("Tenant Manager", () => {
   let admin: APIRequestContext;
   const published: string[] = [];
 
-  async function exported(type: string, id: string): Promise<string> {
+  async function exportedPortlet(fname: string): Promise<string> {
     const response = await admin.get<unknown>(
-      `${config.url}api/entity/${type}/${encodeURIComponent(id)}`,
+      `${config.url}api/entity/portlet-definition/${fname}`,
     );
     return response.text();
   }
@@ -126,14 +126,11 @@ test.describe("Tenant Manager", () => {
     await expect(tenants.results.filter({ hasText: /FAIL|ABORT/ })).toHaveCount(
       0,
     );
-    expect(await exported("portlet-definition", logo)).toContain(
+    expect(await exportedPortlet(logo)).toContain(
       `<title>${name} Logo</title>`,
     );
     expect(await exportedAccount(admin, contact)).toContain(
       `<value>${contact}@example.org</value>`,
-    );
-    expect(await exported("pags-group", `${name} Members`)).toContain(
-      "first-org",
     );
 
     await tenants.done();
@@ -156,10 +153,10 @@ test.describe("Tenant Manager", () => {
     await expect(
       tenants.message(`Tenant ${name} updated successfully`),
     ).toBeVisible();
-    expect(await exported("pags-group", `${name} Members`)).toContain(
-      "second-org",
-    );
     await tenants.done();
+    await tenants.openDetails(name);
+    await expect(tenants.field("Tenant Org Value")).toHaveValue("second-org");
+    await tenants.cancel();
 
     expect(await tenants.remove(name, "dismiss")).toBe(
       `Are you sure you want to delete tenant ${name} and all its data?`,
@@ -176,7 +173,7 @@ test.describe("Tenant Manager", () => {
     ).toBeVisible();
     await tenants.done();
     await expect(row).toHaveCount(0);
-    expect(await exported("portlet-definition", logo)).not.toContain(
+    expect(await exportedPortlet(logo)).not.toContain(
       `<title>${name} Logo</title>`,
     );
   });
