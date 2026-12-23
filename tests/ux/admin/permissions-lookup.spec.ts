@@ -41,9 +41,11 @@ test.describe("Permissions Administration: decisions and lookup", () => {
   let account: Account;
 
   /** What is stored for the account on the permission. */
-  async function stored(): Promise<string[]> {
+  async function stored(
+    permission = "owner=UP_ERROR_CHAN&activity=VIEW",
+  ): Promise<string[]> {
     const response = await admin.get<{ permissionsList: Assignment[] }>(
-      `${config.url}api/permissionAssignments?owner=UP_ERROR_CHAN&activity=VIEW`,
+      `${config.url}api/permissionAssignments?${permission}`,
     );
     expect(response.status()).toBe(200);
     const { permissionsList } = await response.json();
@@ -91,6 +93,32 @@ test.describe("Permissions Administration: decisions and lookup", () => {
     expect(await stored()).toEqual([]);
   });
 
+  test("grants a permission on a group and on a portlet", async ({ page }) => {
+    const targets = [
+      {
+        owner: "Users",
+        permission: "Impersonate users",
+        api: "owner=UP_USERS&activity=IMPERSONATE",
+        target: "Faculty",
+      },
+      {
+        owner: "uPortal System",
+        permission: "Favorite",
+        api: "owner=UP_SYSTEM&activity=FAVORITE",
+        target: "Snooper",
+      },
+    ];
+    for (const { owner, permission, api, target } of targets) {
+      const permissions = await PermissionsManagerPage.open(page);
+      await permissions.openPermission(owner, permission);
+      await permissions.addAssignment();
+      await permissions.chooseTarget(target);
+      await permissions.choosePrincipal(account.username, account.displayName);
+      await permissions.decide(account.displayName, "GRANT");
+      expect(await stored(api)).toEqual([`GRANT ${target}`]);
+    }
+  });
+
   test("shows what someone may do", async ({ page }) => {
     await grantUsersPermission(admin, account.username, "IMPERSONATE", [
       config.users.student.username,
@@ -105,6 +133,7 @@ test.describe("Permissions Administration: decisions and lookup", () => {
       permissions.lookupHeading("Impersonate users", account.displayName),
     ).toBeVisible();
     // The owner of the permission, "Users", is the last in the alphabet
+    // Defect, note row "Permissions, Directory"
     await permissions.showLastOwners();
     const row = permissions.assignment("Impersonate users");
     await expect(row).toContainText("Users");
