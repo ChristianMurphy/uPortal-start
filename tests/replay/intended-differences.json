@@ -1670,6 +1670,48 @@
             "log": "uPortal fix/layout-json-v1 (MOD-I672)",
             "visible": true,
             "upgrading": "The first version of layout.json works again"
+        },
+        {
+            "id": "ajax-success-json-type",
+            "path": "/uPortal/api/ajax-success",
+            "method": "GET",
+            "set": "crawl",
+            "status": 200,
+            "field": "header:content-type",
+            "from": "text/plain;charset=ISO-8859-1",
+            "to": "application/json;charset=UTF-8",
+            "reason": "The answer (ajax-success-json-body) is JSON and says so.",
+            "log": "uPortal fix/api-json-answers",
+            "visible": true,
+            "upgrading": "Two APIs answer with JSON where they had single quotes"
+        },
+        {
+            "id": "ajax-success-json-body",
+            "path": "/uPortal/api/ajax-success",
+            "method": "GET",
+            "set": "crawl",
+            "status": 200,
+            "field": "body",
+            "from": "text",
+            "to": "json",
+            "reason": "5.17 answered { 'success': 'true' }, which isn't JSON because of its single quotes. The answer is {\"success\":\"true\"} now.",
+            "log": "uPortal fix/api-json-answers",
+            "visible": true,
+            "upgrading": "Two APIs answer with JSON where they had single quotes"
+        },
+        {
+            "id": "pags-error-json-body",
+            "path": "/uPortal/api/v4-3/pags/*",
+            "method": "GET",
+            "set": "crawl",
+            "status": 404,
+            "field": "body",
+            "from": "binary",
+            "to": "json",
+            "reason": "5.17 answered { 'error': 'Not Found' } for an attribute group that doesn't exist, which isn't JSON because of its single quotes. The answer is {\"error\":\"Not Found\"} now.",
+            "log": "uPortal fix/api-json-answers",
+            "visible": true,
+            "upgrading": "Two APIs answer with JSON where they had single quotes"
         }
     ]
 }
