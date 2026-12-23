@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaUrl } from "../utils/ux-general-utils";
+import { defect } from "../utils/known-defect";
 import { reportData, StatisticsPage } from "./pages/statistics.page";
 
 /*
@@ -48,6 +49,11 @@ function days(csv: string): string[] {
     .split(/\r?\n/)
     .map((line) => line.split(",")[0]);
 }
+/** The counts of the first day in the CSV table of Login Totals. */
+function firstDay(csv: string): { users: number; signIns: number } {
+  const [, users, signIns] = (csv.split(/\r?\n/)[1] ?? "").split(",");
+  return { users: Number(users), signIns: Number(signIns) };
+}
 const ONE_ROW_A_DAY = [
   '"Date"',
   `${YEAR}-01-01`,
@@ -70,8 +76,10 @@ test.describe("Statistics", () => {
     for (const report of REPORTS) {
       const statistics = await StatisticsPage.open(page);
       await statistics.openReport(report);
-      // Defect, note row "Statistics"
-      await expect(statistics.error, report).toBeVisible();
+      await expect(
+        statistics.error,
+        defect("Statistics", `expect the start date of ${report}, no error`),
+      ).toBeVisible();
       await expect(statistics.startDate, report).toHaveCount(0);
     }
   });
@@ -87,6 +95,20 @@ test.describe("Statistics", () => {
           return days(text);
         }, FIRST_COUNT)
         .toEqual(ONE_ROW_A_DAY);
+    });
+
+    test("counts today's sign-ins", async ({ page }) => {
+      let day = { users: 0, signIns: 0 };
+      await expect
+        .poll(async () => {
+          const today = new Date().toLocaleDateString("en-US");
+          const form = { ...LOGINS, start: today, end: today };
+          const { text } = await reportData(page, "logins", form, "csv");
+          day = firstDay(text);
+          return day.users;
+        }, FIRST_COUNT)
+        .toBeGreaterThan(0);
+      expect(day.signIns).toBeGreaterThanOrEqual(day.users);
     });
 
     test("gives the executions of a portlet", async ({ page }) => {
@@ -111,7 +133,9 @@ test.describe("Statistics", () => {
 
   test("can't give the data for the chart (defect)", async ({ page }) => {
     const response = await reportData(page, "logins", LOGINS);
-    // Defect, note row "Statistics"
-    expect(response.status).toBe(503);
+    expect(
+      response.status,
+      defect("Statistics", "expect status 200 and a row for each day"),
+    ).toBe(503);
   });
 });

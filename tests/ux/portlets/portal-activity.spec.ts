@@ -26,11 +26,36 @@ import { Period, PortalActivityPortlet } from "./portal-activity.page";
 const PERIODS: Period[] = ["NOW", "TODAY", "YESTERDAY"];
 
 test.describe("Portal Activity", () => {
+  let admin: APIRequestContext;
+  /** The portlets that the test published. */
+  let published: string[];
+
+  test.beforeEach(async ({ playwright }) => {
+    published = [];
+    admin = await playwright.request.newContext();
+    await loginViaApi(admin, config.users.admin);
+  });
+
+  test.afterEach(async () => {
+    for (const fname of published) await deletePortlet(admin, fname);
+    await admin.dispose();
+  });
+
   test("shows guests a count for each period that its groups don't exceed", async ({
     page,
   }) => {
-    await page.goto(config.url);
+    test.setTimeout(240_000);
     const activity = new PortalActivityPortlet(page);
+    // The sign-in before the test appears after the next count
+    await expect
+      .poll(
+        async () => {
+          await page.goto(config.url);
+          return activity.groups("TODAY").count();
+        },
+        { timeout: 180_000, intervals: [1000, 5000] },
+      )
+      .toBeGreaterThan(0);
     for (const period of PERIODS) {
       await expect(activity.total(period)).toHaveText(/^\d+$/);
       const total = Number(await activity.total(period).textContent());
@@ -54,13 +79,9 @@ test.describe("Portal Activity", () => {
     await expect(activity.total("TODAY")).toBeVisible();
   });
 
-  test("leaves out the searches when it is set to", async ({
-    page,
-    playwright,
-  }) => {
-    const admin: APIRequestContext = await playwright.request.newContext();
-    await loginViaApi(admin, config.users.admin);
+  test("leaves out the searches when it is set to", async ({ page }) => {
     const fname = uniqueFname("activity");
+    published.push(fname);
     await publishPortlet(admin, {
       fname,
       title: "Activity without searches",
@@ -69,15 +90,10 @@ test.describe("Portal Activity", () => {
         "PortalActivity.ActivityController.showSearches": "false",
       },
     });
-    try {
-      await loginViaUrl(page, config.users.admin);
-      await openPortlet(page, fname);
-      const activity = new PortalActivityPortlet(page, fname);
-      await expect(activity.total("TODAY")).toBeVisible();
-      await expect(activity.searchesHeading).toHaveCount(0);
-    } finally {
-      await deletePortlet(admin, fname);
-      await admin.dispose();
-    }
+    await loginViaUrl(page, config.users.admin);
+    await openPortlet(page, fname);
+    const activity = new PortalActivityPortlet(page, fname);
+    await expect(activity.total("TODAY")).toBeVisible();
+    await expect(activity.searchesHeading).toHaveCount(0);
   });
 });

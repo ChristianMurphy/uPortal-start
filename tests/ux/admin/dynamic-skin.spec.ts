@@ -1,6 +1,7 @@
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
+import { defect } from "../utils/known-defect";
 import {
   deletePortlet,
   exportedPortlet,
@@ -29,6 +30,15 @@ import { DynamicSkinConfigPage, skinStyles } from "./pages/dynamic-skin.page";
  * The portal's own skin portlet is on every page, so each test publishes a
  * second one, which only its own page shows.
  */
+const COLORS = [
+  "#111111",
+  "#222222",
+  "#333333",
+  "#444444",
+  "#555555",
+  "#666666",
+];
+
 test.describe("Dynamic Respondr Skin", () => {
   test.describe.configure({ timeout: 60_000 });
 
@@ -64,38 +74,46 @@ test.describe("Dynamic Respondr Skin", () => {
     const form = await DynamicSkinConfigPage.open(page, fname);
     await expect(form.enabled).not.toBeChecked();
     await expect(form.skin).toHaveValue("defaultSkin");
-    await expect(form.primaryColor).toHaveValue(/^#4065b0$/i);
-    await expect(form.linkColor).toHaveValue(/^#428bca$/i);
+    await expect(form.color(1)).toHaveValue(/^#4065b0$/i);
+    await expect(form.color(3)).toHaveValue(/^#428bca$/i);
   });
 
   test("shows the form twice, and colors that have no effect (defect)", async ({
     page,
   }) => {
     const form = await DynamicSkinConfigPage.open(page, fname);
-    // Defect, note row "Skins"
-    await expect(form.copies).toHaveCount(2);
+    await expect(
+      form.copies,
+      defect("Skins", "expect one form, and find its fields by their labels"),
+    ).toHaveCount(2);
     await expect(form.enabled).not.toBeChecked();
-    await expect(form.primaryColor).toBeVisible();
+    await expect(
+      form.color(1),
+      defect("Skins", "expect hidden colors until dynamic skins are on"),
+    ).toBeVisible();
   });
 
   test("stores the settings", async ({ page }) => {
     const form = await DynamicSkinConfigPage.open(page, fname);
     await form.enabled.check();
-    await form.primaryColor.fill("#123456");
+    for (const [index, color] of COLORS.entries())
+      await form.color(index + 1).fill(color);
     await form.save();
 
     expect(await stored("PREFdynamicSkinEnabled")).toBe("true");
-    expect(await stored("PREFcolor1")).toBe("#123456");
+    for (const [index, color] of COLORS.entries())
+      expect(await stored(`PREFcolor${index + 1}`)).toBe(color);
 
     const again = await DynamicSkinConfigPage.open(page, fname);
     await expect(again.enabled).toBeChecked();
-    await expect(again.primaryColor).toHaveValue("#123456");
+    for (const [index, color] of COLORS.entries())
+      await expect(again.color(index + 1)).toHaveValue(color);
   });
 
   test("stores nothing after Cancel", async ({ page }) => {
     const form = await DynamicSkinConfigPage.open(page, fname);
     await form.enabled.check();
-    await form.primaryColor.fill("#123456");
+    await form.color(1).fill("#123456");
     await form.cancel();
 
     expect(await stored("PREFdynamicSkinEnabled")).not.toBe("true");
@@ -114,7 +132,9 @@ test.describe("Dynamic Respondr Skin", () => {
     await form.enabled.check();
     await form.save();
     const after = await skinStyles(page, fname);
-    // Defect, note row "Skins"
-    expect(after.size).toBe(1);
+    expect(
+      after.size,
+      defect("Skins", "expect two style sheets, one with the stored colors"),
+    ).toBe(1);
   });
 });
