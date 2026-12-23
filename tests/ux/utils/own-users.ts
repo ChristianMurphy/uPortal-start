@@ -29,6 +29,7 @@ const OWN_USERS = {
   timeout: "Tess",
   locale: "Lou",
   bystander: "Bea",
+  layouterror: "Ella",
   background: "Nina",
   news: "Ned",
   // The two-session races (two-sessions.ts), one user each
