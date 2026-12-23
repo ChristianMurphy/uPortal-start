@@ -17,9 +17,11 @@ import { reportData, StatisticsPage } from "./pages/statistics.page";
  * The two tests marked as defects have to change when these are fixed.
  *
  * Not covered: the charts, which Google's chart library draws, and the
- * columns for each group. A new portal knows its groups only once it has
- * counted its events, about a minute after it starts, so the tests check the
- * days only.
+ * columns for each group.
+ *
+ * A new portal knows the groups only once it has counted its events, which it
+ * does about once a minute. Until then a table answers HTTP 503, so the tests
+ * of the tables wait for the first count.
  */
 const REPORTS = [
   "Concurrent Users",
@@ -30,14 +32,28 @@ const REPORTS = [
   "Portlets Moved to Layouts",
   "Total Tab Renders",
 ];
+// A new database knows the days from the start of the current year on
+const YEAR = new Date().getFullYear();
 const THREE_DAYS = {
-  start: "03/01/2026",
-  end: "03/03/2026",
+  start: `01/01/${YEAR}`,
+  end: `01/03/${YEAR}`,
   interval: "DAY",
 };
-const ONE_ROW_A_DAY =
-  /^"Date"[^\n]*\n2026-03-01,[^\n]*\n2026-03-02,[^\n]*\n2026-03-03,/;
 const LOGINS = { ...THREE_DAYS, totalLogins: "true", uniqueLogins: "true" };
+
+/** The first column of a CSV table: its heading, and then the days. */
+function days(csv: string): string[] {
+  return csv
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.split(",")[0]);
+}
+const ONE_ROW_A_DAY = [
+  '"Date"',
+  `${YEAR}-01-01`,
+  `${YEAR}-01-02`,
+  `${YEAR}-01-03`,
+];
 
 test.describe("Statistics", () => {
   test.beforeEach(async ({ page }) => {
@@ -59,21 +75,37 @@ test.describe("Statistics", () => {
     }
   });
 
-  test("gives the logins of each day as a table", async ({ page }) => {
-    const response = await reportData(page, "logins", LOGINS, "csv");
-    expect(response.status).toBe(200);
-    expect(response.text).toMatch(ONE_ROW_A_DAY);
-  });
+  test.describe("tables", () => {
+    test.describe.configure({ timeout: 240_000 });
+    const FIRST_COUNT = { timeout: 180_000, intervals: [1000, 5000] };
 
-  test("gives the executions of a portlet as a table", async ({ page }) => {
-    const response = await reportData(
-      page,
-      "portletExecutions",
-      { ...THREE_DAYS, portlets: "calendar", executionTypeNames: "RENDER" },
-      "csv",
-    );
-    expect(response.status).toBe(200);
-    expect(response.text).toMatch(ONE_ROW_A_DAY);
+    test("gives the logins of each day", async ({ page }) => {
+      await expect
+        .poll(async () => {
+          const { text } = await reportData(page, "logins", LOGINS, "csv");
+          return days(text);
+        }, FIRST_COUNT)
+        .toEqual(ONE_ROW_A_DAY);
+    });
+
+    test("gives the executions of a portlet", async ({ page }) => {
+      const form = {
+        ...THREE_DAYS,
+        portlets: "calendar",
+        executionTypeNames: "RENDER",
+      };
+      await expect
+        .poll(async () => {
+          const { text } = await reportData(
+            page,
+            "portletExecutions",
+            form,
+            "csv",
+          );
+          return days(text);
+        }, FIRST_COUNT)
+        .toEqual(ONE_ROW_A_DAY);
+    });
   });
 
   test("can't give the data for the chart (defect)", async ({ page }) => {
