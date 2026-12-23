@@ -51,6 +51,9 @@ async function grantManage(
   );
 }
 
+/** The region tells apart two languages with the same name. */
+const FRENCH = "French (France)";
+
 test.describe("Translator", () => {
   let admin: APIRequestContext;
   let portlet: { fname: string; title: string; description: string };
@@ -79,7 +82,7 @@ test.describe("Translator", () => {
       "Portlet",
       "Message",
     ]);
-    for (const name of ["English", "French", "Spanish"]) {
+    for (const name of ["English (United States)", FRENCH, "Spanish (Spain)"]) {
       await expect(
         translator.language.getByRole("option", { name, exact: true }),
       ).toHaveCount(1);
@@ -93,7 +96,7 @@ test.describe("Translator", () => {
     page,
   }) => {
     const translator = await TranslatorPage.open(page);
-    await translator.show("Portlet", "French");
+    await translator.show("Portlet", FRENCH);
     await translator.press(translator.entry(portlet.title));
 
     await expect(translator.heading).toHaveText(
@@ -113,7 +116,7 @@ test.describe("Translator", () => {
 
   test("saves a portlet's translation, and takes it back", async ({ page }) => {
     const translator = await TranslatorPage.open(page);
-    await translator.show("Portlet", "French");
+    await translator.show("Portlet", FRENCH);
     await translator.press(translator.entry(portlet.title));
     await translator.translation("Title").fill(ANY_TEXT);
     await translator.press(translator.submit);
@@ -127,12 +130,76 @@ test.describe("Translator", () => {
     await translator.press(translator.submit);
     await translator.press(translator.entry(portlet.title));
     await expect(translator.translation("Title")).toHaveValue(portlet.title);
+
+    // Saving without a translation, and then with one again
+    await translator.press(translator.submit);
+    await expect(translator.saved).toBeVisible();
+    await translator.press(translator.entry(portlet.title));
+    await translator.translation("Title").fill("Titre");
+    await translator.press(translator.submit);
+    await expect(translator.saved).toBeVisible();
+    await translator.press(translator.entry(portlet.title));
+    await expect(translator.translation("Title")).toHaveValue("Titre");
+  });
+
+  test("keeps what another administrator changed in the meantime", async ({
+    page,
+    browser,
+  }) => {
+    const form = `${config.url}admin/translator/portlet/fr_FR/${portlet.fname}`;
+    const first = await TranslatorPage.open(page);
+    await page.goto(form);
+
+    const context = await browser.newContext();
+    const otherPage = await context.newPage();
+    await loginViaUrl(otherPage, config.users.admin);
+    const second = await TranslatorPage.open(otherPage);
+    await otherPage.goto(form);
+    await second.translation("Title").fill("Titre");
+    await second.press(second.submit);
+    await context.close();
+
+    await first.translation("Name").fill("Nom");
+    await first.press(first.submit);
+    await page.goto(form);
+    await expect(first.translation("Title")).toHaveValue("Titre");
+    await expect(first.translation("Name")).toHaveValue("Nom");
+  });
+
+  test("saves texts of the same moment", async () => {
+    const form = `${config.url}admin/translator/portlet/fr_FR/${portlet.fname}`;
+    const headers = await sessionCsrfHeaders(admin);
+    const responses = await Promise.all(
+      ["title", "name", "description", "title", "name", "description"].map(
+        (field) =>
+          admin.post<unknown>(form, {
+            headers,
+            form: {
+              title: "",
+              shownTitle: "",
+              name: "",
+              shownName: "",
+              description: "",
+              shownDescription: "",
+              [field]: `Nouveau ${field}`,
+            },
+          }),
+      ),
+    );
+    expect(responses.map((response) => response.status())).toEqual(
+      responses.map(() => 200),
+    );
+    const reloaded = await admin.get<unknown>(form);
+    const saved = await reloaded.text();
+    for (const field of ["title", "name", "description"]) {
+      expect(saved).toContain(`Nouveau ${field}`);
+    }
   });
 
   test("saves a new message and changes it", async ({ page }) => {
     const code = `${portlet.fname}.message`;
     const translator = await TranslatorPage.open(page);
-    await translator.show("Message", "French");
+    await translator.show("Message", FRENCH);
     await translator.press(translator.addMessage);
     await translator.translation("Code").fill(code);
     await translator.translation("Value").fill("Hi {name");
@@ -226,7 +293,7 @@ test.describe("Translator", () => {
       const content = portletContent(page, "translator");
       await content
         .getByRole("combobox", { name: "Language" })
-        .selectOption({ label: "French" });
+        .selectOption({ label: FRENCH });
       await content.getByRole("button", { name: "Show" }).click();
       await content
         .getByRole("link", { name: portlet.title, exact: true })
