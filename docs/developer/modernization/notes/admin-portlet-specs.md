@@ -37,7 +37,7 @@ specs of this branch.
 | GroupsAdministration | `groupsmanager` | `groups-manager.spec.ts` | permissions of a group, cancel, search from the first page | none | L (647 and the selector) |
 | PortletAdministration | `portlet-admin` | `portlet-manager.spec.ts`, `portlet-editing.spec.ts` | publishing dates, maintenance message, filters by state and category | none | L (1968, 2708) |
 | PortalAdministration | `portal-administration` | render only | the links to the tools, the skin link | none | S (114) |
-| PermissionsAdministration | `permissionsmanager` | `permissions-manager.spec.ts`, `permissions-lookup.spec.ts` | group and portlet targets | none | L (1281) |
+| PermissionsAdministration | `permissionsmanager` | `permissions-manager.spec.ts`, `permissions-lookup.spec.ts` | breadcrumbs | none | L (1281) |
 | SqlQuery | not published | `sql-query.spec.ts`, `cache-manager.spec.ts` | both charts | none | M (500, 379) |
 | Statistics | `statistics` | `statistics.spec.ts` | the reports' forms and charts (broken today) | none | L (611, 2614) |
 | PortalActivity | `portal-activity` | `portal-activity.spec.ts` | the list of searches | none | M (120, 406) |
@@ -52,7 +52,7 @@ specs of this branch.
 | DynamicRespondrSkin | `dynamic-respondr-skin` | `dynamic-skin.spec.ts`, `custom-skin.spec.ts` | colors in a compiled skin (broken today) | none | M (235, 651) |
 | Directory | `directory` | `directory.spec.ts` | the search portlet's use of it | none | S (277, 204) |
 | PopularPortlets | `popular-portlets` | `popular-portlets.spec.ts` | none known | `up-popular-portlets` | done |
-| Login | `login` | `uportal-auth.spec.ts`, `forgot-password.spec.ts` | none known | none | S (104) |
+| Login | `login` | `uportal-auth.spec.ts`, `forgot-password.spec.ts` | the choice of a profile, the user name that stays after a refusal | none | S (104) |
 | JspInvoker | `login-launcher`, `logout-launcher`, `personalization-gallery`, `portal-greeting`, `sitemap`, `tenant-portal-administration` | `per-role-pages.spec.ts` checks some of the pages | the gallery's actions, the tenant administrator's links | none | M (610, 165) |
 | ForgotPassword | `forgot-password` | `forgot-password.spec.ts` | none known | none | S (114) |
 | Translator | `translator` | `translator.spec.ts` | a saved translation (broken today) | none | M (179, 535) |
@@ -65,7 +65,9 @@ specs of this branch.
 `up-search` is the eighth component. The `search` portlet isn't in `portlet.xml` any more, and
 `search-launcher` is published as a `WebComponent` channel.
 
-"None known" means that I read the test names, not that I compared each spec with the code.
+For a portlet with a spec of this branch, "none known" means that I compared the spec with the code.
+I read the spec of Login against its form too. For the portlets that a component has replaced, I read
+only the titles of the tests.
 
 ## The 26 flows
 
@@ -75,15 +77,15 @@ specs of this branch.
 | cache-manager | CacheManager | `cache-manager.spec.ts` | flush all | M |
 | edit-account | user-manager | create, edit, name taken, passwords that differ, cancel | custom attributes | M |
 | edit-group | groups-manager, and itself | create, add a member, remove | cancel, permissions | L |
-| edit-permission | permissions-administration, user-manager, edit-group | grant, deny, inherit | group and portlet targets, breadcrumbs | M |
+| edit-permission | permissions-administration, user-manager, edit-group | grant, deny, inherit | breadcrumbs | M |
 | edit-portlet | portlet-manager | register, edit, cancel, config mode, form errors, maintenance | publishing dates, a second functional name | L |
-| entity-selector | groups-manager, edit-group, edit-permission, edit-portlet | search, browse, add | remove from the selection, back, cancel | M |
+| entity-selector | groups-manager, edit-group, edit-permission, edit-portlet | `entity-picker.spec.ts`, and the specs of the four tools | custom groups | M |
 | exit-fragment-administration | ExitFragmentAdministration | `fragment-administration.spec.ts` | none known | S |
 | forgot-password | ForgotPassword, local-login, reset-password | `forgot-password.spec.ts` | none known | S |
 | fragment-administration | FragmentAdministration | `fragment-administration.spec.ts` | none known | S |
 | fragment-audit | FragmentAudit | `fragment-audit.spec.ts` | none known | S |
 | groups-manager | GroupsAdministration | create and remove | start with a search, cancel | M |
-| local-login | Login | covered | none known | S |
+| local-login | Login | covered | the choice of a profile | S |
 | locale-selector | UserLocale, replaced | `user-locale.spec.ts` | none known | drop |
 | permissions-administration | PermissionsAdministration | browse, add, delete, look up | cancel | L |
 | person-lookup | attribute-swapper, user-manager | search by any and by one attribute, no result, cancel | none known | M |
@@ -133,8 +135,12 @@ Each made the spec fail at the line in the last column.
 | `user-details.spec.ts` | a search without a result, attributes, groups, permissions, become the user, reset the layout, passwords that differ | Reset Layout sends the cancel event | the message that the layout was reset is missing |
 | the same | | the first profile sends the cancel event | "You are swapped as" is missing |
 | `portlet-editing.spec.ts` | edit, cancel, missing title, maintenance and back, own configuration, cancel a removal | every state sends PUBLISHED | `MAINTENANCE` expected, `PUBLISHED` shown |
-| `permissions-lookup.spec.ts` | deny, take back, ask what someone may do | every decision sends GRANT | `DENY` expected, `GRANT` received |
+| `permissions-lookup.spec.ts` | deny, take back, grant on a group and on a portlet, ask what someone may do | every decision sends GRANT | `DENY` expected, `GRANT` received |
 | `cache-manager.spec.ts` | SQL rows kept and emptied, cancel, statistics, the question before all caches | Cancel empties the cache | the second account appears too early |
+| `entity-picker.spec.ts` | add, take out, browse, search, Save, Back and Cancel in the shared picker | Cancel sends the save event | the group `Staff` is stored |
+
+A comment that begins with "Defect, note row" marks each assertion about broken behaviour in the new
+specs. It gives the "Area" of a row in the last table of this note.
 
 `forgot-password.spec.ts` existed, and it now also covers an account without an email address and a
 blank name.
@@ -205,11 +211,17 @@ blank name.
 * Portlet Administration: changing the functional name to the one of another portlet gave no error
   of its own in the form, next to the errors for the title and the name. I didn't save such a form
   without the other errors.
+* Entity picker: it takes several groups where one is asked for. "Nothing Selected" stays above them.
+  "Next" without a choice shows the portal's error (`IndexOutOfBoundsException`). A click on a stored
+  choice doesn't take it out, although a click on a new one does.
+* Portlet Administration: another category for a published portlet isn't stored. The form shows the
+  new one, and after Save the definition and the picker have the old one. Changed groups are stored. I
+  didn't look into why.
 
 ## Paths without a spec
 
 * Permissions of a group, and starting Groups Manager with a search.
-* Group and portlet targets in the form that edits a permission.
+* The breadcrumbs in the form that edits a permission, and custom groups in the picker.
 * Dates of automatic publishing and expiry, and the custom maintenance message.
 * The charts of Statistics and SQL Query, which load Google's library, and the list of searches in
   Portal Activity.
@@ -230,3 +242,5 @@ blank name.
 | MOD-I? | User Administration | The empty form of a new user stores an account with a blank name. | Open |
 | MOD-I? | Fragment Administration | "Go" without a choice signs an administrator in as a new user called NONE. | Open |
 | MOD-I? | Permissions, Directory | "Show me" without a choice does nothing, and its answer isn't filtered. A search with `*` finds nobody. | Open |
+| MOD-I? | Entity picker | It takes several groups where one is asked for, fails without a choice, and doesn't let a stored choice be clicked out. | Open. For `feat/admin-shared-pickers`. |
+| MOD-I? | Portlet Administration | Another category for a published portlet isn't stored. | Open |
