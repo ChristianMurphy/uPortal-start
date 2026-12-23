@@ -79,6 +79,11 @@ const KEY_PAGES: KeyPage[] = [
     path: "admin/cache-manager/empty-all",
   },
   {
+    name: "admin-portal-administration",
+    user: "admin",
+    path: "admin/portal-administration",
+  },
+  {
     name: "student-maximized-portlet",
     user: "student",
     path: "p/what-is-uportal/max/render.uP",
