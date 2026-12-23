@@ -194,6 +194,16 @@ const origin = 'http://localhost:8080';
 const json = (path, value) => normaliseBody(Buffer.from(JSON.stringify(value)), 'application/json', origin, path);
 const answered = (role, path, body) => ({ ...exchange(role, path, 200), response: response(200, null, body) });
 
+test('two exports of a user with the same password have the same body', () => {
+    const exported = (password) =>
+        normaliseBody(Buffer.from(`<?xml version="1.0"?><user username="student"><password>${password}</password></user>`), '', origin);
+    const first = exported(`{pbkdf2-sha256-600000}${'0123456789abcdef'.repeat(6)}`);
+    assert.deepEqual(exported(`{pbkdf2-sha256-600000}${'fedcba9876543210'.repeat(6)}`), first);
+    assert.notDeepEqual(exported(`{pbkdf2-sha256-1000}${'0123456789abcdef'.repeat(6)}`), first, 'fewer iterations');
+    assert.notDeepEqual(exported(`{pbkdf2-sha256-600000}${'0123456789abcdef'.repeat(4)}`), first, 'a shorter hash');
+    assert.notDeepEqual(exported('(MD5)mhmjKvf2F3gPizS9DrA+CsFmqj74oTSb'), first, 'an old hash');
+});
+
 test('a health check on day 1 to 9 matches its recording from a two-digit day', () => {
     // HealthCheckController writes the time with java.time's RFC_1123_DATE_TIME, in 5.17.9 and
     // in 6.0, and that formatter writes the day without a leading zero. CI run 42455427011 on
