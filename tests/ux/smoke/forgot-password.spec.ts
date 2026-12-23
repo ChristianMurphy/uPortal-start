@@ -8,6 +8,7 @@ import {
 import {
   Account,
   importLocalAccount,
+  importXml,
   loginToken,
   loginTokenIssued,
 } from "../utils/local-account-utils";
@@ -153,6 +154,30 @@ test.describe("Forgot password", () => {
     await other.close();
 
     expect(unknown).toEqual(known);
+  });
+
+  test("an account without an email address and a blank name get the same page", async ({
+    page,
+  }) => {
+    const username = `${account.username}-nomail`;
+    await importXml(
+      admin,
+      `${username}.user.xml`,
+      `<?xml version="1.0" encoding="UTF-8"?>
+<user xmlns="https://source.jasig.org/schemas/uportal/io/user" version="4.0" username="${username}">
+    <default-user>defaultTemplateUser</default-user>
+    <attribute><name>givenName</name><value>Nomail</value></attribute>
+</user>`,
+    );
+    await openForgotPassword(page);
+    await requestReset(page, username);
+    await expectNeutralPage(page);
+    // No link could be sent, so none is prepared
+    expect(await loginToken(admin, username)).toBeUndefined();
+
+    await openForgotPassword(page);
+    await requestReset(page, "");
+    await expectNeutralPage(page);
   });
 
   test("the login form opens it", async ({ page }) => {

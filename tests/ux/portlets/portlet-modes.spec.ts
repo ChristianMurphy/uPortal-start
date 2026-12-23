@@ -35,8 +35,9 @@ type Mode = BundledPortlet["modes"][number];
 
 /*
  * Portlets that other specs register for the length of a test, in parallel
- * with this one: e2e-portlet-* (portlet-manager.spec.ts), e2e-import-*
- * (import-export.spec.ts) and pluto-286-* (pluto-testsuite.spec.ts).
+ * with this one: e2e-portlet-* (portlet-manager.spec.ts), e2e-sql-*
+ * (sql-query.spec.ts), e2e-import-* (import-export.spec.ts) and pluto-286-*
+ * (pluto-testsuite.spec.ts).
  */
 const TRANSIENT_FNAME = /^(e2e-|pluto-286-)/;
 type User = Record<string, string> | undefined;

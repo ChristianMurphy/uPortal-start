@@ -1,0 +1,180 @@
+import { test, expect, APIRequestContext } from "@playwright/test";
+import { config } from "../../general-config";
+import {
+  loginViaApi,
+  loginViaUrl,
+  sessionCsrfHeaders,
+} from "../utils/ux-general-utils";
+import { exportedAccount, importXml } from "../utils/local-account-utils";
+import { TenantManagerPage } from "./pages/tenant-manager.page";
+
+/*
+ * How Tenant Manager adds, changes and removes a tenant today
+ * (TenantManagerController). tenant-manager.spec.ts has the checks of its form.
+ *
+ * This is a red spec, which normal runs leave out, because it can't share a
+ * portal with other specs: removing a tenant leaves its fragments and groups in
+ * the database. Run it with RUN_RED_SPECS=1 against a portal of your own, and
+ * run dataInit afterwards.
+ *
+ * Adding a tenant imports a set of template entities under the tenant's name:
+ * groups, users, fragments, portlets and permissions. Each change ends on a
+ * report with the result of each step.
+ *
+ * Known defects:
+ * - The templates name the group "Respondr Theme Users" and the portlet with
+ *   the fname weather, and the quickstart has neither. Without them, adding a
+ *   tenant aborts after most entities were imported. The tenant isn't listed
+ *   then, so nobody can remove them. The spec imports an empty group and a
+ *   portlet for administrators first.
+ * - Removing a tenant can't delete its fragments and groups, because the
+ *   portal has no code that deletes those types. The report says so.
+ *
+ * Not covered: the mail with the administrator's first password, which needs
+ * a mail server.
+ */
+const REQUIRED_ORG =
+  "Required; must match tenantOrg attribute of users in the tenancy";
+
+const THEME_GROUP = `<?xml version="1.0" encoding="UTF-8"?>
+<group script="classpath://org/jasig/portal/io/import-group_membership_v3-2.crn">
+  <name>Respondr Theme Users</name>
+  <entity-type>org.apereo.portal.security.IPerson</entity-type>
+  <creator>system</creator>
+  <description>Named by the tenant templates</description>
+  <children/>
+</group>`;
+const WEATHER = "weather";
+const WEATHER_PORTLET = `<?xml version="1.0" encoding="UTF-8"?>
+<portlet-definition xmlns="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:up="https://source.jasig.org/schemas/uportal" version="4.0">
+    <title>Weather</title>
+    <name>Weather</name>
+    <fname>${WEATHER}</fname>
+    <desc>Named by the tenant templates</desc>
+    <type>Portlet</type>
+    <timeout>5000</timeout>
+    <portlet-descriptor>
+        <up:webAppName>/SimpleContentPortlet</up:webAppName>
+        <up:portletName>cms</up:portletName>
+    </portlet-descriptor>
+    <category>Development</category>
+    <group>Portal Administrators</group>
+</portlet-definition>`;
+
+test.describe("Tenant Manager changes", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  let admin: APIRequestContext;
+  const published: string[] = [];
+
+  async function exportedPortlet(fname: string): Promise<string> {
+    const response = await admin.get<unknown>(
+      `${config.url}api/entity/portlet-definition/${fname}`,
+    );
+    return response.text();
+  }
+
+  test.beforeEach(async ({ page, playwright }) => {
+    admin = await playwright.request.newContext();
+    await loginViaApi(admin, config.users.admin);
+    await loginViaUrl(page, config.users.admin);
+  });
+
+  test.afterEach(async () => {
+    // A portlet that the test deleted itself isn't an error
+    for (const fname of published.splice(0)) {
+      await admin.delete<unknown>(
+        `${config.url}api/entity/portlet-definition/${fname}`,
+        { headers: await sessionCsrfHeaders(admin) },
+      );
+    }
+    await admin.dispose();
+  });
+
+  test("adds, changes and removes a tenant", async ({ page }) => {
+    await importXml(
+      admin,
+      "Respondr_Theme_Users.group-membership.xml",
+      THEME_GROUP,
+    );
+    await importXml(
+      admin,
+      `${WEATHER}.portlet-definition.xml`,
+      WEATHER_PORTLET,
+    );
+    const stamp = `${Date.now()}`.slice(-9);
+    const name = `E2E Tenant ${stamp}`;
+    // Made from the name, because the test leaves the field empty
+    const fname = `e2e_tenant_${stamp}`;
+    const contact = `e2e-tenant-admin-${stamp}`;
+    const logo = `${fname}-logo`;
+    published.push(WEATHER, logo, `${fname}-skin`);
+
+    const tenants = await TenantManagerPage.open(page);
+    await tenants.add();
+    await tenants.field("Name:").fill(name);
+    await tenants.field("Admin Contact Username:").fill(contact);
+    await tenants.field("Admin Contact Email:").fill(`${contact}@example.org`);
+    await tenants.field("Tenant Org Value").fill("first-org");
+    await tenants.resetPassword.uncheck();
+    await tenants.submit();
+
+    await expect(tenants.heading).toHaveText("Report: Add a Tenant");
+    await expect(
+      tenants.message(`Tenant ${name} created successfully`),
+    ).toBeVisible();
+    await expect(tenants.results.filter({ hasText: /FAIL|ABORT/ })).toHaveCount(
+      0,
+    );
+    expect(await exportedPortlet(logo)).toContain(
+      `<title>${name} Logo</title>`,
+    );
+    expect(await exportedAccount(admin, contact)).toContain(
+      `<value>${contact}@example.org</value>`,
+    );
+
+    await tenants.done();
+    const row = tenants.tenant(name);
+    await expect(row).toContainText(fname);
+    await expect(
+      row.getByRole("link", { name: contact, exact: true }),
+    ).toHaveAttribute("href", `mailto:${contact}@example.org`);
+
+    await tenants.openDetails(name);
+    await expect(tenants.heading).toHaveText(`Tenant Details: ${name}`);
+    await expect(tenants.field("Admin Contact Username:")).toHaveValue(contact);
+    await expect(tenants.field("Tenant Org Value")).toHaveValue("first-org");
+    await tenants.field("Tenant Org Value").fill("");
+    await tenants.update();
+    await expect(tenants.problem(REQUIRED_ORG)).toBeVisible();
+    await tenants.field("Tenant Org Value").fill("second-org");
+    await tenants.update();
+    await expect(tenants.heading).toHaveText("Report: Update Attributes");
+    await expect(
+      tenants.message(`Tenant ${name} updated successfully`),
+    ).toBeVisible();
+    await tenants.done();
+    await tenants.openDetails(name);
+    await expect(tenants.field("Tenant Org Value")).toHaveValue("second-org");
+    await tenants.cancel();
+
+    expect(await tenants.remove(name, "dismiss")).toBe(
+      `Are you sure you want to delete tenant ${name} and all its data?`,
+    );
+    await expect(row).toBeVisible();
+    await tenants.remove(name, "accept");
+    await expect(tenants.heading).toHaveText("Report: Remove tenant");
+    await expect(
+      tenants.message(`Tenant ${name} was successfully removed`),
+    ).toBeVisible();
+    // Defect, note row "Tenants"
+    await expect(
+      tenants.message("Unable to delete the following entities"),
+    ).toBeVisible();
+    await tenants.done();
+    await expect(row).toHaveCount(0);
+    expect(await exportedPortlet(logo)).not.toContain(
+      `<title>${name} Logo</title>`,
+    );
+  });
+});
