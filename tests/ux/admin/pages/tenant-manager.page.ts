@@ -39,24 +39,26 @@ export class TenantManagerPage {
     );
   }
 
-  /** Press Remove and answer the question that follows. */
-  async remove(name: string, answer: "accept" | "dismiss"): Promise<string> {
-    let question = "";
-    this.page.once("dialog", (dialog) => {
-      question = dialog.message();
-      void (answer === "accept" ? dialog.accept() : dialog.dismiss());
-    });
-    const remove = this.tenant(name).getByText("Remove", { exact: true });
-    await (answer === "accept"
-      ? clickToLoad(this.page, remove)
-      : remove.click());
-    return question;
+  /** Press Remove, which leads to a page with the question. */
+  async askToRemove(name: string): Promise<void> {
+    await clickToLoad(
+      this.page,
+      this.tenant(name).getByRole("link", { name: `Remove ${name}` }),
+    );
+  }
+
+  /** Answer the question with yes. */
+  async confirmRemoval(): Promise<void> {
+    await clickToLoad(
+      this.page,
+      this.content.getByRole("button", { name: "Remove", exact: true }),
+    );
   }
 
   // The form of a new tenant, and the details of an existing one
 
   get heading(): Locator {
-    return this.content.getByRole("heading", { level: 2 });
+    return this.content.getByRole("heading", { level: 3 });
   }
 
   field(label: string): Locator {
@@ -82,11 +84,8 @@ export class TenantManagerPage {
     );
   }
 
-  /** Save the details and confirm the question that follows. */
+  /** Save the details. */
   async update(): Promise<void> {
-    this.page.once("dialog", (dialog) => {
-      void dialog.accept();
-    });
     await clickToLoad(
       this.page,
       this.content.getByRole("button", { name: "Update Attributes" }),
@@ -96,11 +95,7 @@ export class TenantManagerPage {
   async cancel(): Promise<void> {
     await clickToLoad(
       this.page,
-      // A link when adding a tenant, and a link with the role of a button in
-      // its details
-      this.content
-        .getByRole("link", { name: "Cancel", exact: true })
-        .or(this.content.getByRole("button", { name: "Cancel", exact: true })),
+      this.content.getByRole("link", { name: "Cancel", exact: true }),
     );
   }
 
@@ -118,7 +113,7 @@ export class TenantManagerPage {
   async done(): Promise<void> {
     await clickToLoad(
       this.page,
-      this.content.getByRole("button", { name: "Done", exact: true }),
+      this.content.getByRole("link", { name: "Done", exact: true }),
     );
   }
 }
