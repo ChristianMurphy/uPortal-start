@@ -4,9 +4,10 @@ import type { PlaywrightTestConfig } from "@playwright/test";
 declare const process: { env: Record<string, string | undefined> };
 
 const config: PlaywrightTestConfig = {
-  // A *.red.spec.ts reproduces an open portal bug and fails until it is
-  // fixed. Runs leave them out unless RUN_RED_SPECS is set, as in the session
-  // that fixes the bug.
+  // Runs leave out a *.red.spec.ts unless RUN_RED_SPECS is set. There are two
+  // kinds. Most reproduce an open portal bug and fail until it is fixed.
+  // tenant-manager-changes.red.spec.ts passes, but it leaves data behind that
+  // other specs would see. The README says when to run it.
   testIgnore: process.env.RUN_RED_SPECS ? [] : ["**/*.red.spec.ts"],
   use: {
     headless: true,
