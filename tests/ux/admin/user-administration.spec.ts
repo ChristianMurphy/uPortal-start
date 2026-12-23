@@ -1,8 +1,13 @@
 import { test, expect, Locator, Page } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaUrl } from "../utils/ux-general-utils";
-import { clickToNavigate, openPortlet } from "../utils/ux-admin-utils";
+import {
+  clickToLoad,
+  clickToNavigate,
+  openPortlet,
+} from "../utils/ux-admin-utils";
 import { importLocalAccount } from "../utils/local-account-utils";
+import { PersonLookupPage } from "./pages/person-lookup.page";
 
 /*
  * User Administration (fname user-administration) is the user-manager Web
@@ -38,7 +43,7 @@ const USER_INFO_CACHE = "org.apereo.services.persondir.USER_INFO.merged";
 
 async function exportedAccount(page: Page, username: string): Promise<string> {
   const response = await page.request.get<unknown>(
-    `${config.url}api/entity/user/${username}`
+    `${config.url}api/entity/user/${username}`,
   );
   return response.text();
 }
@@ -61,14 +66,14 @@ async function flushUserInfoCache(page: Page): Promise<void> {
       .filter({
         has: page.getByRole("link", { name: USER_INFO_CACHE, exact: true }),
       })
-      .getByRole("link", { name: "Flush", exact: true })
+      .getByRole("link", { name: "Flush", exact: true }),
   );
   await expect(content).toContainText(
-    `Are you sure you want to remove all elements from ${USER_INFO_CACHE}?`
+    `Are you sure you want to remove all elements from ${USER_INFO_CACHE}?`,
   );
   await clickToNavigate(
     page,
-    content.getByRole("button", { name: "Empty Cache", exact: true })
+    content.getByRole("button", { name: "Empty Cache", exact: true }),
   );
 }
 
@@ -79,18 +84,13 @@ async function openAccount(page: Page, username: string): Promise<Locator> {
   const content = await openPortlet(page, USERS_FNAME);
   await clickToNavigate(
     page,
-    content.getByRole("link", { name: "Find an existing user" })
+    content.getByRole("link", { name: "Find an existing user" }),
   );
-  await content.getByRole("searchbox", { name: "Search Terms" }).fill(username);
-  await content.getByRole("button", { name: "Search", exact: true }).click();
-  await clickToNavigate(
-    page,
-    content
-      .locator("table tbody")
-      .getByRole("link", { name: username, exact: true })
-  );
+  const lookup = new PersonLookupPage(page, content);
+  await lookup.search(username);
+  await lookup.choose(username);
   await expect(
-    content.getByRole("heading", { name: username, exact: true })
+    content.getByRole("heading", { name: username, exact: true }),
   ).toBeVisible();
   return content;
 }
@@ -102,18 +102,18 @@ async function deleteAccount(page: Page, username: string): Promise<void> {
   const content = await openAccount(page, username);
   await clickToNavigate(
     page,
-    content.getByRole("link", { name: "Delete", exact: true })
+    content.getByRole("link", { name: "Delete", exact: true }),
   );
   await expect(
-    content.getByRole("heading", { name: `Remove User ${username}` })
+    content.getByRole("heading", { name: `Remove User ${username}` }),
   ).toBeVisible();
   await clickToNavigate(
     page,
-    content.getByRole("button", { name: "Remove", exact: true })
+    content.getByRole("button", { name: "Remove", exact: true }),
   );
   // The user-manager flow ends and starts over
   await expect(
-    content.getByRole("link", { name: "Find an existing user" })
+    content.getByRole("link", { name: "Find an existing user" }),
   ).toBeVisible();
 }
 
@@ -141,10 +141,10 @@ test.describe("User Administration", () => {
     // selectUserAction -> createLocalAccount (edit-account subflow)
     await clickToNavigate(
       page,
-      content.getByRole("link", { name: "Create a User" })
+      content.getByRole("link", { name: "Create a User" }),
     );
     await expect(
-      content.getByRole("heading", { name: "Create a User" })
+      content.getByRole("heading", { name: "Create a User" }),
     ).toBeVisible();
     // A throwaway account: the password only has to satisfy the form.
     const password = `Pw-${stamp}`;
@@ -159,7 +159,7 @@ test.describe("User Administration", () => {
       .fill(mail);
     await clickToNavigate(
       page,
-      content.getByRole("button", { name: "Save", exact: true })
+      content.getByRole("button", { name: "Save", exact: true }),
     );
 
     // saveAccount stored the account and its attributes
@@ -173,14 +173,14 @@ test.describe("User Administration", () => {
     const details = await openAccount(page, username);
     const attributes = details.locator("table tbody tr");
     await expect(attributes.filter({ hasText: "department" })).toContainText(
-      department
+      department,
     );
     await expect(attributes.filter({ hasText: "mail" })).toContainText(mail);
 
     // editUser -> edit-account subflow -> save -> viewUserDetails
     await clickToNavigate(
       page,
-      details.getByRole("link", { name: "Edit", exact: true })
+      details.getByRole("link", { name: "Edit", exact: true }),
     );
     const departmentInput = details.getByRole("textbox", {
       name: "Department",
@@ -190,10 +190,10 @@ test.describe("User Administration", () => {
     await departmentInput.fill(editedDepartment);
     await clickToNavigate(
       page,
-      details.getByRole("button", { name: "Save", exact: true })
+      details.getByRole("button", { name: "Save", exact: true }),
     );
     await expect(
-      details.getByRole("heading", { name: username, exact: true })
+      details.getByRole("heading", { name: username, exact: true }),
     ).toBeVisible();
     const edited = await exportedAccount(page, username);
     expect(edited).toContain(`<value>${editedDepartment}</value>`);
@@ -203,7 +203,7 @@ test.describe("User Administration", () => {
     await flushUserInfoCache(page);
     await openAccount(page, username);
     await expect(attributes.filter({ hasText: "department" })).toContainText(
-      editedDepartment
+      editedDepartment,
     );
 
     // Delete it
@@ -213,15 +213,20 @@ test.describe("User Administration", () => {
 
   test("refuses to create a user whose name is taken", async ({ page }) => {
     await loginViaUrl(page, config.users.admin);
-    const existing = await importLocalAccount(page.request, "useradmin", "Uma", {
-      department: "Original Department",
-    });
+    const existing = await importLocalAccount(
+      page.request,
+      "useradmin",
+      "Uma",
+      {
+        department: "Original Department",
+      },
+    );
     const before = await exportedAccount(page, existing.username);
 
     const content = await openPortlet(page, USERS_FNAME);
     await clickToNavigate(
       page,
-      content.getByRole("link", { name: "Create a User" })
+      content.getByRole("link", { name: "Create a User" }),
     );
     const password = `Pw-${stamp}`;
     await content.getByLabel("Username").fill(existing.username);
@@ -230,14 +235,14 @@ test.describe("User Administration", () => {
     await content
       .getByRole("textbox", { name: "Department", exact: true })
       .fill("Overwritten Department");
-    await clickToNavigate(
+    await clickToLoad(
       page,
-      content.getByRole("button", { name: "Save", exact: true })
+      content.getByRole("button", { name: "Save", exact: true }),
     );
 
     await expect(content).toContainText("Username is already in use");
     await expect(
-      content.getByRole("heading", { name: "Create a User" })
+      content.getByRole("heading", { name: "Create a User" }),
     ).toBeVisible();
     // The account, its password included, is as it was
     expect(await exportedAccount(page, existing.username)).toEqual(before);

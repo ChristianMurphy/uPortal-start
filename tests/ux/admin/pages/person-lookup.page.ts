@@ -2,7 +2,8 @@ import { Locator, Page } from "@playwright/test";
 import { clickToLoad } from "../../utils/ux-admin-utils";
 
 /*
- * The search for a person that other tools open (the person-lookup Web Flow).
+ * The search for a person that other tools open: the person-lookup Web Flow, or
+ * the person lookup of uPortal's admin pages (person-lookup/lookup.html).
  * `content` is the content area of the tool that opened it.
  */
 export class PersonLookupPage {
@@ -18,15 +19,23 @@ export class PersonLookupPage {
   get noResults(): Locator {
     // The table says it in other words when the search found nothing at all
     return this.content.getByText(
-      /No matching records found|No data available in table/,
+      /No matching records found|No data available in table|^No Results$/,
     );
   }
 
   /** The result for that user name. */
   result(username: string): Locator {
-    return this.content
-      .getByRole("table")
-      .getByRole("link", { name: username, exact: true });
+    const table = this.content.getByRole("table");
+    // The admin pages link the display name, with the user name beside it
+    const row = this.content
+      .locator("table.person-list")
+      .getByRole("row")
+      .filter({
+        has: this.page.getByRole("cell", { name: username, exact: true }),
+      });
+    return table
+      .getByRole("link", { name: username, exact: true })
+      .or(row.getByRole("link"));
   }
 
   /** Search the default attributes, or the one with that label. */

@@ -144,16 +144,16 @@ test.describe("User Administration: details", () => {
     const users = await UserAdministrationPage.open(page);
     await users.find(account.username);
     await users.viewPermissions();
-    await expect(
-      users.tab(`Permissions assigned to ${account.username}`),
-    ).toHaveAttribute("aria-selected", "true");
-    await expect(users.permissions.first()).toContainText("Inherited");
+    const assigned = await users.permissions(
+      `Permissions assigned to ${account.username}`,
+    );
+    await expect(assigned.first()).toContainText("Inherited");
 
-    await users.tab(`Permissions on ${account.username}`).click();
+    const on = await users.permissions(`Permissions on ${account.username}`);
     // The quickstart lets every user who is signed in see the others
-    await expect(
-      users.permissions.filter({ hasText: "Authenticated Users" }),
-    ).toContainText(/View user\s*Inherited/);
+    await expect(on.filter({ hasText: "Authenticated Users" })).toContainText(
+      /View user\s*\(?Inherited/,
+    );
   });
 
   test("refuses passwords that differ, and Cancel stores nothing", async ({
