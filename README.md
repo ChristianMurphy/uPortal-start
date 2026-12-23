@@ -21,17 +21,15 @@ uPortal-start help you manage:
 
 The following software packages are required for working with uPortal-start:
 
-  - A Java Development Kit (JDK), version 11 ([Oracle JDK 11][], [Corretto 11][], [Eclipse Temurin 11][], or [Azul Zulu 11][])
-  - A JDK, version 21, for Gradle itself (from any of the same vendors)
+  - A Java Development Kit (JDK), version 21 ([Oracle JDK 21][], [Corretto 21][], [Eclipse Temurin 21][], or [Azul Zulu 21][])
   - A suitable [Git Client][] for your OS
 
-Download and install the **latest JDK 11 release**.  Make sure you select the full JDK;  _a JRE is
+Download and install the **latest JDK 21 release**.  Make sure you select the full JDK;  _a JRE is
 not sufficient!_  Point `JAVA_HOME` at it:  Tomcat, HSQLDB and the uPortal-start CLI tools run on
 that JDK.
 
-uPortal-start builds with Gradle 9, which needs Java 17 or later to run.  Also install a JDK 21;
-the Gradle Wrapper runs Gradle on it (see `gradle/gradle-daemon-jvm.properties`) whichever JDK
-`JAVA_HOME` points to.  Gradle finds JDKs installed in the usual places for your OS, with SDKMAN!,
+The Gradle Wrapper runs Gradle on a JDK 21 too (see `gradle/gradle-daemon-jvm.properties`),
+whichever JDK `JAVA_HOME` points to.  Gradle finds JDKs installed in the usual places for your OS, with SDKMAN!,
 or by IntelliJ IDEA;  for a JDK somewhere else, add
 `org.gradle.java.installations.paths=/path/to/jdk-21` to `~/.gradle/gradle.properties`.
 
@@ -419,10 +417,10 @@ The intent is for Playwright installation and execution to be controlled by the 
 
 [Apereo uPortal]: https://www.apereo.org/projects/uportal
 [uPortal 5.0 Manual]: https://uPortal-Project.github.io/uPortal
-[Oracle JDK 11]: https://www.oracle.com/java/technologies/javase/jdk11-archive-downloads.html
-[Corretto 11]: https://docs.aws.amazon.com/corretto/latest/corretto-11-ug/downloads-list.html
-[Eclipse Temurin 11]: https://adoptium.net/temurin/releases/?version=11
-[Azul Zulu 11]: https://www.azul.com/downloads/?version=java-11-lts&package=jdk
+[Oracle JDK 21]: https://www.oracle.com/java/technologies/downloads/#java21
+[Corretto 21]: https://docs.aws.amazon.com/corretto/latest/corretto-21-ug/downloads-list.html
+[Eclipse Temurin 21]: https://adoptium.net/temurin/releases/?version=21
+[Azul Zulu 21]: https://www.azul.com/downloads/?version=java-21-lts&package=jdk
 [Git Client]: https://git-scm.com/downloads
 [Apache Tomcat Servlet Container]: https://tomcat.apache.org/
 [Maven Central]: https://search.maven.org/

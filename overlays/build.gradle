@@ -149,11 +149,11 @@ subprojects {
     }
 
     /*
-     * Classes compiled in an overlay run in the portal's JVM:  target Java 11, the version uPortal 5
+     * Classes compiled in an overlay run in the portal's JVM:  target Java 21, the version uPortal 6.0
      * is built for, whatever JDK runs Gradle.
      */
     tasks.withType(JavaCompile).configureEach {
-        options.release = 11
+        options.release = 21
     }
 
 }

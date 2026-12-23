@@ -29,9 +29,9 @@ gradle.properties.example   # canonical versions; copy to gradle.properties (git
 
 ## Java version
 
-Run the portal on **Java 11** (`11.0.30-amzn`), matching the rest of the workspace and the Tomcat 9 runtime: `JAVA_HOME` selects the JDK for Tomcat, HSQLDB and the import/export tools. Java versions are managed with [SDKMAN](https://sdkman.io/) (`sdk use java 11.0.30-amzn`). Source/config must not rely on Java 12+ behavior; overlay Java sources compile with `--release 11`.
+Run the portal on **Java 21** (`21.0.13.1.2-amzn`): `JAVA_HOME` selects the JDK for Tomcat, HSQLDB and the import/export tools. Java versions are managed with [SDKMAN](https://sdkman.io/) (`sdk env` activates the version in `.sdkmanrc`). Source/config must not rely on Java 22+ behavior. Overlay Java sources compile with `--release 21`. `javaVersionCheck` refuses any other JDK than 21 and 25.
 
-Gradle 9 itself needs Java 17+, so the Gradle daemon runs on a **JDK 21** that Gradle locates on its own (`gradle/gradle-daemon-jvm.properties`; with SDKMAN, `sdk install java` any 21.x identifier from `sdk list java`). Keep `JAVA_HOME` on 11.
+The Gradle daemon also runs on a **JDK 21** (`gradle/gradle-daemon-jvm.properties`), normally the one in `JAVA_HOME`. The build of uPortal 5.17's uPortal-start (`master`, Gradle 6.9.4), which the replay's `record` job checks out, still needs a JDK 11.
 
 ## Versions and the gradle.properties copy
 
