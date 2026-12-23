@@ -635,6 +635,8 @@
         {
             "id": "cache-manager-admin-page-status",
             "path": "/uPortal/p/cache-manager/max/render.uP",
+            "set": "suite",
+            "status": 302,
             "roles": [
                 "admin"
             ],
@@ -649,10 +651,13 @@
         {
             "id": "cache-manager-admin-page-location",
             "path": "/uPortal/p/cache-manager/max/render.uP",
+            "set": "suite",
+            "status": 302,
             "roles": [
                 "admin"
             ],
             "field": "location",
+            "from": null,
             "to": "/uPortal/admin/cache-manager",
             "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. Where the redirect leads.",
             "log": "MOD-D19",
@@ -662,10 +667,14 @@
         {
             "id": "cache-manager-admin-page-content-type",
             "path": "/uPortal/p/cache-manager/max/render.uP",
+            "set": "suite",
+            "status": 302,
             "roles": [
                 "admin"
             ],
             "field": "header:content-type",
+            "from": "text/html;charset=UTF-8",
+            "to": null,
             "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
             "log": "MOD-D19",
             "visible": true,
@@ -674,10 +683,14 @@
         {
             "id": "cache-manager-admin-page-content-encoding",
             "path": "/uPortal/p/cache-manager/max/render.uP",
+            "set": "suite",
+            "status": 302,
             "roles": [
                 "admin"
             ],
             "field": "header:content-encoding",
+            "from": "gzip",
+            "to": null,
             "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
             "log": "MOD-D19",
             "visible": true,
@@ -686,10 +699,14 @@
         {
             "id": "cache-manager-admin-page-content-language",
             "path": "/uPortal/p/cache-manager/max/render.uP",
+            "set": "suite",
+            "status": 302,
             "roles": [
                 "admin"
             ],
             "field": "header:content-language",
+            "from": "en-US",
+            "to": null,
             "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
             "log": "MOD-D19",
             "visible": true,
@@ -698,10 +715,14 @@
         {
             "id": "cache-manager-admin-page-cache-control",
             "path": "/uPortal/p/cache-manager/max/render.uP",
+            "set": "suite",
+            "status": 302,
             "roles": [
                 "admin"
             ],
             "field": "header:cache-control",
+            "from": "no-cache, max-age=0, must-revalidate",
+            "to": "no-cache, no-store, max-age=0, must-revalidate",
             "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
             "log": "MOD-D19",
             "visible": true,
@@ -710,10 +731,14 @@
         {
             "id": "cache-manager-admin-page-expires",
             "path": "/uPortal/p/cache-manager/max/render.uP",
+            "set": "suite",
+            "status": 302,
             "roles": [
                 "admin"
             ],
             "field": "header:expires",
+            "from": "{http-date}",
+            "to": "0",
             "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
             "log": "MOD-D19",
             "visible": true,
@@ -722,10 +747,14 @@
         {
             "id": "cache-manager-admin-page-vary",
             "path": "/uPortal/p/cache-manager/max/render.uP",
+            "set": "suite",
+            "status": 302,
             "roles": [
                 "admin"
             ],
             "field": "header:vary",
+            "from": "accept-encoding",
+            "to": null,
             "reason": "Cache Manager is an admin page. An administrator who opens the portlet's permalink is redirected to /uPortal/admin/cache-manager, which shows what the portlet showed. A redirect has no content type, language or encoding, and Spring Security sets its caching headers.",
             "log": "MOD-D19",
             "visible": true,
@@ -734,6 +763,8 @@
         {
             "id": "cache-manager-admin-page-body",
             "path": "/uPortal/p/cache-manager/max/render.uP",
+            "set": "suite",
+            "status": 302,
             "roles": [
                 "admin"
             ],
