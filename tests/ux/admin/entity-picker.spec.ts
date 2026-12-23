@@ -12,8 +12,9 @@ import { PortletAdministrationPage } from "./pages/portlet-administration.page";
 
 /*
  * The picker of people, groups and categories that Groups, Permissions and
- * Portlet Administration share (the entity-selector Web Flow). The specs of
- * these tools use it to pick one entry. This one adds taking an entry out,
+ * Portlet Administration share. Portlet Administration has it as the
+ * entity-selector Web Flow, and Groups Administration is an admin page with
+ * the new entity selector. The specs of these tools use it to pick one entry. This one adds taking an entry out,
  * browsing, a search without a result, Back and Cancel.
  *
  * The comments that begin with "Defect, note row" give the row under "Proposed
@@ -138,27 +139,21 @@ test.describe("Entity picker", () => {
     }
   });
 
-  test("takes two groups where one is asked for (defect)", async ({ page }) => {
+  test("takes one group where one is asked for", async ({ page }) => {
     const groups = await GroupsAdministrationPage.open(page);
     const picker = await groups.pickGroup();
-    await expect(picker.selections).toHaveText(["Nothing Selected"]);
-    // Defect, note row "Entity picker"
+    await expect(picker.nothingSelected).toBeVisible();
     await picker.addMember("Staff");
+    await expect(picker.selections).toHaveText(["Staff"]);
     await picker.addMember("Faculty");
-    await expect(picker.selections).toHaveText([
-      "Nothing Selected",
-      "Staff",
-      "Faculty",
-    ]);
+    await expect(picker.selections).toHaveText(["Faculty"]);
   });
 
-  test("shows the portal's error when no group was chosen (defect)", async ({
-    page,
-  }) => {
+  test("asks for a choice when no group was chosen", async ({ page }) => {
     const groups = await GroupsAdministrationPage.open(page);
     const picker = await groups.pickGroup();
     await picker.leave("Next");
-    // Defect, note row "Entity picker"
-    await expect(groups.error).toBeVisible();
+    await expect(groups.message).toContainText("Choose one first");
+    await expect(picker.nothingSelected).toBeVisible();
   });
 });

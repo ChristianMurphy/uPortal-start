@@ -3,7 +3,8 @@ import { clickToLoad } from "../../utils/ux-admin-utils";
 
 /*
  * The picker of people, groups, categories and portlets that other tools open
- * (the entity-selector Web Flow). `content` is the content area of the tool.
+ * (the entity-selector Web Flow, or the entity selector of an admin page).
+ * `content` is the content area of the tool.
  */
 export class EntityPickerPage {
   constructor(
@@ -13,7 +14,10 @@ export class EntityPickerPage {
 
   /** The names in "Your Selections", without the buttons below them. */
   get selections(): Locator {
-    return this.content.locator(".selection-basket").getByRole("listitem");
+    // A choice is a link in the flow. On an admin page it has a Remove button.
+    return this.content.locator(
+      ".selection-basket li > a, .selection-basket li > span",
+    );
   }
 
   heading(name: string): Locator {
@@ -53,16 +57,27 @@ export class EntityPickerPage {
   result(name: string): Locator {
     return this.content
       .locator(".search-list")
-      .getByRole("link", { name, exact: true });
+      .getByText(name, { exact: true })
+      .and(this.content.locator("a, td > span"));
+  }
+
+  /** "Nothing Selected" while the list of choices is empty. */
+  get nothingSelected(): Locator {
+    return this.content
+      .locator(".selection-basket")
+      .getByText("Nothing Selected");
   }
 
   get noResults(): Locator {
-    return this.content.getByText("No members", { exact: false });
+    return this.content.getByText("No members", { exact: false }).first();
   }
 
   /** A click on a name in "Your Selections" takes it out. */
   async takeOut(name: string): Promise<void> {
-    await this.selections.getByRole("link", { name, exact: true }).click();
+    await this.content
+      .locator(".selection-basket")
+      .getByRole("link", { name, exact: true })
+      .click();
   }
 
   /** Leave with a button such as Save, Next, Back or Cancel. */

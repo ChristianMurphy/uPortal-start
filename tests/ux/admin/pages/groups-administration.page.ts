@@ -25,8 +25,7 @@ export class GroupsAdministrationPage {
     return new EntityPickerPage(this.page, this.content);
   }
 
-  /** The portal's error, which it shows in place of the portlet. */
-  get error(): Locator {
-    return this.page.getByText("An error occurred loading this content.");
+  get message(): Locator {
+    return this.content.getByRole("alert");
   }
 }
