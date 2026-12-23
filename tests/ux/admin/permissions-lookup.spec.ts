@@ -11,15 +11,8 @@ import { PermissionsManagerPage } from "./pages/permissions-manager.page";
 /*
  * The paths of Permissions Administration that permissions-manager.spec.ts
  * leaves out: denying a permission and taking the decision back, and asking
- * whether someone has a permission (the permissions-administration Web Flow
- * with the edit-permission subflow). ADR 0012 in uPortal maps the tool to a
- * server-rendered admin page.
- *
- * Known defects:
- * - "Show me" without a choice does nothing. The page looks for the place of
- *   its message inside the form, and the place is below the form.
- * - The answer lists every permission of the person, although its heading gives
- *   the one that was asked for.
+ * whether someone has a permission . The
+ * tool is an admin page of uPortal.
  *
  * Every assignment is for an account that the test imports, so it changes
  * nothing for the users of other specs.
@@ -95,22 +88,22 @@ test.describe("Permissions Administration: decisions and lookup", () => {
     await permissions.addAssignment();
     await permissions.chooseTarget(TARGET);
     await permissions.choosePrincipal(account.username, account.displayName);
-    await expect(permissions.decision(account.displayName)).toHaveValue(
-      "INHERIT",
+    await expect(permissions.decided(account.displayName)).toHaveText(
+      /^Inherit/,
     );
     await permissions.decide(account.displayName, "DENY");
-    await expect(permissions.decision(account.displayName)).toHaveValue("DENY");
+    await expect(permissions.decided(account.displayName)).toHaveText("Deny");
     expect(await stored()).toEqual([`DENY ${TARGET}`]);
 
     permissions = await PermissionsManagerPage.open(page);
     await permissions.openPermission(OWNER, PERMISSION);
     const row = permissions.assignment(account.displayName);
-    await expect(row).toContainText("DENY");
+    await expect(row).toContainText("Deny");
     await expect(row).toContainText(TARGET);
 
     await permissions.addAssignment();
     await permissions.chooseTarget(TARGET);
-    await expect(permissions.decision(account.displayName)).toHaveValue("DENY");
+    await expect(permissions.decided(account.displayName)).toHaveText("Deny");
     await permissions.decide(account.displayName, "INHERIT");
     expect(await stored()).toEqual([]);
   });
@@ -161,9 +154,6 @@ test.describe("Permissions Administration: decisions and lookup", () => {
     await expect(
       permissions.lookupHeading("Impersonate users", account.displayName),
     ).toBeVisible();
-    // The owner of the permission, "Users", is the last in the alphabet
-    // Defect, note row "Permissions, Directory"
-    await permissions.showLastOwners();
     const row = permissions.assignment("Impersonate users");
     await expect(row).toContainText("Users");
     await expect(row).toContainText(config.users.student.displayName);

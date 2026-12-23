@@ -8,9 +8,9 @@ import {
 } from "../utils/ux-admin-utils";
 
 /*
- * Permissions Administration (fname permissionsmanager) is the
- * permissions-administration Web Flow, with the edit-permission subflow
- * and its entity-selector subflow for principals. This browses to a
+ * Permissions Administration (fname permissionsmanager) was the
+ * permissions-administration Web Flow, and is an admin page now. The page's
+ * locators are here and in pages/permissions-manager.page.ts. This browses to a
  * permission activity, grants it to a person on one target, checks the
  * assignment is listed, and removes it again.
  *
@@ -46,8 +46,8 @@ async function assignments(page: Page): Promise<PermissionAssignment[]> {
 }
 
 /*
- * Open the portlet and browse listOwners -> listActivities -> showActivity.
- * Returns the portlet content area once the assignments table has loaded.
+ * Open the page and browse from the category to the permission. Returns the
+ * page with the table of assignments.
  */
 async function openActivity(page: Page): Promise<Locator> {
   const content = await openPortlet(page, PERMISSIONS_FNAME);
@@ -72,7 +72,7 @@ async function openActivity(page: Page): Promise<Locator> {
 }
 
 function assignmentRows(content: Locator): Locator {
-  return content.locator("table.dataTable tbody tr");
+  return content.locator("table tbody tr");
 }
 
 test.describe("Permissions Administration", () => {
@@ -108,61 +108,59 @@ test.describe("Permissions Administration", () => {
     const rows = assignmentRows(content);
     await expect(rows.filter({ hasText: admin.displayName })).toHaveCount(0);
 
-    // createPermission -> selectTarget
     await clickToNavigate(
       page,
       content.getByRole("link", { name: "Add an Assignment" })
     );
-    const targetInput = content.locator("input[name='targetDisplayName']");
-    await targetInput.clear();
-    await targetInput.pressSequentially(TARGET.name.split(" ")[0]);
     await content
-      .locator(".up-autocomplete-matches")
-      .getByRole("link", { name: TARGET.name, exact: true })
-      .click();
+      .getByRole("searchbox", { name: "Find the target" })
+      .fill(TARGET.name.split(" ")[0]);
     await clickToNavigate(
       page,
-      content.getByRole("button", { name: "Submit", exact: true })
+      content.getByRole("button", { name: "Search", exact: true })
+    );
+    await clickToNavigate(
+      page,
+      content.getByRole("link", { name: TARGET.name, exact: true })
     );
 
-    // edit-permission subflow: editPermission -> choosePrinicipals
     await expect(
       content.getByRole("heading", {
         name: `Edit Assignment for ${ACTIVITY.name}`,
       })
     ).toBeVisible();
-    await expect(
-      content.getByRole("heading", { name: `With target ${TARGET.name}` })
-    ).toBeVisible();
+    await expect(content).toContainText(`With target ${TARGET.name}`);
     await clickToNavigate(
       page,
-      content.getByRole("link", { name: "Choose Principals" })
+      content.getByRole("button", { name: "Choose Principals" })
     );
     await selectEntityBySearch(content, admin.username, admin.displayName);
     await clickToNavigate(
       page,
-      content.getByRole("button", { name: "Submit", exact: true })
+      content.getByRole("button", { name: "Next", exact: true })
     );
 
-    // Back on editPermission: grant it to the new principal. The select
-    // posts the change to /api/updatePermission and redraws the tree.
+    // Back in the editor, with the new principal. Nothing is stored before Save.
     const adminAssignment = content
-      .locator(".assignment-wrapper")
-      .filter({
-        has: page.locator(".principal-name", { hasText: admin.displayName }),
-      })
-      .locator("select")
+      .locator("label")
+      .filter({ hasText: admin.displayName })
+      .getByRole("combobox")
       .first();
-    await adminAssignment.selectOption("GRANT");
-    await expect(adminAssignment).toHaveClass(/\bgrant\b/);
+    await adminAssignment.selectOption({ label: "Grant" });
+    await clickToNavigate(
+      page,
+      content.getByRole("button", { name: "Save", exact: true })
+    );
+    await expect(content.getByRole("status")).toContainText("was saved");
+    await expect(adminAssignment.locator("option:checked")).toHaveText("Grant");
 
-    // The editPermission breadcrumbs are action URLs rendered as plain
-    // links, and a GET to action.uP answers 405, so start over to see the
-    // activity's assignments again.
-    await openActivity(page);
+    await clickToNavigate(
+      page,
+      content.getByRole("link", { name: "Back", exact: true })
+    );
     const adminRow = rows.filter({ hasText: admin.displayName });
     await expect(adminRow).toContainText(TARGET.name);
-    await expect(adminRow).toContainText("GRANT");
+    await expect(adminRow).toContainText("Grant");
     expect(await assignments(page)).toContainEqual(
       expect.objectContaining({
         principalName: admin.displayName,
@@ -171,17 +169,16 @@ test.describe("Permissions Administration", () => {
       })
     );
 
-    // Remove it: showActivity -> deletePermission -> remove
     await clickToNavigate(
       page,
-      adminRow.getByRole("link", { name: "Delete", exact: true })
+      adminRow.getByRole("link", { name: /^Delete/ })
     );
     await expect(content).toContainText(
-      `You are about to remove the GRANT ${ACTIVITY.name} permission on ${TARGET.name} for ${admin.displayName}.`
+      `You are about to remove the Grant ${ACTIVITY.name} permission on ${TARGET.name} for ${admin.displayName}.`
     );
     await clickToNavigate(
       page,
-      content.getByRole("link", { name: "Remove", exact: true })
+      content.getByRole("button", { name: "Remove", exact: true })
     );
     await expect(
       content.getByRole("heading", { name: `Assignments for ${ACTIVITY.name}` })
