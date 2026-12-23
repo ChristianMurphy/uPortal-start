@@ -22,12 +22,12 @@ export class AttributeSwapperPage {
 
   private row(attribute: string): Locator {
     return this.content.getByRole("row").filter({
-      has: this.page.getByRole("cell", { name: attribute, exact: true }),
+      has: this.page.getByRole("rowheader", { name: attribute, exact: true }),
     });
   }
 
   original(attribute: string): Locator {
-    return this.row(attribute).getByRole("cell").nth(1);
+    return this.row(attribute).getByRole("cell").nth(0);
   }
 
   current(attribute: string): Locator {
@@ -42,7 +42,12 @@ export class AttributeSwapperPage {
   }
 
   otherValue(attribute: string): Locator {
-    return this.row(attribute).getByRole("cell").nth(4);
+    return this.row(attribute).getByRole("cell").nth(2);
+  }
+
+  /** What the page says after a change. */
+  get notice(): Locator {
+    return this.content.getByRole("status");
   }
 
   /** Marks the other person's value to be copied by update(). */

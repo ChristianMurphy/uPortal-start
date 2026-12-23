@@ -31,9 +31,16 @@ export class FragmentAdministrationPage {
     return names.map((name) => name.trim()).slice(1);
   }
 
-  /** What the user sees when the portal refuses the request. */
+  /** What the page says about a choice that it doesn't accept. */
   get refusal(): Locator {
-    return this.content.getByText("An error occurred loading this content.");
+    return this.content.getByText("Choose a fragment from the list.");
+  }
+
+  /** What the page says to somebody who acts as another user already. */
+  get returnFirst(): Locator {
+    return this.content.getByText(
+      "Return to your own account before you choose a fragment.",
+    );
   }
 
   async edit(fragment: string): Promise<void> {
