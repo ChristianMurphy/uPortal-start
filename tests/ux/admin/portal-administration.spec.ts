@@ -1,7 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { config } from "../../general-config";
 import { clickToLoad, openPortlet } from "../utils/ux-admin-utils";
-import { loginViaUrl } from "../utils/ux-general-utils";
+import {
+  grantPortlet,
+  grantPortletSettings,
+  importLocalAccount,
+} from "../utils/local-account-utils";
+import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
 
 /*
  * What Portal Administration does: it lists links to the administration tools.
@@ -90,6 +95,34 @@ test.describe("Portal Administration", () => {
     await expect(forms).toHaveCount(0);
     await expect(page.locator("div.user-name")).toBeVisible();
   });
+
+  for (const settings of [false, true]) {
+    test(`a user without a tool ${settings ? "who may change the skin gets that link" : "gets a sentence"}`, async ({
+      page,
+      playwright,
+    }) => {
+      const admin = await playwright.request.newContext();
+      await loginViaApi(admin, config.users.admin);
+      const user = await importLocalAccount(admin, "tools", "Tola");
+      await grantPortlet(admin, user.username, FNAME);
+      if (settings) {
+        await grantPortletSettings(
+          admin,
+          user.username,
+          "dynamic-respondr-skin",
+        );
+      }
+      await admin.dispose();
+
+      await loginViaUrl(page, user);
+      const content = await openPortlet(page, FNAME);
+      const sentence = content.getByText("You may not open any");
+      const link = content.getByRole("link", { name: "Manage This Skin" });
+      await expect(settings ? link : sentence).toBeVisible();
+      await expect(settings ? sentence : link).toBeHidden();
+      await expect(content.getByRole("heading", { level: 3 })).toHaveCount(0);
+    });
+  }
 
   for (const role of ["student", "staff", "faculty"] as const) {
     test(`${role} is sent to the home page instead`, async ({ page }) => {
