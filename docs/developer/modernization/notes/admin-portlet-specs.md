@@ -123,6 +123,9 @@ Each made the spec fail at the line in the last column.
 | `directory.spec.ts` | attributes and their links, part of a name, no result | every attribute is labelled Title | the Department row is missing |
 | `tenant-manager-changes.red.spec.ts` | add, change, remove, the questions before a change | the list shows the contact's address in place of the user name | the link with the user name is missing |
 | `tenant-manager.spec.ts` | missing fields, what was entered stays | the form drops the name after an error | `abc` expected, an empty field received |
+| `translator.spec.ts` | languages, portlets, a portlet's texts, a translation and a message that aren't saved | the languages show their codes | `English` is missing |
+| `snooper.spec.ts` | the request, its headers, the languages | the method shows the protocol | `GET` expected, `HTTP/1.1` received |
+| `portlet-marketplace.spec.ts` | list, categories, search, details, link, add to a tab, favorite, a portlet the user may not see, a rating that isn't saved | every Details link opens Calendar | `Bookmarks` expected, `Calendar` received |
 
 ## Defects in today's portlets
 
@@ -139,3 +142,15 @@ Each made the spec fail at the line in the last column.
 * Directory: the label says "* supported", but a search with `*` finds nobody.
 * SQL Query: the labels of the config form aren't tied to its fields. The page object finds the
   fields by their `name`.
+* Translator: it can't save anything. `modern-translator.js` reads `form.action`, and each form has a
+  hidden field called `action`. The browser returns that field in place of the address. The script
+  then posts to `[object HTMLInputElement]`, gets HTTP 400. The page stays silent about it. `getAttribute("action")`
+  would fix the address. I didn't check whether the server then accepts the form, which the script
+  sends as `multipart/form-data`.
+* Translator: the original title isn't shown above the translated one. The script fills only the
+  first of two elements with the same class.
+* Portlet Marketplace: no rating can be saved. `entry.jsp` calls jQuery's `modal()`, which Bootstrap 5
+  no longer adds, and the script stops there with `$(...).modal is not a function`. The Submit button
+  then loads the list with the rating in the address.
+* Portlet Marketplace: "Search Portlets" searches the categories only. `view.jsp` chains the search
+  to `column(3)`, and DataTables applies it to that column.
