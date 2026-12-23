@@ -84,10 +84,10 @@ test.describe("Entity picker", () => {
       const picker = await portlets.editPrincipals();
       await expect(picker.selections).toHaveText(["Portal Administrators"]);
       await picker.takeOut("Portal Administrators");
-      // Defect of the flow, note row "Entity picker": the choice stays
-      await expect(picker.selections).toHaveText(
-        isAdminPage(page) ? [] : ["Portal Administrators"],
-      );
+      await expect(
+        picker.selections,
+        defect("Entity picker", "expect the stored choice to be gone"),
+      ).toHaveText(isAdminPage(page) ? [] : ["Portal Administrators"]);
     });
 
     test("stores another category", async ({ page }) => {
