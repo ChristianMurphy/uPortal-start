@@ -20,10 +20,6 @@ import { UserAdministrationPage } from "./pages/user-administration.page";
  * that isn't accepted (the user-manager Web Flow with its subflows). ADR 0012
  * in uPortal maps the tool to a server-rendered admin page.
  *
- * Known defect: saving the empty form of a new user stores an account whose
- * user name is blank, and then shows the portal's error. No test does that,
- * because the account would stay in the database.
- *
  * Each test imports the account it looks at.
  */
 test.describe("User Administration: details", () => {
@@ -172,5 +168,17 @@ test.describe("User Administration: details", () => {
     await users.cancel();
     await expect(users.findUser).toBeVisible();
     expect(await exportedAccount(admin, username)).not.toContain("<password>");
+  });
+
+  test("asks for a user name", async ({ page }) => {
+    const users = await UserAdministrationPage.open(page);
+    await users.create();
+    // The second time shows that the first one stored no blank name
+    for (let round = 0; round < 2; round++) {
+      await users.save();
+      await expect(users.text("Please enter a username")).toBeVisible();
+      await expect(users.text("Username is already in use")).toHaveCount(0);
+      await expect(users.heading("Create a User")).toBeVisible();
+    }
   });
 });

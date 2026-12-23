@@ -1,7 +1,6 @@
 import { test, expect, APIRequestContext, Page } from "@playwright/test";
 import { config } from "../../general-config";
 import { loginViaApi, loginViaUrl } from "../utils/ux-general-utils";
-import { defect } from "../utils/known-defect";
 import {
   Account,
   grantPortlet,
@@ -23,11 +22,7 @@ import {
  * fragment's owner, whose pages carry a banner with an Exit button. Exit
  * signs the user in as before.
  *
- * Known defect (uPortal 5.17): "Go" without a choice sends the value NONE as
- * the owner. A user with limited permissions gets the portal's error, which
- * the last test records. Someone who may impersonate everyone, such as admin,
- * is signed in as a new portal user called NONE. No test does that, because
- * the user would stay in the database.
+ * "Go" without a choice shows the list again.
  *
  * Each test imports its own account, which may impersonate the owners of the
  * Tenant Admin and Admin fragments. Only the owner of Tenant Admin is ever
@@ -38,7 +33,10 @@ const TENANT_ADMIN = { name: "Tenant Admin", owner: "tenant-admin-lo" };
 const ADMIN = { name: "Admin", owner: "admin-lo" };
 const NOT_ALLOWED = { name: "Staff", owner: "staff-lo" };
 
-async function expectSignedInAs(page: Page, account: Account): Promise<void> {
+async function expectSignedInAs(
+  page: Page,
+  account: { displayName: string },
+): Promise<void> {
   await expect(
     page.getByText(`You are signed in as ${account.displayName}`),
   ).toBeVisible();
@@ -133,16 +131,25 @@ test.describe("Fragment Administration", () => {
     await expect(new FragmentBanner(page).exitButton).toHaveCount(0);
   });
 
-  test("shows the portal's error when nothing was chosen (defect)", async ({
-    page,
-  }) => {
+  test("shows the list again when nothing was chosen", async ({ page }) => {
     const fragments = await FragmentAdministrationPage.open(page);
     await fragments.go();
-
-    await expect(
-      fragments.refusal,
-      defect("Fragment Administration", "expect the list again, no error"),
-    ).toBeVisible();
+    await expect(fragments.fragments).toHaveValue("NONE");
+    await expect(fragments.refusal).toHaveCount(0);
     await expectSignedInAs(page, account);
+  });
+
+  test("keeps an administrator who chose nothing signed in", async ({
+    browser,
+  }) => {
+    // An administrator may impersonate everyone, so nothing else stops them
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await loginViaUrl(page, config.users.admin);
+    const fragments = await FragmentAdministrationPage.open(page);
+    await fragments.go();
+    await expect(fragments.fragments).toHaveValue("NONE");
+    await expectSignedInAs(page, config.users.admin);
+    await context.close();
   });
 });

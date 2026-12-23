@@ -46,6 +46,11 @@ export class TranslatorPage {
     return this.content.getByRole("button", { name: "Submit", exact: true });
   }
 
+  /** What the page says after a message without a code or a value. */
+  get incomplete(): Locator {
+    return this.content.getByText("Enter a code and a value.");
+  }
+
   get saved(): Locator {
     return this.content.getByText(/has been succes?sfully saved/i);
   }
