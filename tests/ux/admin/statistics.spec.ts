@@ -61,8 +61,8 @@ test.describe("Statistics", () => {
 
   test("gives the logins of each day as a table", async ({ page }) => {
     const response = await reportData(page, "logins", LOGINS, "csv");
-    expect(response.status()).toBe(200);
-    expect(await response.text()).toMatch(ONE_ROW_A_DAY);
+    expect(response.status).toBe(200);
+    expect(response.text).toMatch(ONE_ROW_A_DAY);
   });
 
   test("gives the executions of a portlet as a table", async ({ page }) => {
@@ -72,12 +72,12 @@ test.describe("Statistics", () => {
       { ...THREE_DAYS, portlets: "calendar", executionTypeNames: "RENDER" },
       "csv",
     );
-    expect(response.status()).toBe(200);
-    expect(await response.text()).toMatch(ONE_ROW_A_DAY);
+    expect(response.status).toBe(200);
+    expect(response.text).toMatch(ONE_ROW_A_DAY);
   });
 
   test("can't give the data for the chart (defect)", async ({ page }) => {
     const response = await reportData(page, "logins", LOGINS);
-    expect(response.status()).toBe(503);
+    expect(response.status).toBe(503);
   });
 });

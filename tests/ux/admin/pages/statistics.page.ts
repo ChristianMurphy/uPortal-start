@@ -1,4 +1,4 @@
-import { APIResponse, Locator, Page } from "@playwright/test";
+import { Locator, Page } from "@playwright/test";
 import { config } from "../../../general-config";
 import { clickToLoad, openPortlet } from "../../utils/ux-admin-utils";
 
@@ -49,9 +49,10 @@ export async function reportData(
   report: keyof typeof REPORT_DATA,
   form: Record<string, string>,
   format?: "csv",
-): Promise<APIResponse> {
-  return page.request.get<unknown>(
+): Promise<{ status: number; text: string }> {
+  const response = await page.request.get<unknown>(
     `${config.url}p/statistics/max/${REPORT_DATA[report]}.resource.uP`,
     { params: format === undefined ? form : { ...form, format } },
   );
+  return { status: response.status(), text: await response.text() };
 }

@@ -73,9 +73,7 @@ export async function skinStyles(
   await openPortlet(page, fname);
   const addresses = await page
     .locator("head link[rel='stylesheet'][href*='/skins/respondr/']")
-    .evaluateAll((links) =>
-      links.map((link) => (link as HTMLLinkElement).href),
-    );
+    .evaluateAll((links: HTMLLinkElement[]) => links.map((link) => link.href));
   const styles = new Map<string, string>();
   for (const [index, address] of addresses.entries()) {
     const response = await page.request.get<unknown>(address);
