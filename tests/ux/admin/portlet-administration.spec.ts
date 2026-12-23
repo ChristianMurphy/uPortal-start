@@ -59,7 +59,8 @@ test.describe("Portlet Administration page", () => {
 
   /** The key of a category, from the list's filter. */
   async function categoryKey(name: string): Promise<string> {
-    const html = await (await admin.get<unknown>(ADMIN_PAGE)).text();
+    const response = await admin.get<unknown>(ADMIN_PAGE);
+    const html = await response.text();
     const key = new RegExp(
       `value="([^"]+)"[^>]*>\\s*<label[^>]*>${name}</label>`,
     ).exec(html)?.[1];
