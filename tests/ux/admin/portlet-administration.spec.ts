@@ -57,15 +57,16 @@ test.describe("Portlet Administration page", () => {
     return found.id;
   }
 
-  /** The key of a category, from the list's filter. */
   async function categoryKey(name: string): Promise<string> {
-    const response = await admin.get<unknown>(ADMIN_PAGE);
-    const html = await response.text();
-    const key = new RegExp(
-      `value="([^"]+)"[^>]*>\\s*<label[^>]*>${name}</label>`,
-    ).exec(html)?.[1];
-    if (key === undefined) throw new Error(`No category ${name}`);
-    return key;
+    const response = await admin.get<{
+      jsonEntityBeanList: { id: string; name: string }[];
+    }>(`${config.url}api/entities.json`, {
+      params: { q: name, "entityType[]": "category" },
+    });
+    const { jsonEntityBeanList: found } = await response.json();
+    const category = found.find((candidate) => candidate.name === name);
+    if (category === undefined) throw new Error(`No category ${name}`);
+    return category.id;
   }
 
   /** Signs in someone who may publish portlets in the category Library. */
