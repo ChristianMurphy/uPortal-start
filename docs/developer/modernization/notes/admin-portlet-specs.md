@@ -100,3 +100,27 @@ Read from uPortal `29f02cbbf` and uPortal-start `835cb4c54`.
 `edit-permission`, `entity-selector` and `person-lookup` are used by several tools, so build their
 pages once, before the four large tools that need them (Groups, Permissions, Portlet and User
 Administration).
+
+## The new specs
+
+Each spec has a page object in `tests/ux/admin/pages` with every selector a rewrite may have to
+change. The specs themselves name roles, labels and texts only. Each test imports its own account
+with `importLocalAccount()`, and `grantPortlet()` lets that account open an administration tool
+without joining Portal Administrators.
+
+The faults below were seeded in the deployed JSPs of a local portal, one at a time, and reverted.
+Each made the spec fail at the line in the last column.
+
+| Spec | What it covers | Seeded fault | Failure |
+| --- | --- | --- | --- |
+| `fragment-administration.spec.ts` | the list by permission, sign-in as the owner, Exit, an unlisted owner, no choice | every fragment sends `all-lo` as its owner | the banner with `tenant-admin-lo` is missing |
+| the same | | Exit sends another event | the user isn't signed in as before |
+| `fragment-audit.spec.ts` | owner, precedence, audience, portlets, order, a user who isn't an administrator | the owner shows the precedence | `Owner: academics-lo` is missing |
+| `attribute-swapper.spec.ts` | stored and current values, update, reset, copy, cancelled search | the copied value is replaced by a fixed one | `Other Department` expected, `wrong` received |
+| the same | | Reset sends the update event | `Stored Department` expected, `Tried Department` received |
+
+## Defects in today's portlets
+
+* Fragment Administration: "Go" without a choice sends `NONE` as the owner's name. An administrator
+  who may impersonate everyone is then signed in as a user called NONE, whom the portal creates. A
+  user with limited permissions gets the portal's error, and the spec records that.
