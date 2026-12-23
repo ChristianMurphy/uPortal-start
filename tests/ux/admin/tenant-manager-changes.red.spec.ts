@@ -78,6 +78,14 @@ test.describe("Tenant Manager changes", () => {
     return response.text();
   }
 
+  async function exportedGroup(name: string): Promise<string> {
+    const response = await admin.get<unknown>(
+      `${config.url}api/entity/group-membership/${encodeURIComponent(name)}`,
+    );
+    expect(response.status()).toBe(200);
+    return response.text();
+  }
+
   test.beforeEach(async ({ page, playwright }) => {
     admin = await playwright.request.newContext();
     await loginViaApi(admin, config.users.admin);
@@ -172,13 +180,21 @@ test.describe("Tenant Manager changes", () => {
     await tenants.cancel();
 
     // The template data of a second tenant would overwrite the first one's
-    await tenants.add();
-    await tenants.field("Name:").fill(name.toUpperCase());
-    await tenants.submit();
-    await expect(
-      tenants.problem("Another tenant has this name. Enter a different one."),
-    ).toBeVisible();
-    await tenants.cancel();
+    const group = await exportedGroup(name);
+    expect(group).toContain(`<name>${name}</name>`);
+    for (const taken of [name, name.toUpperCase(), `${name} `, `  ${name}`]) {
+      await tenants.add();
+      await tenants.field("Name:").fill(taken);
+      await tenants.field("FName").fill(`other_${stamp}`);
+      await tenants.field("Admin Contact Username:").fill(contact);
+      await tenants.field("Tenant Org Value").fill("other-org");
+      await tenants.submit();
+      await expect(
+        tenants.problem("Another tenant has this name. Enter a different one."),
+      ).toBeVisible();
+      await tenants.cancel();
+    }
+    expect(await exportedGroup(name)).toBe(group);
 
     await tenants.askToRemove(name);
     await expect(
