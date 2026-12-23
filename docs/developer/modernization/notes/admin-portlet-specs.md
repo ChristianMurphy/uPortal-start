@@ -218,9 +218,6 @@ are left:
 * Entity picker: it takes several groups where one is asked for. "Nothing Selected" stays above them.
   "Next" without a choice shows the portal's error (`IndexOutOfBoundsException`). A click on a stored
   choice doesn't take it out, although a click on a new one does.
-* Portlet Administration: another category for a published portlet isn't stored. The form shows the
-  new one, and after Save the definition and the picker have the old one. Changed groups are stored. I
-  didn't look into why.
 
 * Import/Export API: `DELETE api/entity/portlet-definition/<fname>` answers 500 for a portlet that has
   a rating, because the table `UP_PORTLET_RATING` still refers to it. Portlet Administration
@@ -247,5 +244,4 @@ The rows for the fixed defects are in uPortal's note `admin-portlet-regressions.
 | MOD-I? | Tenants | The quickstart lacks a group and a portlet that the tenant templates refer to, and adding a tenant aborts. Removing one leaves fragments and groups behind. | Open |
 | MOD-I? | Permissions, Directory | "Show me" without a choice does nothing, and its answer isn't filtered. After some starts of the portal, a group appears as its key. A search with `*` finds nobody. | Open |
 | MOD-I? | Entity picker | It takes several groups where one is asked for, fails without a choice, and doesn't let a stored choice be clicked out. | Open. For `feat/admin-shared-pickers`. |
-| MOD-I? | Portlet Administration | Another category for a published portlet isn't stored. | Open |
 | MOD-I? | Import/Export API | A portlet with a rating can't be deleted, and the answer is 500. `deleteData()` in `PortletDefinitionImporterExporter` doesn't delete the ratings, although `removePortletDefinition()` in the same class does. | Open |
