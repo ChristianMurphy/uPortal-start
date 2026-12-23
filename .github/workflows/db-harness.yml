@@ -53,10 +53,8 @@ jobs:
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          # 21 runs the Gradle daemon; 11 (listed last, so JAVA_HOME) runs the portal
-          java-version: |
-            21
-            11
+          # Runs the portal (JAVA_HOME), the Gradle daemon
+          java-version: 21
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -143,10 +141,8 @@ jobs:
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          # 21 runs the Gradle daemon; 11 (listed last, so JAVA_HOME) runs the portal
-          java-version: |
-            21
-            11
+          # Runs the portal (JAVA_HOME), the Gradle daemon
+          java-version: 21
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -217,10 +213,8 @@ jobs:
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          # 21 runs the Gradle daemon; 11 (listed last, so JAVA_HOME) runs the portal
-          java-version: |
-            21
-            11
+          # Runs the portal (JAVA_HOME), the Gradle daemon
+          java-version: 21
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

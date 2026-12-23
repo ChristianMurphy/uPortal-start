@@ -194,8 +194,8 @@ runs actionlint 1.7.12, so use that version locally.
 A topic push takes about two runner hours across the workflows, and the runners are shared by every
 agent and both repositories. Run the part your change touches first, and push when it passes.
 
-The portal on HSQLDB with the whole Playwright suite (what `Playwright: hsqldb` runs; JDK 11 in
-`JAVA_HOME`, a JDK 21 for Gradle, Node 24):
+The portal on HSQLDB with the whole Playwright suite (what `Playwright: hsqldb` runs; JDK 21 in
+`JAVA_HOME`, which also runs Gradle, and Node 24):
 
 ```bash
 cp gradle.properties.example gradle.properties   # set uPortalVersion to your uPortal build

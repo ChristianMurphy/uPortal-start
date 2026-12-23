@@ -60,7 +60,7 @@
 #   --keep       leave the nodes and the database running afterwards
 #   --no-deploy  reuse the database and the nodes deployed by an earlier --keep run
 #
-# Needs Docker, curl, Node.js, Java 11 in JAVA_HOME (the portal), a JDK 21 for Gradle, and iptables
+# Needs Docker, curl, Node.js, a JDK 21 in JAVA_HOME (the portal and Gradle), and iptables
 # as root or through sudo without a password (split-heal). Node A is this checkout's Tomcat
 # (.gradle/tomcat, port 8080); node B is a copy of it in .gradle/tomcat-b on port 8180 (shutdown
 # port 8105). Everything a run produces is in build/cluster/.

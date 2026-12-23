@@ -41,7 +41,7 @@ patch versions; a new release series is a change to this table, with its own bas
 
 ## Running it
 
-You need Docker, Java 11 for the portal plus a JDK 21 for Gradle (see "Prerequisites" in `README.md`),
+You need Docker, a JDK 21 for the portal and Gradle (see "Prerequisites" in `README.md`),
 and a `gradle.properties` (copy `gradle.properties.example`).
 
 ```bash

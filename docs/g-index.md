@@ -33,7 +33,7 @@ tests/db/gindex/gindex.sh --reuse --fault drop-index:idx_upp_prefs_id postgres-1
 `--reuse` starts the webapps already deployed in the checkout, and each is built with one vendor's
 JDBC driver: after a run on another vendor, run `./gradlew -PdbVendor=<vendor> tomcatDeploy` first.
 `gindex.sh --help` lists the options. It needs what `tests/db/harness.sh --full-suite` needs, that is
-Docker, Java 11 plus a JDK 21 for Gradle, `npm ci`, Chromium for Playwright, and Python 3 (standard
+Docker, a JDK 21, `npm ci`, Chromium for Playwright, and Python 3 (standard
 library only). Everything a run writes is in `build/g-index/<vendor>/`: `load.md` (rows and seconds
 per table), `workload.md` (what ran, and how often each analytics job's statements did),
 `summary.md` and `findings.json` (the audit), the Playwright and driver logs and, on PostgreSQL,

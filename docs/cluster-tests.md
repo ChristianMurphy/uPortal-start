@@ -113,7 +113,7 @@ has no fault in the matrix: removing the cache clear from uPortal was shown once
 
 ## Running it
 
-You need Docker, Node.js, curl, Java 11 for the portal and a JDK 21 for Gradle (see
+You need Docker, Node.js, curl, a JDK 21 for the portal and Gradle (see
 "Prerequisites" in `README.md`), a `gradle.properties`, and about 4 GB of free memory.
 `split-heal` also needs `iptables`. The script runs it directly as root, and through
 `sudo -n` otherwise, which works on GitHub's runners.
