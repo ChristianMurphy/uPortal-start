@@ -73,6 +73,9 @@ seq-scan up_person_attr@11d942a6 vendor=postgres -- 6.0: R1, as up_person_attr@a
 seq-scan up_person_attr@84c87ad3 vendor=postgres -- 6.0: R1, as up_person_attr@a7fcbd05 with four accounts, the largest batch
 seq-scan up_portlet_layout_aggr@12049768 vendor=postgres -- 6.0: R7, the groups that the Statistics portlet offers for its report on added portlets, read from the whole aggregation table
 
+# User Administration as an admin page (run 51293408287)
+seq-scan up_person_dir@f603c6c9 -- counts the local accounts with a name in any case, by LOWER(USER_NAME) = ?, when an administrator saves a new account; rare, and the table has one row per local account
+
 # --- Foreign keys without an index --------------------------------------------------------
 
 # 6.0 adds these: the parent rows are deleted in normal operation, or the column is a join key
