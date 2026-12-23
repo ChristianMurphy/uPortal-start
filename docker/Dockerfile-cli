@@ -2,15 +2,9 @@
 # within a container.  The portal must be fully assembled (based on tomcatInstall + tomcatDeploy)
 # before building the Docker image.
 
-# Gradle 9 runs on Java 17 or later, so the image carries a JDK 21 for the Gradle daemon (see
-# gradle/gradle-daemon-jvm.properties);  the portal's own tools run on the Java 11 in JAVA_HOME
-FROM eclipse-temurin:21-jdk AS jdk21
-
-# This image requires Gradle;  it is not as slim as the web server-only image
-FROM eclipse-temurin:11-jdk
-
-# Gradle finds the JDKs in /usr/lib/jvm by itself
-COPY --from=jdk21 /opt/java/openjdk /usr/lib/jvm/jdk-21
+# This image requires Gradle;  it is not as slim as the web server-only image.  The JDK 21 runs the
+# Gradle daemon (see gradle/gradle-daemon-jvm.properties) and the portal's own tools
+FROM eclipse-temurin:21-jdk
 
 # Some of the uPortal tech requires elevated privileges
 USER root

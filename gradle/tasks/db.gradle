@@ -549,7 +549,7 @@ task dbMigrate(type: JavaExec) {
     }
 }
 // The tool is a Spring Boot 4 application and needs Java 21, like the Gradle daemon; the portal
-// itself keeps running on JAVA_HOME. (The java plugin, and its toolchains, come after this script.)
+// itself runs on JAVA_HOME. (The java plugin, and its toolchains, come after this script.)
 plugins.withType(JavaBasePlugin).configureEach {
     JavaToolchainService toolchains = project.extensions.getByType(JavaToolchainService)
     tasks.named('dbMigrate', JavaExec) {
