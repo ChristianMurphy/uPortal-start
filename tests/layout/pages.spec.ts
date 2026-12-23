@@ -71,6 +71,11 @@ const VISITORS: Visitor[] = [
         "admin/cache-manager/empty?cache=org.apereo.portal.portlets.sqlquery.SqlQueryPortletController.queryResults",
       "cache-manager empty-all": "admin/cache-manager/empty-all",
       "portal-administration": "admin/portal-administration",
+      "attribute-swapper": "admin/AttributeSwapper?username=student",
+      "person-lookup": "admin/AttributeSwapper/person?q=student",
+      "fragment-admin": "admin/fragment-admin",
+      "fragment-admin-exit": "admin/fragment-admin-exit",
+      "fragment-audit": "admin/fragment-audit",
     },
   },
 ];
