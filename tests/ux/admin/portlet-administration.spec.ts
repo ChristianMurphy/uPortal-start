@@ -274,21 +274,27 @@ test.describe("Portlet Administration page", () => {
     await publishPortlet(admin, { fname, title, portletName: "Snooper" });
     await loginViaUrl(page, config.users.admin);
     const portlets = await PortletAdministrationPage.open(page);
-    for (const [state, group] of [
-      ["Approved", "Automatic Publishing (optional)"],
-      ["Published", "Automatic Expiration (optional)"],
-    ] as const) {
+    await portlets.edit(title);
+    await portlets.state("Approved").check();
+    const plans = [
+      ["Automatic Publishing (optional)", "2199-05-06"],
+      ["Automatic Expiration (optional)", "2199-06-07"],
+    ] as const;
+    for (const [group, date] of plans) {
+      await portlets.dates(group).getByLabel("Date").fill(date);
+      await portlets.dates(group).getByLabel("Time").fill("00:30");
+    }
+    await portlets.save();
+    // Saving the form as it is keeps both dates
+    for (let save = 0; save < 2; save++) {
       await portlets.edit(title);
-      await portlets.state(state).check();
-      const dates = portlets.dates(group);
-      await dates.getByLabel("Date").fill("2199-05-06");
-      await dates.getByLabel("Time").fill("00:30");
+      await expect(portlets.state("Approved")).toBeChecked();
+      for (const [group, date] of plans) {
+        const dates = portlets.dates(group);
+        await expect(dates.getByLabel("Date")).toHaveValue(date);
+        await expect(dates.getByLabel("Time")).toHaveValue("00:30");
+      }
       await portlets.save();
-      await portlets.edit(title);
-      await expect(portlets.state(state)).toBeChecked();
-      await expect(dates.getByLabel("Date")).toHaveValue("2199-05-06");
-      await expect(dates.getByLabel("Time")).toHaveValue("00:30");
-      await portlets.cancel();
     }
   });
 
