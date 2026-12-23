@@ -65,6 +65,14 @@ seq-scan up_portlet_ent@5b351e59 vendor=postgres -- 6.0: R2, the foreign-key che
 seq-scan up_login_event_aggr@0e903d0f vendor=postgres required -- 6.0: R4, the foreign-key check on UNIQUE_STRINGS_ID when a closed interval's unique strings are deleted
 seq-scan up_concurrent_user_aggr@65e78d0a vendor=postgres required -- 6.0: R4, as up_login_event_aggr@0e903d0f
 
+# The specs of the old admin pages run these for the first time (run 51270974039). The portal's
+# code for them hasn't changed.
+seq-scan up_person_attr_values@277bd763 vendor=postgres -- 6.0: R6, the user search of User Administration with one condition, leading-wildcard LIKE
+seq-scan up_person_attr@a7fcbd05 vendor=postgres -- 6.0: R1, the attributes of two accounts from one search, loaded together
+seq-scan up_person_attr@11d942a6 vendor=postgres -- 6.0: R1, as up_person_attr@a7fcbd05 with three accounts
+seq-scan up_person_attr@84c87ad3 vendor=postgres -- 6.0: R1, as up_person_attr@a7fcbd05 with four accounts, the largest batch
+seq-scan up_portlet_layout_aggr@12049768 vendor=postgres -- 6.0: R7, the groups that the Statistics portlet offers for its report on added portlets, read from the whole aggregation table
+
 # --- Foreign keys without an index --------------------------------------------------------
 
 # 6.0 adds these: the parent rows are deleted in normal operation, or the column is a join key
