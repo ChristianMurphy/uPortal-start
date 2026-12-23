@@ -13,8 +13,8 @@ import { test } from "./utils/csrf-request";
  * /api/v6-0/background-preference/{fname} lists the backgrounds the user may
  * choose and the one they chose; PUT saves a choice, which must be one of the
  * offered images (or null for none). The choice is stored on the user's own
- * portlet entity of the channel, where the portlet kept it. Guests get 401,
- * and the PUT needs the session's CSRF token, which this spec's `request`
+ * portlet entity of the channel, where the portlet kept it. The quickstart
+ * channel is for signed-in users, so guests get 401. The PUT needs the session's CSRF token, which this spec's `request`
  * sends (utils/csrf-request.ts). No browser: these run in the database
  * harness too.
  */
