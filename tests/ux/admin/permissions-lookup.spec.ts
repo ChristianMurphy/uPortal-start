@@ -31,7 +31,12 @@ const TARGET = "Stack Trace";
 interface Assignment {
   principalName: string;
   permissionType: string;
+  target: string;
   targetName: string;
+}
+interface Entity {
+  name: string;
+  id: string;
 }
 
 test.describe("Permissions Administration: decisions and lookup", () => {
@@ -40,20 +45,37 @@ test.describe("Permissions Administration: decisions and lookup", () => {
   let admin: APIRequestContext;
   let account: Account;
 
-  /** What is stored for the account on the permission. */
-  async function stored(
-    permission = "owner=UP_ERROR_CHAN&activity=VIEW",
-  ): Promise<string[]> {
+  /** The account's assignments of the permission. */
+  async function assignments(permission: string): Promise<Assignment[]> {
     const response = await admin.get<{ permissionsList: Assignment[] }>(
       `${config.url}api/permissionAssignments?${permission}`,
     );
     expect(response.status()).toBe(200);
     const { permissionsList } = await response.json();
-    return permissionsList
-      .filter(({ principalName }) => principalName === account.displayName)
-      .map(
-        ({ permissionType, targetName }) => `${permissionType} ${targetName}`,
-      );
+    return permissionsList.filter(
+      ({ principalName }) => principalName === account.displayName,
+    );
+  }
+
+  /** What is stored for the account on the permission of the Error Channel. */
+  async function stored(): Promise<string[]> {
+    const found = await assignments("owner=UP_ERROR_CHAN&activity=VIEW");
+    return found.map(
+      ({ permissionType, targetName }) => `${permissionType} ${targetName}`,
+    );
+  }
+
+  /** The key under which the tool stores a group or a portlet. */
+  async function keyOf(type: string, name: string): Promise<string> {
+    const response = await admin.get<{ jsonEntityBeanList: Entity[] }>(
+      `${config.url}api/entities.json`,
+      { params: { q: name, "entityType[]": type } },
+    );
+    expect(response.status()).toBe(200);
+    const { jsonEntityBeanList } = await response.json();
+    const found = jsonEntityBeanList.filter((entity) => entity.name === name);
+    expect(found).toHaveLength(1);
+    return found[0].id;
   }
 
   test.beforeEach(async ({ page, playwright }) => {
@@ -99,23 +121,30 @@ test.describe("Permissions Administration: decisions and lookup", () => {
         owner: "Users",
         permission: "Impersonate users",
         api: "owner=UP_USERS&activity=IMPERSONATE",
+        type: "group",
         target: "Faculty",
       },
       {
         owner: "uPortal System",
         permission: "Favorite",
         api: "owner=UP_SYSTEM&activity=FAVORITE",
+        type: "portlet",
         target: "Bookmarks",
       },
     ];
-    for (const { owner, permission, api, target } of targets) {
+    for (const { owner, permission, api, type, target } of targets) {
       const permissions = await PermissionsManagerPage.open(page);
       await permissions.openPermission(owner, permission);
       await permissions.addAssignment();
       await permissions.chooseTarget(target);
       await permissions.choosePrincipal(account.username, account.displayName);
       await permissions.decide(account.displayName, "GRANT");
-      expect(await stored(api)).toEqual([`GRANT ${target}`]);
+      const found = await assignments(api);
+      // Not targetName: after some starts of the portal it is a group's key
+      // (note row "Permissions, Directory")
+      expect(found.map((one) => `${one.permissionType} ${one.target}`)).toEqual(
+        [`GRANT ${await keyOf(type, target)}`],
+      );
     }
   });
 
