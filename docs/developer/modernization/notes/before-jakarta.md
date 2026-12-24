@@ -21,7 +21,8 @@ portal on `javax` as it is. The switch itself is on `build/jakarta-switch`.
 | `build(jakarta): deploy the transformed wars with -PjakartaTransform` | With the property, `tomcatDeploy` deploys the transformed WARs, and `shared/lib` and the data tools get uPortal's own portlet and Pluto APIs and `jakarta.servlet` |
 | `build(tomcat): check the tomcat download against its sha-512` | `tomcatSha512.<version>` in `gradle.properties`. A version without an entry installs with a warning |
 | `fix(docker): copy gradle.properties.example into the cli image` | `buildSrc` reads that file, and the image didn't contain it. Every task failed there |
-| `perf(scan): keep only the members that a rule names` | The scan needed more than 120 MB for uPortal's WAR and now runs in 32 MB. A commit that raised the daemon's heap to 1 GB came before it and is reverted |
+| `build: give the gradle daemon a heap of 1 gb` | Below, "The heap of the Gradle daemon" |
+| `perf(scan): keep only the members that a rule names` | The scan needed more than 120 MB for uPortal's WAR and now runs in 32 MB |
 | `test(tomcat): check that each tomcat version has its checksum` | `tomcatInstall` only warns about a missing checksum. This test of `buildSrc` fails when `gradle.properties.example` lacks one |
 
 ## The portal on javax stays as it is
@@ -71,9 +72,12 @@ switch, the transform. The scan kept the name of every member of about 40,000 cl
 only the names that a rule has. Its hits in 5.17.9's WAR and in the 15 overlay WARs are the same, line
 by line.
 
-With that, `portalInit` of uPortal 6 (`1a286da438`) passes with the default 512 MB. It scans and
-transforms the 14 other WARs. The most that was in use after a full collection is 275 MB (serial
-collector, 14 full collections).
+The smaller scan isn't enough on its own. With uPortal 6, `clean assemble removedApiScan` had up to
+440 MB in live objects, measured with `jcmd <pid> GC.class_histogram` every few seconds. The peak came
+while Gradle made the WARs, and most of it was small byte arrays and strings. Integration run
+51478309201 ran with Gradle's default of 512 MB, and three of its jobs ran out of heap in the transform.
+So `gradle.properties.example` sets 1 GB. An earlier version of this note said that 275 MB was the
+most in use. That figure came from 14 full collections of one run and missed the peak.
 
 ## The tracking mode of FeedbackPortlet
 
