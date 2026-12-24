@@ -67,9 +67,10 @@ public final class RemovedApiScanner {
     private static final class ClassInfo {
         final String superName;
         final String[] interfaces;
+        /** Its members that a rule also names:  only these can hide a removed member from a reference. */
         final Set<String> declared;
 
-        ClassInfo(ClassReader r) {
+        ClassInfo(ClassReader r, Set<String> ruleMembers) {
             this.superName = javaxName(r.getSuperName());
             this.interfaces =
                     java.util.Arrays.stream(r.getInterfaces())
@@ -78,22 +79,28 @@ public final class RemovedApiScanner {
             Set<String> d = new HashSet<>();
             r.accept(
                     new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        private void add(String member) {
+                            if (ruleMembers.contains(member)) {
+                                d.add(member);
+                            }
+                        }
+
                         @Override
                         public org.objectweb.asm.FieldVisitor visitField(
                                 int access, String name, String desc, String sig, Object value) {
-                            d.add(name + ":" + javaxName(desc));
+                            add(name + ":" + javaxName(desc));
                             return null;
                         }
 
                         @Override
                         public org.objectweb.asm.MethodVisitor visitMethod(
                                 int access, String name, String desc, String sig, String[] ex) {
-                            d.add(name + javaxName(desc));
+                            add(name + javaxName(desc));
                             return null;
                         }
                     },
                     ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            this.declared = d;
+            this.declared = d.isEmpty() ? Set.of() : d;
         }
     }
 
@@ -128,6 +135,8 @@ public final class RemovedApiScanner {
     /** Every distinct hit in the WAR. */
     public List<Hit> scan(File war) throws IOException {
         unreadable.clear();
+        Set<String> ruleMembers = new HashSet<>();
+        rules.members.values().forEach(m -> ruleMembers.addAll(m.keySet()));
         Map<String, ClassInfo> index = new HashMap<>();
         for (File jar : apiJars) {
             try (ZipFile z = new ZipFile(jar)) {
@@ -135,7 +144,7 @@ public final class RemovedApiScanner {
                     if (e.getName().endsWith(".class")) {
                         try (InputStream in = z.getInputStream(e)) {
                             ClassReader r = new ClassReader(in.readAllBytes());
-                            index.putIfAbsent(javaxName(r.getClassName()), new ClassInfo(r));
+                            index.putIfAbsent(javaxName(r.getClassName()), new ClassInfo(r, ruleMembers));
                         }
                     }
                 }
@@ -151,9 +160,9 @@ public final class RemovedApiScanner {
                     ClassReader r = new ClassReader(bytes);
                     if (location.equals("WEB-INF/classes")) {
                         ownClasses.add(javaxName(r.getClassName()));
-                        warClasses.put(javaxName(r.getClassName()), new ClassInfo(r));
+                        warClasses.put(javaxName(r.getClassName()), new ClassInfo(r, ruleMembers));
                     } else {
-                        warClasses.putIfAbsent(javaxName(r.getClassName()), new ClassInfo(r));
+                        warClasses.putIfAbsent(javaxName(r.getClassName()), new ClassInfo(r, ruleMembers));
                     }
                 },
                 null);
