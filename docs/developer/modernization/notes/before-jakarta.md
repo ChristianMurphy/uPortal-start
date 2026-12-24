@@ -23,6 +23,13 @@ portal on `javax` as it is. The switch itself is on `build/jakarta-switch`.
 | `fix(docker): copy gradle.properties.example into the cli image` | `buildSrc` reads that file, and the image didn't contain it. Every task failed there |
 | `build: give the gradle daemon a heap of 1 gb` | Two CI jobs ran out of Gradle's default 512 MB, in the scan and in the transform |
 
+After landing 36, on `build/scan-memory`:
+
+| Commit | Change |
+| --- | --- |
+| `perf(scan): keep only the members that a rule names` | The scan needed more than 120 MB for uPortal's WAR and now runs in 32 MB |
+| `test(tomcat): check that each tomcat version has its checksum` | `tomcatInstall` only warns about a missing checksum. This test of `buildSrc` fails when `gradle.properties.example` lacks one |
+
 ## The portal on javax stays as it is
 
 `tomcatInstall tomcatDeploy` with uPortal 5.17.9, on the tip and on this branch, gives 40,036 files
@@ -60,9 +67,38 @@ resource-server's WAR with 60 MB. Both need more than 120 MB for uPortal's, and 
 the change to the scanner didn't cause the failure of run 51470656490. The daemon does the scan, the
 WARs, the Pluto assembler and the transform in parallel, and 512 MB is too little for all of them.
 
+The scan kept the name of every member of about 40,000 classes. It now keeps only the names that a
+rule has, and reads uPortal's WAR with 32 MB (24 MB fails). Its hits in 5.17.9's WAR and in the 15
+overlay WARs are the same, line by line.
+
+The build needs the 1 GB even with the smaller scan. I took the setting out on `build/jakarta-switch`,
+and Integration run 51478309201 then ran out of heap in the transform in three jobs. `clean portalInit`
+of uPortal 6 with `-Xmx1g` and G1, the collector that CI's JVM picks, on 4 processors:
+
+| Measure | Result |
+| --- | --- |
+| Most in use before a collection | 630 MB |
+| Most in use after a collection | 459 MB |
+| Most that G1 took from the system | 662 MB |
+| Full collections | 0 of 515 |
+
+So 512 MB leaves almost nothing for new objects, and 1 GB leaves more than half.
+
+## The tracking mode of FeedbackPortlet
+
+I put a JSP into the deployed FeedbackPortlet that prints
+`application.getEffectiveSessionTrackingModes()`, and removed it again. A context whose modes are
+`[COOKIE]` neither writes a session id into a URL nor reads one from it.
+
 ## Rows in uPortal's `LOG.md`
 
 MOD-I68, MOD-I482 and MOD-I688 to MOD-I690.
 
 uPortal prepares for the switch on `refactor/before-jakarta`. Its tests pass on Spring 6 too, and Spring
 keeps reading the error codes of SQL Server (MOD-I691).
+
+Proposed for `build/scan-memory`:
+
+| ID | Row |
+| --- | --- |
+| MOD-I? | The removed-API scan kept every member name of a WAR, more than 120 MB for uPortal's. It now keeps only the names that its rules use, 32 MB. The build still needs the heap of 1 GB: with G1 it has up to 459 MB in use after a collection. |
