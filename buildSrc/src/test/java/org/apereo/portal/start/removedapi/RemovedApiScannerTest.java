@@ -114,6 +114,25 @@ class RemovedApiScannerTest {
         assertTrue(scan(war).isEmpty());
     }
 
+    /** The scan's message says to take such a jar out of the WAR. */
+    @Test
+    void tellsTheUsesInsideTheServletApiFromTheOthers() throws Exception {
+        File api = referenceApis().stream()
+                .filter(f -> f.getName().startsWith("javax.servlet-api"))
+                .findFirst()
+                .orElseThrow();
+        Map<String, byte[]> war = new TreeMap<>();
+        war.put("WEB-INF/lib/servlet-api.jar", Files.readAllBytes(api.toPath()));
+        war.put("WEB-INF/classes/seed/UsesSession.class", sessionGetValue());
+        List<RemovedApiScanner.Hit> hits = scan(war);
+        assertEquals(
+                List.of("WEB-INF/classes", "servlet-api.jar"),
+                hits.stream().map(h -> h.location).distinct().sorted().collect(Collectors.toList()));
+        for (RemovedApiScanner.Hit h : hits) {
+            assertEquals(h.location.equals("servlet-api.jar"), h.inTomcatApi(), h.toString());
+        }
+    }
+
     @Test
     void allowlistAcceptsOnlyWhatItNamesAndNeedsAReason() throws Exception {
         Map<String, byte[]> war = new TreeMap<>();
