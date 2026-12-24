@@ -1162,6 +1162,15 @@ jobs:
             cat build/query-budget/results.txt 2> /dev/null || echo "no results"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      # The statements themselves, to compare with a run that passed
+      - name: Upload the statement log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-query-budgets
+          path: |
+            build/query-budget/results.txt
+            build/query-budget/sql.log
 
   # Prototype only: a push run on the integration branch, a staging branch or a topic branch
   # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks
