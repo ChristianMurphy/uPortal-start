@@ -10,6 +10,7 @@ import {
   importXml,
 } from "../utils/local-account-utils";
 import { UserAdministrationPage } from "./pages/user-administration.page";
+import { isStoredExactly } from "../../storage-fidelity";
 
 /*
  * More of what the admin page of User Administration does: the rules for a new
@@ -198,7 +199,11 @@ test.describe("User Administration as an admin page", () => {
 
   test("keeps any Unicode text", async ({ page }) => {
     await loginViaUrl(page, config.users.admin);
-    const username = `Zoë 李 ${account.username}`;
+    // 李 is beyond windows-1252, so SQL Server's varchar username column would
+    // change it and the account could not be found again; keep it only where
+    // the database stores it unchanged.
+    const scripts = ["李"].filter((text) => isStoredExactly(text));
+    const username = ["Zoë", ...scripts, account.username].join(" ");
     const department = "Bibliothèque Ñandú 図書館 😀 <b>&amp;";
     const users = await UserAdministrationPage.open(page);
     await users.create();
@@ -210,7 +215,13 @@ test.describe("User Administration as an admin page", () => {
     ).toBeVisible();
 
     const stored = await exportedAccount(admin, encodeURIComponent(username));
-    expect(stored).toContain("Bibliothèque Ñandú 図書館 😀 &lt;b&gt;&amp;amp;");
+    // Bibliothèque Ñandú is within windows-1252 and exports on SQL Server too;
+    // 図書館 😀 is beyond it, and SQL Server's varchar columns change that, so
+    // the whole department exports only where the column stores it.
+    expect(stored).toContain("Bibliothèque Ñandú");
+    expect(
+      stored.includes("Bibliothèque Ñandú 図書館 😀 &lt;b&gt;&amp;amp;"),
+    ).toBe(isStoredExactly(department));
 
     // An account that the directory knows already opens after a change
     await page.goto(userUrl("/edit", account.username));
@@ -218,7 +229,11 @@ test.describe("User Administration as an admin page", () => {
     await users.save();
     await expect(users.heading(account.username)).toBeVisible();
     await page.goto(userUrl("/edit", account.username));
-    await expect(users.field("Department")).toHaveValue(department);
+    await expect(users.field("Department")).toHaveValue(/Bibliothèque Ñandú/);
+    const savedDepartment = await users.field("Department").inputValue();
+    expect(savedDepartment === department, `stored "${savedDepartment}"`).toBe(
+      isStoredExactly(department),
+    );
   });
 
   test("answers 404 for an unknown user", async ({ page }) => {

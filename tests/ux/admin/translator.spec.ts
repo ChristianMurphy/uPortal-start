@@ -17,6 +17,7 @@ import {
   uniqueFname,
 } from "../utils/published-portlets";
 import { TranslatorPage } from "./pages/translator.page";
+import { isStoredExactly } from "../../storage-fidelity";
 
 /*
  * What the Translator does: it lists the portlets or the stored messages, and
@@ -123,7 +124,14 @@ test.describe("Translator", () => {
 
     // The language is still chosen, and the list has the original titles
     await translator.press(translator.entry(portlet.title));
-    await expect(translator.translation("Title")).toHaveValue(ANY_TEXT);
+    // École is within windows-1252 and comes back on SQL Server too; the rest
+    // of ANY_TEXT is beyond it, and SQL Server's varchar columns change that
+    // (MOD-D44), so the whole value returns only where the column stores it.
+    await expect(translator.translation("Title")).toHaveValue(/École/);
+    const savedTitle = await translator.translation("Title").inputValue();
+    expect(savedTitle === ANY_TEXT, `stored "${savedTitle}"`).toBe(
+      isStoredExactly(ANY_TEXT),
+    );
     await expect(translator.original("Title")).toContainText(portlet.title);
     // Another language still has the original
     await TranslatorPage.open(page);
@@ -227,7 +235,13 @@ test.describe("Translator", () => {
 
     await translator.press(translator.entry(code));
     await expect(translator.heading).toHaveText(`Translating message: ${code}`);
-    await expect(translator.translation("Value")).toHaveValue(ANY_TEXT);
+    // See the Title round-trip above: École returns everywhere, the rest of
+    // ANY_TEXT only where the column stores text beyond windows-1252.
+    await expect(translator.translation("Value")).toHaveValue(/École/);
+    const savedValue = await translator.translation("Value").inputValue();
+    expect(savedValue === ANY_TEXT, `stored "${savedValue}"`).toBe(
+      isStoredExactly(ANY_TEXT),
+    );
     await translator.translation("Value").fill("Valeur");
     await translator.press(translator.submit);
     await translator.press(translator.entry(code));
