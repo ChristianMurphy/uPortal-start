@@ -142,6 +142,10 @@ The Playwright specs read `AUTH_MODE` (`local` unless it is `cas`) and `CAS_BASE
           tests/ux/auth tests/ux/portlets/cas-proxy-test.spec.ts                   # against CAS
 ```
 
+The specs in `tests/directory` need an LDAP directory next to CAS, and one worker. The job "Directory
+and CAS: hsqldb" of the Integration workflow sets both up and runs them at night. Its steps work on
+your own machine too.
+
 `playwrightRun` passes `authMode` on as `AUTH_MODE`. CI runs the whole suite with local login. The
 Integration workflow also runs the auth and proxy ticket specs against the CAS container, then
 stops CAS and requires the auth spec to fail.

@@ -8,7 +8,8 @@ name: Integration
 #      with the JDK its .sdkmanrc names and its own Gradle wrapper, and installs it into
 #      ~/.m2, which is uploaded as an artifact;
 #   2. runs the full Playwright suite on HSQLDB against that build, with local login, and the auth
-#      and proxy ticket specs with CAS (-PauthMode=cas, docs/authentication.md);
+#      and proxy ticket specs with CAS (-PauthMode=cas, docs/authentication.md), and nightly the
+#      specs with CAS and an LDAP directory (tests/directory);
 #   3. runs the database upgrade harness (tests/db/harness.sh --portal) on every 6.0 runtime
 #      database (MOD-D25), comparing with the baseline for the built version:
 #      tests/db/snapshots/5.17 (recorded from 5.17.10-SNAPSHOT) unless one for its
@@ -54,7 +55,7 @@ on:
         required: false
         default: false
       nightly:
-        description: 'Run the nightly sets: G-migrate on every pair of vendors, and the Playwright suite on MySQL 9.7'
+        description: 'Run the nightly sets: G-migrate on every pair of vendors, the Playwright suite on MySQL 9.7, and the directory specs'
         type: boolean
         required: false
         default: false
@@ -561,6 +562,133 @@ jobs:
         run: |
           ./gradlew -i tomcatStop
           ./gradlew -i casStop
+
+  # Attributes from CAS and from an LDAP directory, and a sign-in while the directory is away
+  # (tests/directory), nightly
+  directory:
+    name: "Directory and CAS: hsqldb"
+    needs: uportal
+    if: ${{ needs.uportal.outputs.set == 'nightly' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AUTH_MODE: cas
+      DIRECTORY_CONTROL_URL: http://localhost:1391/
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the uPortal build
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ${{ needs.uportal.outputs.artifact }}
+          path: ~/.m2/repository/org/jasig/portal
+      - name: Bootstrap gradle.properties for the uPortal build and CAS
+        env:
+          UPORTAL_VERSION: ${{ needs.uportal.outputs.version }}
+        run: |
+          cp gradle.properties.example gradle.properties
+          sed -i "s/^uPortalVersion=.*/uPortalVersion=$UPORTAL_VERSION/" gradle.properties
+          echo "authMode=cas" >> gradle.properties
+          grep -E '^(uPortalVersion|authMode)=' gradle.properties
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          # Runs the portal (JAVA_HOME) and the Gradle daemon
+          java-version: 21
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Google's mirror of Maven Central in front of Maven Central, for every Gradle build of the
+      # job (prototype only); the repository variable CENTRAL_MIRROR=off turns it off
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      # Topic and staging branches read the integration branch's Gradle home and save no cache
+      - name: Seed the Gradle home
+        uses: ./.github/actions/gradle-seed # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - name: Point Gradle at the JDK 21 for its daemon
+        run: |
+          gradle_user_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$gradle_user_home"
+          echo "org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64" >> "$gradle_user_home/gradle.properties"
+      # The LDAP server that directory.mjs runs
+      - name: Download the LDAP server
+        env:
+          VERSION: 7.0.7
+          SHA256: b74d715785e2264549637b1a4edd20160e9ff8e4a96fc2811d58bfe98bb94997
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/ldapsdk.jar" \
+            "https://repo1.maven.org/maven2/com/unboundid/unboundid-ldapsdk/$VERSION/unboundid-ldapsdk-$VERSION.jar"
+          echo "$SHA256  $RUNNER_TEMP/ldapsdk.jar" | sha256sum --check
+      - name: Start CAS and the directory
+        run: |
+          docker compose --file docker/cas/compose.yaml --file tests/directory/cas/compose.yaml up --detach --wait
+          mkdir -p build
+          nohup node tests/directory/directory.mjs "$RUNNER_TEMP/ldapsdk.jar" > build/directory.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null -X POST "${DIRECTORY_CONTROL_URL}pass" && exit 0
+            sleep 1
+          done
+          cat build/directory.log
+          exit 1
+      - name: Initialize portal
+        run: |
+          ./gradlew -i portalInit
+          tests/directory/configure.sh .gradle/tomcat
+      - name: Start Tomcat
+        run: ./gradlew -i tomcatStart
+      - name: Wait for portal
+        run: |
+          for i in $(seq 1 60); do
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/uPortal/ | grep -qE "200|302"; then
+              echo "Portal is up; waiting for its portlets to register"
+              exec .github/scripts/wait-for-portlets.sh
+            fi
+            echo "Attempt $i/60 - waiting 2s..."
+            sleep 2
+          done
+          echo "Portal did not become ready after 120s"
+          exit 1
+      - name: Install npm dependencies
+        run: npm ci
+      # Cached by Playwright version; each install has a time limit and one more try
+      - name: Install Playwright browsers
+        uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      # One worker: directory-away.spec.ts takes the directory away from every session
+      - name: Run the directory specs
+        run: npx playwright test --config=tests/uportal-pw.config.ts --workers=1 tests/directory
+      - name: Logs of CAS and the directory
+        if: always()
+        run: |
+          docker compose --file docker/cas/compose.yaml --file tests/directory/cas/compose.yaml logs --no-color | tail -n 200 || true
+          cat build/directory.log || true
+      - name: Show Tomcat startup errors
+        if: failure()
+        run: .github/scripts/tomcat-log-summary.sh
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-directory
+          path: |
+            playwright-report/
+            test-results/
+            .gradle/tomcat/logs/
+      - name: Stop Tomcat
+        if: always()
+        run: ./gradlew -i tomcatStop
 
   # The in-place upgrade harness (G-db) on every 6.0 runtime database (MOD-D25). The scripts
   # start each database themselves (MySQL and MariaDB need server options that a service container
