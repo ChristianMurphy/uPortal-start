@@ -11,20 +11,25 @@ import { setUserLocale } from "../utils/user-locale";
 
 /*
  * What the page shows when it can't save a layout change (MOD-I534). The
- * page has already made the change by then, so without a message the user
- * takes it for saved. The test answers the layout API's POST itself, so the
- * user's layout stays as it is. It changes the user's language, so it signs
- * in as a user of its own.
+ * page has already made the change by then, or is about to, so without a
+ * message the user can take it for saved. The test answers the layout API's
+ * POST itself, so the user's layout stays as it is. The first test covers a
+ * failed remove in each of the user's languages; the second covers a failed
+ * add from the gallery. It changes the user's language, so it signs in as a
+ * user of its own. A failed move is covered by layout-change-refused.spec.ts.
  */
 const FAILED = { status: 500, json: { error: "from the test" } };
 // A session that has ended can get the sign-in page with a 200
 const SIGN_IN_PAGE = { contentType: "text/html", body: "<p>Sign in</p>" };
+// A portlet the user may not subscribe to is one reason an add is refused
+const REFUSED = { status: 403, json: { error: "from the test" } };
+const NOT_SAVED_EN =
+  "Your change to the page wasn't saved. Reload the page to see your saved layout.";
 
 const LANGUAGES = [
   {
     code: "en_US",
-    message:
-      "Your change to the page wasn't saved. Reload the page to see your saved layout.",
+    message: NOT_SAVED_EN,
     close: "Close",
     answer: FAILED,
   },
@@ -94,5 +99,35 @@ test.describe("A layout change that isn't saved", () => {
         await expect(page.locator("#portalPageBody")).toBeFocused();
       });
     }
+  });
+
+  test("tells the user when a portlet it adds can't be saved", async ({
+    page,
+  }) => {
+    await page.unroute(LAYOUT_API);
+    await page.route(LAYOUT_API, async (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill(REFUSED)
+        : route.continue(),
+    );
+    await page.reload();
+    await waitForPortalRequestsToSettle(page);
+
+    const portlets = page.locator("#portalPageBodyColumns .up-portlet-wrapper");
+    const before = await portlets.count();
+    await page.locator("#customizeButton").click();
+    const item = page
+      .locator("#addContentPortletList .result-item.portlet")
+      .first();
+    await expect(item).toBeVisible();
+    // The add link shows on hover; dispatch the click its handler listens for
+    await item.locator(".portlet-thumb-link").dispatchEvent("click");
+
+    const alert = page.getByRole("alert").filter({ hasText: NOT_SAVED_EN });
+    await expect(alert).toBeVisible();
+    // The add isn't on the page: it reloads only on a saved add
+    await expect(portlets).toHaveCount(before);
+    await alert.getByRole("button", { name: "Close" }).click();
+    await expect(alert).toHaveCount(0);
   });
 });
