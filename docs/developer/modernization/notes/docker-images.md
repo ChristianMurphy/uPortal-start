@@ -14,6 +14,7 @@ of this name. The job then builds uPortal's `feat/uportal-6`.
 | --- | --- |
 | The CLI image lacked `gradle.properties.example`, which `buildSrc` reads. Every task in it failed | In landing 36 |
 | `./gradlew dockerBuildImages`, the README's command for all three, fails with Gradle 9: "Task ':dockerBuildImageWeb' uses this output of task ':dockerBuildImageCli' without declaring an explicit or implicit dependency" | The tasks have an order |
+| The demo image started Tomcat even when `dataInit` had failed, and ran a portal without tables | `etc/docker/demo.sh` stops, and the container with it |
 
 ## The job
 
@@ -49,8 +50,6 @@ On the machine I worked on, the demo image failed. `npmInstall` of the uPortal o
 
 ## Seen and not changed
 
-* `etc/docker/demo.sh` starts Tomcat even when `dataInit` has failed. The container then runs a
-  portal without tables. The health check then reports it.
 * The build of the images fails in a shell without a UTF-8 locale, because file names under
   `tests/db/equivalence` are Unicode. `LC_ALL=C.UTF-8` is enough.
 * The biggest layer of the CLI image is the deployed Tomcat with every webapp, 1.4 GB. The next is the
