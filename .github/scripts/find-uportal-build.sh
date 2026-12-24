@@ -14,14 +14,15 @@
 # The job then downloads it and checks uportal-build.txt before it uses it; when anything is
 # missing or wrong, it builds.
 #
-# The four workflows of a push start at the same time, so none of them finds the others' build:
+# The workflows of a push that build uPortal (Integration, G-index, Migration equivalence, HTTP
+# replay and Docker images) start at the same time, so none of them finds the others' build:
 # 96 of the 168 uPortal builds between 2026-11-08 and 2026-12-05 built a commit that another
 # workflow of the same push was building. So when LEADER_WORKFLOW names a workflow file (G-index,
-# Migration equivalence and HTTP replay give integration.yml) and its push run for HEAD_SHA has a
-# "Build uPortal" job in progress, this script waits for that job's artifact: it asks every
-# POLL_SECONDS (20), at most MAX_POLLS (18) times, and stops when the job ends. When the leader's
-# job is queued, skipped or missing, or its artifact doesn't come, the job builds as before. The
-# leader itself never waits, so two jobs never wait for each other.
+# Migration equivalence, HTTP replay and Docker images give integration.yml) and its push run for
+# HEAD_SHA has a "Build uPortal" job in progress, this script waits for that job's artifact: it
+# asks every POLL_SECONDS (20), at most MAX_POLLS (18) times, and stops when the job ends. When the
+# leader's job is queued, skipped or missing, or its artifact doesn't come, the job builds as
+# before. The leader itself never waits, so two jobs never wait for each other.
 #
 # Environment: REPOSITORY (owner/name of this repository), UPORTAL_REPOSITORY and UPORTAL_SHA (the
 # uPortal that choose-uportal.sh chose), GITHUB_OUTPUT, and GH_TOKEN for gh. LEADER_WORKFLOW and

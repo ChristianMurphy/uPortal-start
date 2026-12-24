@@ -27,8 +27,11 @@ of this name. The job then builds uPortal's `feat/uportal-6`.
 | `apereo/uportal-demo` | It fills its own database. The checks of the portal image pass |
 
 It runs nightly, by hand, and on the integration and staging branches when a push changes a file of
-the workflow's `paths`. The images are built with those files. The overlays and the
-data are in the images too, but they aren't on the list, because they change often.
+the workflow's `paths`. The images are built with those files. The data and the overlays' other files
+are in the images too, but they aren't on the list, because they change often.
+
+The check changes the description of the calendar portlet in the database on the host, so a second run
+needs `portalInit` first.
 
 The images don't contain `~/.m2`. The script mounts uPortal's directory of it, read-only, so that the
 CLI and demo images find a uPortal that isn't on Maven Central.
