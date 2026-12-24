@@ -123,6 +123,10 @@ subprojects {
     if (rootProject.ext.jakarta && project.name != 'uPortal') {
         apply plugin: org.apereo.portal.start.gradle.plugins.JakartaTransformPlugin
     }
+    // The uPortal overlay isn't transformed:  warn about what a site added to it with javax names
+    if (rootProject.ext.jakarta && project.name == 'uPortal') {
+        apply plugin: org.apereo.portal.start.gradle.plugins.JavaxNamesPlugin
+    }
 
     /*
      * The uPortal overlay first (MOD-I343).  Its chain (war, plutoAssemble, removedApiScan,

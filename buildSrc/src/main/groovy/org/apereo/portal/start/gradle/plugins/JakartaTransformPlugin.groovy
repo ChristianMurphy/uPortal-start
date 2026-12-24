@@ -62,6 +62,54 @@ class JakartaTransformPlugin implements Plugin<Project> {
     }
 }
 
+/**
+ * Adds 'javaxNames' to the uPortal overlay, which isn't transformed:  a site's own class, jar or JSP in
+ * it that names javax.servlet passes the build and fails at the first request.  It warns and doesn't
+ * fail, because a library can name an API that nothing uses.  The libraries of uPortal's own WAR that
+ * do are in overlays/jakarta-transform-excludes.txt.
+ */
+class JavaxNamesPlugin implements Plugin<Project> {
+    @Override
+    void apply(Project project) {
+        def task = project.tasks.register('javaxNames', JavaxNamesTask) {
+            group = 'Jakarta'
+            description = 'Lists what in this WAR still names javax.servlet, javax.el or javax.websocket'
+            war.set(project.tasks.named('war', War).flatMap { it.archiveFile })
+            excludes.set(project.rootProject.file('overlays/jakarta-transform-excludes.txt'))
+            report.set(project.layout.buildDirectory.file('reports/javax-names.txt'))
+        }
+        project.tasks.matching { it.name == 'tomcatDeploy' }.configureEach { dependsOn task }
+    }
+}
+
+abstract class JavaxNamesTask extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getWar()
+
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getExcludes()
+
+    @OutputFile
+    abstract RegularFileProperty getReport()
+
+    @TaskAction
+    void list() {
+        File file = war.get().asFile
+        List<String> found = WarTransform.inspect(file, file, JakartaWarTask.readExcludes(excludes.get().asFile, 'uPortal'))
+                .notTransformed().collectMany { archive ->
+            archive.leftovers.collect { entry, name -> "${archive.name == '/' ? '' : archive.name + '!/'}${entry}:  ${name}" as String }
+        }
+        report.get().asFile.text = found.join('\n') + '\n'
+        if (found) {
+            logger.warn("${file.name}: ${found.size()} file(s) name an API that Tomcat 10.1 has as jakarta, and will fail " +
+                    "when they are used.  Change them to jakarta (UPGRADING-6.0):\n  ${found.take(20).join('\n  ')}\nAll of them:  " +
+                    "${report.get().asFile}")
+        }
+    }
+}
+
 abstract class JakartaTransformSlot implements BuildService<BuildServiceParameters.None> {
 }
 
