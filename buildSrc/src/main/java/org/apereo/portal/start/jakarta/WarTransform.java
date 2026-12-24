@@ -349,7 +349,7 @@ public final class WarTransform {
             }
         }
         // A jar that carries the API classes themselves
-        if (name.matches("(jakarta|javax)/(servlet|el|websocket)/[^/]+\\.class")) {
+        if (name.matches("(jakarta|javax)/(servlet(/jsp)?|el|websocket)/[^/]+\\.class")) {
             archive.bundlesTomcatApi = true;
         }
         if (name.startsWith("javax/portlet/") && name.endsWith(".class")) {

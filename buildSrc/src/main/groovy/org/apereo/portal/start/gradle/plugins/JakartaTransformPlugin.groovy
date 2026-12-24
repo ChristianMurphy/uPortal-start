@@ -6,6 +6,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.logging.Logger
 import org.gradle.api.provider.Property
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
@@ -86,10 +87,13 @@ abstract class JakartaWarTask extends DefaultTask {
 
     @TaskAction
     void transform() {
-        String name = webapp.get()
-        File source = war.get().asFile
-        File target = destination.get().asFile
-        List<WarTransform.Exclude> list = readExcludes(excludes.getAsFile().getOrNull(), name)
+        transform(logger, webapp.get(), war.get().asFile, destination.get().asFile,
+                excludes.getAsFile().getOrNull(), report.get().asFile)
+    }
+
+    /** Transforms the WAR and writes the report;  fails, without a WAR, when javax names are left. */
+    static void transform(Logger logger, String name, File source, File target, File excludesFile, File out) {
+        List<WarTransform.Exclude> list = readExcludes(excludesFile, name)
         WarTransform.Result result
         try {
             result = new WarTransform(list).run(source, target)
@@ -99,11 +103,18 @@ abstract class JakartaWarTask extends DefaultTask {
             throw e
         }
 
-        File out = report.get().asFile
         out.parentFile.mkdirs()
         out.text = WarTransform.report(name, source, target, result)
 
-        result.unusedExcludes.each { logger.warn("${name}: unused exclude ${it} in ${excludes.get().asFile.name}") }
+        result.unusedExcludes.each { logger.warn("${name}: unused exclude ${it} in ${excludesFile.name}") }
+        // Tomcat never loads such a copy, but a file in it can fail the step
+        String servletApi = result.archives.values().findAll { it.bundlesTomcatApi && !it.name.contains('/lib-provided/') }
+                .collect { it.name }.join(', ')
+        if (servletApi) {
+            servletApi = "${name}: contains the Servlet, JSP, EL or WebSocket API, which Tomcat provides:  take " +
+                    "${servletApi} out of the WAR"
+            logger.warn(servletApi)
+        }
         def failed = result.notTransformed()
         if (failed) {
             target.delete()
@@ -111,7 +122,8 @@ abstract class JakartaWarTask extends DefaultTask {
                     "and 11 no longer provide after the transform:\n  " +
                     failed.collect { "${it.name} (${it.leftovers.size()} entries, such as ${it.leftovers.keySet().first()})" }.join('\n  ') +
                     "\nFind out why in the report, and fix the WAR, or exclude the jar with a reason.  " +
-                    "${target.name} was not written.  Report:  ${out}")
+                    "${target.name} was not written.  Report:  ${out}" +
+                    (servletApi ? "\n${servletApi}" : ''))
         }
         if (result.needsJsr250Api()) {
             logger.warn("${name}: uses javax.annotation without packaging the API, which Tomcat 10.1 doesn't provide;  see ${out}")
