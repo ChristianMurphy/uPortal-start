@@ -1,26 +1,26 @@
 {
   "guest-welcome": {
-    "first": 6,
+    "first": 7,
     "warm": 4
   },
   "guest-search": {
-    "first": 5,
+    "first": 4,
     "warm": 0
   },
   "student-login": {
-    "first": 100,
-    "warm": 15
+    "first": 107,
+    "warm": 12
   },
   "student-home": {
     "first": 1,
     "warm": 0
   },
   "student-layout-json": {
-    "first": 6,
+    "first": 4,
     "warm": 0
   },
   "student-portlet-registry": {
-    "first": 139,
+    "first": 140,
     "warm": 0
   },
   "student-portlet-list": {
@@ -29,18 +29,18 @@
   },
   "student-maximized-portlet": {
     "first": 0,
-    "warm": 1
+    "warm": 0
   },
   "admin-login": {
-    "first": 62,
-    "warm": 16
+    "first": 67,
+    "warm": 15
   },
   "admin-home": {
     "first": 1,
     "warm": 0
   },
   "admin-portlet-manager": {
-    "first": 1,
+    "first": 0,
     "warm": 0
   },
   "admin-groups-manager": {
@@ -48,7 +48,7 @@
     "warm": 0
   },
   "admin-permission-assignments": {
-    "first": 4,
+    "first": 3,
     "warm": 1
   },
   "admin-people-search": {
