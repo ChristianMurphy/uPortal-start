@@ -125,6 +125,11 @@ subprojects {
             libraries "commons-io:commons-io:${commonsIoVersion}"
             reason = 'Commons FileUpload 1.6 needs Commons IO 2'
         }
+        replace('commonsCollections') {
+            jars = ~/commons-collections-(2\.[0-9.]+|3\.[01][0-9.]*|3\.2(\.1)?)\.jar/
+            libraries "commons-collections:commons-collections:${commonsCollectionsVersion}"
+            reason = 'one Commons Collections 3 version for the portlets'
+        }
         /*
          * MOD-I61:  Spring 3.1/3.2's ExpressionEvaluationUtils, which every Spring form and message
          * tag calls, links against the same removed jsp.el API (CAS 3.6, FeedbackPortlet,
