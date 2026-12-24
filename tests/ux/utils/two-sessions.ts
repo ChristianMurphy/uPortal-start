@@ -132,7 +132,8 @@ export async function portalSession(context: BrowserContext): Promise<string> {
   const cookies = await context.cookies(config.url);
   const session = cookies.find(
     (cookie) =>
-      cookie.name === "JSESSIONID" && PORTAL_PATH.startsWith(cookie.path),
+      cookie.name === config.sessionCookie &&
+      PORTAL_PATH.startsWith(cookie.path),
   );
   return session?.value ?? "";
 }
@@ -147,9 +148,9 @@ export async function setSession(response: {
   for (const { name, value } of headers) {
     if (
       name.toLowerCase() === "set-cookie" &&
-      value.startsWith("JSESSIONID=")
+      value.startsWith(`${config.sessionCookie}=`)
     ) {
-      return value.slice("JSESSIONID=".length).split(";")[0];
+      return value.slice(`${config.sessionCookie}=`.length).split(";")[0];
     }
   }
   return "";
@@ -160,8 +161,10 @@ function withSession(cookieHeader: string, session: string): string {
   const others = cookieHeader
     .split(";")
     .map((part) => part.trim())
-    .filter((part) => part !== "" && !part.startsWith("JSESSIONID="));
-  return [`JSESSIONID=${session}`, ...others].join("; ");
+    .filter(
+      (part) => part !== "" && !part.startsWith(`${config.sessionCookie}=`),
+    );
+  return [`${config.sessionCookie}=${session}`, ...others].join("; ");
 }
 
 function shown(value: unknown): string {

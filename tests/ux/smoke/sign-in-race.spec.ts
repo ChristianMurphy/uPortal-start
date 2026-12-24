@@ -27,7 +27,9 @@ import {
 
 async function sessionCookie(context: BrowserContext): Promise<Cookie> {
   const cookies = await context.cookies(config.url);
-  const session = cookies.find((cookie) => cookie.name === "JSESSIONID");
+  const session = cookies.find(
+    (cookie) => cookie.name === config.sessionCookie,
+  );
   if (session === undefined) {
     throw new Error("The browser has no portal session");
   }
@@ -48,7 +50,7 @@ async function lateRequest(
   setCookie: string | undefined;
   location: string | undefined;
 }> {
-  const cookie = [`JSESSIONID=${oldId}`, options.extraCookie]
+  const cookie = [`${config.sessionCookie}=${oldId}`, options.extraCookie]
     .filter((part) => part !== undefined)
     .join("; ");
   const headers: Record<string, string> = { cookie };
@@ -163,7 +165,7 @@ test.describe("A request with the session id from before a sign-in", () => {
       `Path=${new URL(config.url).pathname.replace(/\/$/, "")}`,
     );
     const setCookie = late.setCookie ?? "";
-    expect(setCookie).not.toContain("JSESSIONID=");
+    expect(setCookie).not.toContain(`${config.sessionCookie}=`);
 
     // The redirect happens once: a page load that comes back with the old id
     // and the marker gets 409, so it can't loop
