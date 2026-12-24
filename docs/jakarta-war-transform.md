@@ -85,7 +85,8 @@ WARs, and `tomcatInstall` installs Tomcat 9 (`javaxTomcatVersion`) in place of T
 
 `tomcatDeploy`, `tomcatConfig` and `deployPortletApp` stop when the installed Tomcat has the other
 Servlet API, as after an update of a checkout. Run `./gradlew tomcatInstall tomcatDeploy` then. It
-replaces the Tomcat directory, with its logs and webapps.
+replaces the Tomcat directory, with its logs, webapps and `portal/`. That is the default `portal.home`, so
+keep a copy of a file that you changed there, such as `uPortal.properties`.
 
 ## Your own code in the uPortal overlay
 

@@ -81,6 +81,7 @@ class PortalPlatformTest {
         assertNull(PortalPlatform.installedTomcatProblem(home, false));
         final String old = PortalPlatform.installedTomcatProblem(home, true);
         assertTrue(old.contains("has javax.servlet") && old.contains("tomcatInstall"), old);
+        assertTrue(old.contains("portal/"), old);
 
         installServletApi(home, "jakarta/servlet/Servlet.class");
         assertNull(PortalPlatform.installedTomcatProblem(home, true));
