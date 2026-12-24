@@ -60,12 +60,6 @@ resource-server's WAR with 60 MB. Both need more than 120 MB for uPortal's, and 
 the change to the scanner didn't cause the failure of run 51470656490. The daemon does the scan, the
 WARs, the Pluto assembler and the transform in parallel, and 512 MB is too little for all of them.
 
-## Proposed LOG rows
+## Rows in uPortal's `LOG.md`
 
-| ID | Row |
-| --- | --- |
-| MOD-I? | The removed-API scan knew only `javax` names, so it would have passed uPortal's WAR after the switch without checking it. It now reads `jakarta` names with the same rules. In the trial's WAR it found `jakarta.el-api-5.0.0.jar`, which Tomcat provides. |
-| MOD-I482 | Fixed in uPortal-start (`build/before-jakarta`): FeedbackPortlet's overlay sets the tracking mode in `web.xml`. |
-| MOD-I68 | `server.xml` already says `compressibleMimeType`. With MOD-I482, both settings are done. |
-| MOD-I? | Gradle's default heap of 512 MB is too small for uPortal-start's parallel build. `gradle.properties.example` sets 1 GB. A site adds `org.gradle.jvmargs` to its own `gradle.properties`. |
-| MOD-I? | The Docker image for the import and export tools has not worked since the WAR transform was added, because it lacked `gradle.properties.example`. Fixed. No CI job builds the images. |
+MOD-I68, MOD-I482 and MOD-I688 to MOD-I690.
