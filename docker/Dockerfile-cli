@@ -20,6 +20,8 @@ COPY buildSrc buildSrc
 COPY overlays overlays
 COPY build.gradle build.gradle
 COPY gradle.properties gradle.properties
+# buildSrc takes the settings that an older gradle.properties lacks from the example
+COPY gradle.properties.example gradle.properties.example
 COPY settings.gradle settings.gradle
 
 # We need the data sets
