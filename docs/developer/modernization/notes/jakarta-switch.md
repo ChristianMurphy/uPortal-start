@@ -7,7 +7,7 @@ own `notes/jakarta-switch.md`. CI on this branch builds that one.
 ## What wasn't tested
 
 * The runs below were on `4a09062`. The merge of landing 36 came after them.
-* The Docker images. Docker doesn't run here, and no CI job builds them.
+* `5.17.9-uni1` with a uPortal of that version. I only checked that the build picks Tomcat 9.0.122 for it.
 * Person attributes from LDAP. Sign-in through LDAP was tested.
 * Redis in cluster or sentinel mode.
 * Windows and macOS.
@@ -20,11 +20,12 @@ own `notes/jakarta-switch.md`. CI on this branch builds that one.
 
 | `uPortalVersion` | Tomcat | Portlet WARs | Portlet and Pluto APIs |
 | --- | --- | --- | --- |
-| a released 5.x, such as 5.17.9 | 9.0.122 (`javaxTomcatVersion`) | as they are | Apache's |
+| a released 5.x, or a site's own build up to 5.17.9 (`5.17.9-uni1`) | 9.0.122 (`javaxTomcatVersion`) | as they are | Apache's |
 | any other, such as 5.17.10-SNAPSHOT | 10.1.63 (`tomcatVersion`) | transformed | uPortal's |
 
 `-PjakartaTransform` and `-PjakartaTransform=false` override it. The build stops when the chosen Tomcat
-has the other Servlet API, which is what happens to a site with an old `gradle.properties`.
+has the other Servlet API, which is what happens to a site with an old `gradle.properties`. It also stops
+at `tomcatDeploy`, `tomcatConfig` and `deployPortletApp` when the installed Tomcat has it.
 
 The jobs that run 5.17 didn't change, because `tests/db/equivalence.sh` already passes the version
 each time it calls Gradle:
@@ -45,6 +46,11 @@ each time it calls Gradle:
 | `build(jakarta): drop the cc/pp api and old scan entries for uportal 6` | uPortal 6 has no CC/PP support. The allowlist of the removed-API scan loses Spring Session 2, and its entries for uPortal's wrappers match 5.17 only |
 | `build(overlays): keep the names of method parameters` | Below, "Parameter names" |
 | `test(replay): expect tomcat 10.1's charset and the headers of head` | The registry entries for the differences below |
+| `fix(jakarta): count a site's own 5.17.9 as uportal 5` | It also refuses Tomcat 10.0 |
+| `build: read every missing key from the example file` | An old `gradle.properties` gets as far as the message about Tomcat |
+| `fix(jakarta): stop on a tomcat with the other servlet api` | Below, "After the review" |
+| `fix(jakarta): transform the war that deployportletapp gets` | The same |
+| `build(jakarta): list the javax code of the uportal overlay` | The same |
 
 The other commits are copies of those on `build/before-jakarta`. `revert: build: give the gradle
 daemon a heap of 1 gb` was a mistake and `build: give the gradle daemon a heap of 1 gb again` undoes it.
@@ -104,6 +110,25 @@ Groovy into the uPortal overlay, without names in the annotations, and removed t
 option, both compile and answer 500 ("Name for argument of type [java.lang.String] not specified").
 With it, both answer 200. A Java file that the Groovy compiler compiles has the names too.
 
+## After the review
+
+By hand, with uPortal `1a286da` and the released 5.17.9:
+
+| What | Result |
+| --- | --- |
+| `tomcatDeploy` and `tomcatConfig` for uPortal 6 on an installed Tomcat 9, and for 5.17.9 on Tomcat 10.1 | all four stop with the message, and the deployed `uPortal` is still there |
+| `tomcatInstall` with the other Tomcat installed | works in both directions |
+| `master`'s `gradle.properties` with 5.17.10-SNAPSHOT | stops: "This uPortal needs Tomcat 10.1", and `tomcatVersion` is 8.5.100 |
+| The same with 5.17.9 | stops at `images` in `docker.gradle`, because `gradleDockerPluginVersion` is 3.2.4. With 10.0.0 it builds and deploys, and says that `tomcatVersion` isn't used |
+| `deployPortletApp` with the `javax` WAR of NotificationPortlet | transformed and deployed. The webapp starts on Tomcat 10.1.63 |
+| The same WAR as `SiteNotification.war` | refused, and nothing is deployed. The exclude for its Ehcache is under the name `NotificationPortlet` |
+| A WAR with `servlet-api-2.4.jar`, `2.5` or `javax.servlet-api-4.0.1.jar` | transformed, with a warning about the jar to take out |
+| A jar with a `javax.servlet.Filter` and a JSP that imports `javax.servlet` in the uPortal overlay | both listed. Without them there is no warning |
+
+uPortal's WAR has 37 files with one of the old names, in seven libraries. They are in
+`overlays/jakarta-transform-excludes.txt` with a reason each. The review also named ezmorph and
+netty-nio-client, in which this check finds none.
+
 ## Older faults found on the way
 
 * With sessions in Redis, a POST of Forgot Password fails when the session is saved:
@@ -124,4 +149,4 @@ With it, both answer 200. A Java file that the Groovy compiler compiles has the 
 | MOD-I? | Tomcat 10.1's own `web.xml` sets UTF-8 as the default charset. Without a charset of its own, a JSP or servlet said ISO-8859-1 on Tomcat 9. Kept, and described in UPGRADING-6.0. |
 | MOD-I? | With Redis sessions, Forgot Password can't save its session (`NotSerializableException: PortletHttpServletRequestWrapper`), on `javax` too. Open. |
 | MOD-I? | A user without person attributes can't sign in (`NullPointerException` in `PortalEventFactoryImpl`). Seen with LDAP. Open. |
-| MOD-I? | No CI job builds the Docker images. Open. |
+| MOD-I? | No CI job built the Docker images. The one on `ci/docker-images` passed with this branch merged (`99ef82d`, run 51494790139). |
