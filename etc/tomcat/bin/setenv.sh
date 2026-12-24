@@ -28,6 +28,10 @@ CATALINA_OPTS="$CATALINA_OPTS  -Djava.net.preferIPv4Stack=true -Djava.net.prefer
 # NewsReaderPortlet and NotificationPortlet fail to start under daemon.sh.
 CATALINA_OPTS="$CATALINA_OPTS --add-opens=java.base/java.lang=ALL-UNNAMED"
 
+# Since JDK 24, the JVM warns when a library loads native code, and a later JDK will refuse it.
+# JDK 21 knows the option too, and so does the jsvc of Tomcat's daemon.sh.
+CATALINA_OPTS="$CATALINA_OPTS --enable-native-access=ALL-UNNAMED"
+
 # Checking if anyother garbage collectors have been defined. If no other garbage
 # collector is present, default to G1GC
 # List of options taken from:

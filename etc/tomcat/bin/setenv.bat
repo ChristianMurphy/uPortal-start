@@ -16,6 +16,10 @@ rem CVE-2021-44228 Log4j2
 set CATALINA_OPTS=%CATALINA_OPTS% -Dcom.sun.jndi.ldap.object.trustURLCodebase=false
 set CATALINA_OPTS=%CATALINA_OPTS% -Dlog4j2.formatMsgNoLookups=true
 
+rem Since JDK 24, the JVM warns when a library loads native code, and a later JDK will refuse it.
+rem JDK 21 knows the option too.
+set CATALINA_OPTS=%CATALINA_OPTS% --enable-native-access=ALL-UNNAMED
+
 rem Checking if anyother garbage collectors have been defined. If no other garbage
 rem collector is present, default to G1GC
 rem List of options taken from:
