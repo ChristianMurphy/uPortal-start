@@ -39,7 +39,40 @@
             "reason": "Error responses that uPortal writes as JSON (401, 403, 404 from the /api controllers) now say UTF-8. The same uPortal webapp on Tomcat 8.5 still says ISO-8859-1, so the change comes with Tomcat 9 (uPortal-start 2df5751); UTF-8 is what the bodies are.",
             "log": "MOD-D17",
             "visible": true,
-            "upgrading": "uPortal-start runs Tomcat 9"
+            "upgrading": "uPortal-start runs Tomcat 10.1"
+        },
+        {
+            "id": "servlet-6-head-session-encoding",
+            "path": "/uPortal/api/session.json",
+            "method": "HEAD",
+            "field": "header:content-encoding",
+            "from": "gzip",
+            "to": null,
+            "reason": "On 5.17 a HEAD of /api/session.json said gzip where the GET didn't. HEAD now sends the headers of the GET, with a Content-Length of about 155 bytes. That is under the connector's compressionMinSize of 1024, so Tomcat doesn't compress it. Servlet 6's HttpServlet answers HEAD by running doGet. Servlet 4's ran it with a response that dropped the body. The GET is unchanged.",
+            "log": "MOD-I701",
+            "visible": false
+        },
+        {
+            "id": "servlet-6-head-session-vary",
+            "path": "/uPortal/api/session.json",
+            "method": "HEAD",
+            "field": "header:vary",
+            "from": "accept-encoding",
+            "to": null,
+            "reason": "On 5.17 a HEAD of /api/session.json said gzip where the GET didn't. HEAD now sends the headers of the GET, with a Content-Length of about 155 bytes. That is under the connector's compressionMinSize of 1024, so Tomcat doesn't compress it. Servlet 6's HttpServlet answers HEAD by running doGet. Servlet 4's ran it with a response that dropped the body. The GET is unchanged.",
+            "log": "MOD-I701",
+            "visible": false
+        },
+        {
+            "id": "tomcat-10-default-charset",
+            "path": "/basiclti-portlet/pages/proxy.jsp*",
+            "field": "header:content-type",
+            "from": "text/html;charset=ISO-8859-1",
+            "to": "text/html;charset=UTF-8",
+            "reason": "The JSP doesn't name a charset. Since Tomcat 10, Tomcat's own conf/web.xml sets response-character-encoding to UTF-8, and Tomcat writes such a page in UTF-8 and says so. A JSP without a charset says ISO-8859-1 on Tomcat 9.0.122 and UTF-8 on 10.1.63.",
+            "log": "MOD-I700",
+            "visible": true,
+            "upgrading": "uPortal-start runs Tomcat 10.1"
         },
         {
             "id": "portal-version",
