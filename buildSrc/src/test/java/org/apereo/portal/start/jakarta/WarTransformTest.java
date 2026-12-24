@@ -135,11 +135,13 @@ class WarTransformTest {
         Map<String, byte[]> war = new TreeMap<>();
         war.put("WEB-INF/lib/uPortal-persondir-5.17.3.jar", jar("seed/A.class", plain("seed/A")));
         war.put("WEB-INF/lib/servlet-api-2.3.jar", jar("javax/servlet/Servlet.class", plain("javax/servlet/Servlet")));
+        war.put("WEB-INF/lib/jsp-api-2.0.jar", jar("javax/servlet/jsp/JspContext.class", plain("javax/servlet/jsp/JspContext")));
         war.put("WEB-INF/lib/portlet-api.jar", jar("javax/portlet/Portlet.class", plain("javax/portlet/Portlet")));
 
         Run run = transform(war, List.of());
         assertTrue(run.result.archives.get("WEB-INF/lib/uPortal-persondir-5.17.3.jar").fromUPortal());
         assertTrue(run.result.archives.get("WEB-INF/lib/servlet-api-2.3.jar").bundlesTomcatApi);
+        assertTrue(run.result.archives.get("WEB-INF/lib/jsp-api-2.0.jar").bundlesTomcatApi);
         assertTrue(run.result.archives.get("WEB-INF/lib/portlet-api.jar").bundlesPortletApi);
         assertNull(run.result.archives.get("WEB-INF/lib/portlet-api.jar").excludedBy);
         assertTrue(run.report.contains("uPortal-persondir-5.17.3.jar  a uPortal jar, transformed here"), run.report);
