@@ -44,6 +44,10 @@ jspApiVersion=2.3.3
 elApiVersion=3.0.0
 # JSTL packaged into every overlaid WAR that ships one (MOD-I60, see overlays/build.gradle)
 taglibsStandardVersion=1.2.5
+# Libraries packaged into the overlaid WARs that ship an older one (see overlays/build.gradle).
+# Jackson is the version of uPortal
+jacksonVersion=2.22.3
+jacksonAnnotationsVersion=2.22
 # Only for a released uPortal 5.x
 ccppVersion=1.0
 
