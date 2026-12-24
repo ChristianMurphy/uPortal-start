@@ -31,6 +31,12 @@ war {
      * See https://github.com/Jasig/uPortal-start/pull/120
      */
     exclude 'WEB-INF/lib/hsqldb-*.jar'
+    /*
+     * This jar registers a JavaScript engine that needs Rhino, which the WAR doesn't have.  The
+     * ScriptEngineManager of JDK 25 stops on it, and the imports fail with NoClassDefFoundError
+     * (MOD-I590).  The import and export scripts use the Groovy engine only.
+     */
+    exclude 'WEB-INF/lib/js-engine-*.jar'
 }
 
 /*
