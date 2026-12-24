@@ -60,7 +60,9 @@ subprojects {
         } else {
             shell "org.apache.portals.pluto:pluto-container-driver-api:${plutoVersion}"
         }
-        shell "javax.ccpp:ccpp:${ccppVersion}"
+        if (!rootProject.ext.jakarta) {
+            shell "javax.ccpp:ccpp:${ccppVersion}"
+        }
     }
 
     artifacts {

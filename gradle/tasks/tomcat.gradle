@@ -30,7 +30,10 @@ if (sharedPlutoJars == null) {
 
 dependencies {
     tomcat "org.apache.tomcat:tomcat:${portalTomcatVersion}@tar.gz"
-    shared "javax.ccpp:ccpp:${ccppVersion}"
+    if (!jakarta) {
+        // uPortal 5's Pluto names the CC/PP API, which has no Jakarta release.  uPortal 6 dropped it
+        shared "javax.ccpp:ccpp:${ccppVersion}"
+    }
     // Without their dependencies: the three jars depend only on each other, and uPortal's on JSpecify
     sharedPlutoJars.each { shared(it) { transitive = false } }
     shared "org.apereo.service.persondir:person-directory-api:${personDirectoryVersion}"
@@ -149,10 +152,10 @@ task tomcatConfig() {
 
         // Add shared.loader dependencies, after removing the Pluto jars an earlier tomcatConfig put
         // there, Apache's or uPortal's, so that each Pluto class is there once (see sharedPluto),
-        // the portlet API, and the JSR-250 API an earlier run for jakarta.servlet put there
+        // the portlet and CC/PP APIs, and the JSR-250 API an earlier run for jakarta.servlet put there
         delete fileTree("${serverHome}/shared/lib") {
             include 'pluto-container-api-*.jar', 'pluto-container-driver-api-*.jar', 'pluto-taglib-*.jar', 'uPortal-pluto-*.jar'
-            include 'javax.annotation-api-*.jar', 'portlet-api_*.jar'
+            include 'javax.annotation-api-*.jar', 'portlet-api_*.jar', 'ccpp-*.jar'
         }
         copy {
             from configurations.shared
