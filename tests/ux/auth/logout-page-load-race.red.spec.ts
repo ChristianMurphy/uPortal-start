@@ -10,9 +10,13 @@ import { raceRounds, raceTwoSessions, Session } from "../utils/two-sessions";
  * page load may render signed in or as a guest, but it must not fail, and
  * afterwards both tabs are guests.
  *
- * If the sign-out ends the session while the page is being served, the portal
+ * If the sign-out ends the session before any of the page is sent, the portal
  * sends the request to the portal home, so the page load ends on the guest page
  * (MOD-I553; docs/developer/modernization/notes/two-session-specs.md).
+ *
+ * Red now and then: if part of the page is already sent, the page breaks off,
+ * which Firefox reports as NS_ERROR_NET_PARTIAL_TRANSFER. CI runs a
+ * *.red.spec.ts only with RUN_RED_SPECS set (uportal-pw.config.ts).
  */
 const WELCOME = `${config.url}f/welcome/normal/render.uP`;
 

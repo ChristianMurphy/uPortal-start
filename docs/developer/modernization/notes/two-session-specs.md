@@ -22,11 +22,11 @@ Chromium 1243, retries 0.
   requests leave right after the start; the race on window states returns both portlets after each
   round; the preference reset checks its two saves; `raceTwoSessions` counts as an assertion for
   ESLint; the own user `stale` is gone.
-* Red spec for a fault still open: `tests/ux/smoke/two-session-layout-lost-edits.red.spec.ts` (an
-  edit made in one session is lost when another session of the user saves its layout). Two faults
-  found the same way are since fixed and run in CI as normal specs: a page load that overlapped a
-  logout of the same session answered 500 until MOD-I553 (`logout-page-load-race.spec.ts`), and
-  renaming a tab lost that way answered 500 until MOD-I533 (`two-session-tab-rename.spec.ts`).
+* Red specs for faults still open: `tests/ux/smoke/two-session-layout-lost-edits.red.spec.ts` (an
+  edit made in one session is lost when another session of the user saves its layout) and
+  `tests/ux/auth/logout-page-load-race.red.spec.ts` (a page breaks off when a logout ends its
+  session after the first part was sent). Renaming a tab lost that way answered 500 until MOD-I533.
+  Its spec, `two-session-tab-rename.spec.ts`, runs in CI.
 * A `*.red.spec.ts` file runs only with `RUN_RED_SPECS` set: `uportal-pw.config.ts` leaves them
   out otherwise, so CI doesn't run them by default.
 * The landable specs pass 20 rounds each with retries 0. Together, at 3 rounds, they add about
@@ -42,7 +42,7 @@ Chromium 1243, retries 0.
 | `auth/sign-in-session-race.red.spec.ts` (deleted), wrong password | 2 tabs | The same, with a refused sign-in | Red, round 1: the browser loses the refused sign-in's session | Red |
 | `auth/two-session-auth.spec.ts`, two sign-ins | 2 browsers | `/Login` in both at once | Passes | 20 of 20 |
 | `auth/two-session-auth.spec.ts`, logout and page load | 2 browsers | `/Logout` in one while the other loads Welcome | Passes | 20 of 20 |
-| `auth/logout-page-load-race.spec.ts` | 2 tabs | `/Logout` in one tab while the other loads Welcome | Passes: MOD-I553 sends the overlapping load to the portal home instead of 500 | 40 of 40 |
+| `auth/logout-page-load-race.red.spec.ts` | 2 tabs | `/Logout` in one tab while the other loads Welcome | Mostly passes: MOD-I553 sends the overlapping load to the portal home instead of 500. Red once in CI, where part of the page was already sent | 40 of 40 in Chromium |
 | `smoke/two-session-layout.spec.ts`, add and move | 2 browsers | `addPortlet` in one while the other moves My Drives above Calendar | Passes | 20 of 20 |
 | `smoke/two-session-layout.spec.ts`, two tab adds | 2 browsers | `addTab` in both at once | Passes | 20 of 20 |
 | `smoke/two-session-layout-lost-edits.red.spec.ts` | 2 browsers | The same edits, plus removing the portlet and moving it back, where a new sign-in must see every edit | Red, round 1 | Red |
@@ -232,7 +232,7 @@ red on the tip for the lost-edits reason.
 
 | Row | Text |
 | --- | --- |
-| MOD-I553 | A page request that overlaps a logout of the same session answered 500, while canonicalizing the URL ("No layout node exists for id ...") or in the theme's XSLT ("No parent IPortletEntity found ..."). Fixed: `SignOutDuringRenderFilter` sends it to the portal home. With Redis sessions the sign-out isn't seen across requests, so the 500 remains there. Spec `tests/ux/auth/logout-page-load-race.spec.ts`. |
+| MOD-I553 | A page request that overlaps a logout of the same session answered 500, while canonicalizing the URL ("No layout node exists for id ...") or in the theme's XSLT ("No parent IPortletEntity found ..."). `SignOutDuringRenderFilter` now sends it to the portal home. Still open: if part of the page was already sent, the page breaks off, because the portal can't start a session for the error portlet any more. With Redis sessions the sign-out isn't seen across requests, so the 500 remains there. Spec `tests/ux/auth/logout-page-load-race.red.spec.ts`. |
 | MOD-I554 | A layout edit made in one session is lost when another session of the same user saves its own copy later, without any overlap. Spec `tests/ux/smoke/two-session-layout-lost-edits.red.spec.ts`. |
 | MOD-I555 | Renaming a tab that its session added answered 500 (a `NullPointerException` in `TransientUserLayoutManagerWrapper.canUpdateNode`) after another session of the user saved its layout without the tab. Fixed by MOD-I533; the rename now answers 400. Spec `tests/ux/smoke/two-session-tab-rename.spec.ts`. |
 | MOD-I556 | A refused sign-in starts two sessions: one at `POST /Login` and another at the redirect to `/p/login`. There is no spec for it yet. |
