@@ -5,9 +5,10 @@ name: Docker images
 # CLI image exports and imports a portlet definition. It never pushes an image.
 #
 # Runs nightly, by hand, and when a push to the integration branch or a staging branch changes a
-# file that decides how the images are built. A topic branch starts it by hand (MOD-D64). The
-# overlays and the data are in the images too, but they change often, and Integration tests them;
-# the nightly run covers them in the images.
+# file that decides how the images are built. A topic branch starts it by hand (MOD-D64). The data
+# and the overlays' other files are in the images too, but they change often, and Integration tests
+# them. Only a nightly run or one started by hand covers them in the images, and GitHub starts the
+# nightly run from the default branch only.
 #
 # Builds uPortal from source as integration.yml does (by default the branch of the same name in
 # <owner>/uPortal, else its integration branch feat/uportal-6, else master).
@@ -29,12 +30,13 @@ on:
       - 'docker/Dockerfile*'
       - 'etc/docker/**'
       - 'etc/tomcat/**'
-      - 'gradle/tasks/docker.gradle'
-      - 'gradle/tasks/tomcat.gradle'
+      - 'gradle/tasks/*.gradle'
       - 'gradle/wrapper/**'
       - 'gradle/gradle-daemon-jvm.properties'
       - 'gradlew'
       - 'build.gradle'
+      - 'overlays/build.gradle'
+      - 'overlays/*/build.gradle'
       - 'settings.gradle'
       - 'gradle.properties.example'
       - 'buildSrc/build.gradle'
