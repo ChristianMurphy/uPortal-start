@@ -41,6 +41,7 @@ seq-scan up_group@ad0b3bcf vendor=mariadb -- 6.0: R13, group search by UPPER(GRO
 seq-scan up_group@8d7abba3 vendor=mariadb -- 6.0: R13, group search by UPPER(GROUP_NAME) LIKE UPPER(?) (groups manager)
 seq-scan up_user_layout@3c7b211d vendor=mariadb -- 6.0: R14, a user's layouts by USER_ID; the primary key is (LAYOUT_ID, USER_ID)
 seq-scan up_person_*@74f3e592 vendor=mariadb -- as up_person_attr_values@382d803f on PostgreSQL: a people-search variant, leading-wildcard LIKE (R6)
+seq-scan up_person_*@aef956d2 vendor=mariadb -- as up_person_*@74f3e592, with another number of attribute conditions (run 51538458534)
 seq-scan up_user@c5a1238d vendor=mariadb -- SELECT COUNT(USER_ID) FROM UP_USER counts every user by design (portal statistics); one index pass per call, rare
 seq-scan up_portal_cookies@e2be25aa vendor=mariadb -- the hourly expired-cookie purge, DELETE ... WHERE EXPIRES <= ? AND NOT EXISTS (portlet cookies); MariaDB does not use idx_up_prtl_ck_exp for this delete; re-check at full scale, partition or batch the purge (R3)
 seq-scan up_portal_cookies@2d30de14 vendor=mariadb -- the expired-cookie purge without the portlet-cookie condition, DELETE ... WHERE EXPIRES <= ?; as up_portal_cookies@e2be25aa (run 38136856147)
