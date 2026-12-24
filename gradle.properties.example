@@ -44,6 +44,7 @@ jspApiVersion=2.3.3
 elApiVersion=3.0.0
 # JSTL packaged into every overlaid WAR that ships one (MOD-I60, see overlays/build.gradle)
 taglibsStandardVersion=1.2.5
+# Only for a released uPortal 5.x
 ccppVersion=1.0
 
 # Dependencies driven by uPortal
