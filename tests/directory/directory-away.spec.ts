@@ -98,7 +98,11 @@ test("a sign-in while the directory is away keeps the user's changes", async ({
   await logoutViaApi(request);
 
   await directory(request, "pass");
-  await loginViaApi(request, student);
-  tab = await sharedTab(request);
-  expect(tab?.portlets).toEqual([ADDED, "calendar"]);
+  // The portal asks a directory that didn't answer again after 10 seconds
+  await expect(async () => {
+    await loginViaApi(request, student);
+    tab = await sharedTab(request);
+    await logoutViaApi(request);
+    expect(tab?.portlets).toEqual([ADDED, "calendar"]);
+  }).toPass({ intervals: [3000], timeout: 20_000 });
 });
