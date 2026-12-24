@@ -20,6 +20,8 @@ declare global {
 }
 
 const SEL_UPORTAL_LOGIN = "#portalCASLoginLink";
+const EMPTY_PICTURE =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
 // The login form for each authMode:  uPortal's 'login' portlet, or CAS 8's login page
 const LOGIN_FORM = {
   local: {
@@ -33,6 +35,23 @@ const LOGIN_FORM = {
     submit: 'button[name="submitBtn"]',
   },
 };
+
+/*
+ * Show an empty picture in place of each picture from another host, without
+ * asking that host. page.goto() waits for every picture of the page, so a host
+ * that never answers makes a test time out. Scripts, style sheets and other
+ * requests still go to the other host.
+ */
+export async function replaceOutsidePictures(page: Page): Promise<void> {
+  const portal = new URL(config.url).host;
+  await page.route(
+    (url) => url.protocol.startsWith("http") && url.host !== portal,
+    (route) =>
+      route.request().resourceType() === "image"
+        ? route.fulfill({ contentType: "image/svg+xml", body: EMPTY_PICTURE })
+        : route.fallback(),
+  );
+}
 
 /*
  * Log into uPortal via an APIRequestContext

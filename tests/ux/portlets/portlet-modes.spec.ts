@@ -10,6 +10,7 @@ import {
 import { config } from "../../general-config";
 import {
   loginViaUrl,
+  replaceOutsidePictures,
   trackPortalRequests,
   waitForPortalRequestsToSettle,
 } from "../utils/ux-general-utils";
@@ -341,6 +342,7 @@ test.describe("Bundled portlets in every mode and window state", () => {
   for (const portlet of BUNDLED_PORTLETS) {
     test(`${portlet.fname}: ${portlet.modes.join(", ")}`, async ({ page }) => {
       test.setTimeout(60_000 + portlet.modes.length * STATES.length * 30_000);
+      await replaceOutsidePictures(page);
       await trackPortalRequests(page);
       const scriptRequests = trackScriptRequests(page);
       const errors = collectErrors(page);
