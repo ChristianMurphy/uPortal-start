@@ -16,6 +16,13 @@ import {
   removeElement,
 } from "../utils/layout-api";
 
+declare global {
+  interface Window {
+    // The skin's own scripts. The gallery is there once the panel is set up.
+    up?: { gallery?: unknown };
+  }
+}
+
 /*
  * Layouts in the Customize panel, with fewer columns than the tab has.
  * The page sent the new widths only, and the server refused three columns to
@@ -175,8 +182,7 @@ test("the Customize panel opens with a click as soon as it is set up", async ({
 }) => {
   await page.addInitScript(() => {
     const clickOnceSetUp = (): void => {
-      const { up } = globalThis as { up?: { gallery?: unknown } };
-      if (up?.gallery) {
+      if (window.up?.gallery) {
         document.querySelector<HTMLElement>("#customizeButton")?.click();
       } else {
         globalThis.requestAnimationFrame(clickOnceSetUp);
