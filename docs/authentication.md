@@ -48,7 +48,8 @@ entity files with `dataImport`.
 * plain HTTP on port `casHttpPort` (8090), at `http://localhost:8090/cas`;
 * the quickstart users from a static user store (`cas.authn.accept.users` in
   `docker/cas/config/cas.properties`), with the same passwords as in the portal database. A user
-  added to the portal later is not known to this CAS: add them there too;
+  added to the portal later is not known to this CAS: add them there too. The
+  `cas-first` users are for a spec that signs in somebody the portal has never seen;
 * one service definition (`docker/cas/services/uPortal-1001.json`) that lets any URL on
   `localhost` use CAS and ask for proxy tickets.
 
