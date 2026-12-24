@@ -41,7 +41,7 @@ The Gradle daemon also runs on a **JDK 21** (`gradle/gradle-daemon-jvm.propertie
 cp gradle.properties.example gradle.properties
 ```
 
-All dependency versions live there — most importantly `uPortalVersion` (which uPortal artifact to pull), plus `tomcatVersion`, `fbmsVersion`, `formBuilderVersion`, etc. To test a local build of uPortal or a portlet, set the matching `*Version` to its `-SNAPSHOT` and make sure that artifact is in `~/.m2` (see below). `buildSrc` also compiles against `uPortalVersion`, so that artifact must resolve before the build configures.
+All dependency versions live there — most importantly `uPortalVersion` (which uPortal artifact to pull), plus `tomcatVersion`, `fbmsVersion`, `formBuilderVersion`, etc. `uPortalVersion` also chooses the platform: a released 5.x runs on Tomcat 9 (`javaxTomcatVersion`) with the portlet WARs as they are, and any other version, 5.17.10-SNAPSHOT included, runs on Tomcat 10.1 (`tomcatVersion`) with the WARs transformed to `jakarta.servlet` (`docs/jakarta-war-transform.md`). To test a local build of uPortal or a portlet, set the matching `*Version` to its `-SNAPSHOT` and make sure that artifact is in `~/.m2` (see below). `buildSrc` also compiles against `uPortalVersion`, so that artifact must resolve before the build configures.
 
 ## Build and deploy
 
@@ -135,6 +135,7 @@ Branch `GH-{issue}` off `master`. [Conventional Commits](https://www.conventiona
 - **Build order for core changes.** Always `./gradlew install` in `../uPortal` before `tomcatDeploy` here.
 - **`gradle.properties` not committed.** A fresh clone has only `.example` — copy it before building.
 - **`buildSrc` needs `uPortalVersion` resolvable.** If you bump it, the matching artifact must be in `~/.m2` or the build won't configure.
+- **Two namespaces.** uPortal 6 and its overlay use `jakarta.servlet`. The other overlays stay on `javax`, and `jakartaWar` transforms the finished WAR, so write their JSPs and classes against `javax`.
 - **Deploy caching.** When changes don't show up, `tomcatStop` + `tomcatDeploy`, not just a restart.
 
 ## Before declaring any task complete

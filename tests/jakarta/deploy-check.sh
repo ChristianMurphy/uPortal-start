@@ -9,7 +9,7 @@
 #   tests/jakarta/deploy-check.sh <tomcat-10.1.x.tar.gz> <shared-lib-dir> <webapp.war>...
 #
 # <shared-lib-dir> holds the jars for Tomcat's shared/lib, already transformed:  the portlet API,
-# Pluto's container API, driver API and tag library, CC/PP and the person directory API.  It also
+# Pluto's container API, driver API and tag library, and the person directory API.  It also
 # holds javax.annotation-api 1.3.2, as it is:  Tomcat 9's lib had javax.annotation, and 10.1's
 # has only jakarta.annotation.
 #

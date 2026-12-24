@@ -39,11 +39,16 @@ ext {
         hsqlPort: hsqlPort,
     ]
     /*
-     * Whether the portal runs on jakarta.servlet (-PjakartaTransform, docs/jakarta-war-transform.md):
-     * a uPortal built on it, the portlet WARs transformed to it, and Tomcat 10.1.  The deploy,
-     * shared/lib and the class paths of the data tools follow it.
+     * Whether the portal runs on jakarta.servlet (docs/jakarta-war-transform.md):  a uPortal built on
+     * it, the portlet WARs transformed to it, and Tomcat 10.1.  uPortalVersion decides:  a released
+     * uPortal 5 runs on javax.servlet, with the WARs as they are and Tomcat 9.  So a checkout that
+     * deploys 5.17 and then the current build (tests/db/equivalence.sh) changes both with the
+     * version.  -PjakartaTransform or -PjakartaTransform=false overrides it.
+     *
+     * The deploy, Tomcat's version, shared/lib and the class paths of the data tools follow it.
      */
-    jakarta = PortalPlatform.isJakarta(findProperty('jakartaTransform'))
+    jakarta = PortalPlatform.isJakarta(uPortalVersion, findProperty('jakartaTransform'))
+    portalTomcatVersion = PortalPlatform.tomcatVersion(jakarta, tomcatVersion, findProperty('javaxTomcatVersion') ?: '9.0.122')
     /*
      * The portlet and Pluto jars of shared/lib and the data tools:  'uPortal' or 'apache'
      * (gradle/tasks/tomcat.gradle says why).  A released uPortal 5.17 doesn't publish its own.

@@ -4,7 +4,7 @@ uPortal 6 runs on Tomcat 10.1 and later, where the servlet, JSP and EL APIs are 
 packages. The portlet WARs that uPortal-start bundles, and most portlets that sites build, are
 compiled against the `javax` names and will stay that way upstream. ADR 0011 in uPortal decided
 that uPortal-start transforms them from `javax` to `jakarta` when it builds the overlays. This
-page describes that step. It is opt-in, and the normal build doesn't run it.
+page describes that step, which every build for uPortal 6 runs.
 
 ## The packages it renames
 
@@ -33,8 +33,8 @@ Tomcat provides these APIs to every webapp. The step leaves every other `javax` 
   `javax.annotation-api` then loses `@Resource` and `@PostConstruct` without an error, because Spring
   doesn't register the processor for them when it can't see the API. On 5.17, FeedbackPortlet,
   ResourceServingWebapp, basiclti-portlet, cas-proxy-test-portlet, esup-filemanager and
-  pluto-testsuite package no such API, and esup-filemanager injects with `@Resource`. With
-  `-PjakartaTransform`, `tomcatConfig` puts `javax.annotation-api` 1.3.2
+  pluto-testsuite package no such API, and esup-filemanager injects with `@Resource`. So
+  `tomcatConfig` puts `javax.annotation-api` 1.3.2
   (`javaxAnnotationApiVersion`, untransformed) in `shared/lib`, and fails if it isn't there. A
   site that fills `shared/lib` itself adds it. The report says when a WAR uses these annotations
   without the API.
@@ -64,8 +64,8 @@ again, nested jars included, and writes a report:
 ## The bundled overlays
 
 ```bash
-./gradlew -PjakartaTransform :overlays:CalendarPortlet:jakartaWar
-./gradlew -PjakartaTransform assemble      # every overlay but uPortal
+./gradlew :overlays:CalendarPortlet:jakartaWar
+./gradlew assemble      # every overlay but uPortal
 ```
 
 Each overlay's transformed WAR is `overlays/<name>/build/jakarta/<name>.war`, and its report is
@@ -73,18 +73,19 @@ Each overlay's transformed WAR is `overlays/<name>/build/jakarta/<name>.war`, an
 deploys, after the Pluto assembler for the portlets. The uPortal overlay is left out: uPortal moves
 to `jakarta` in its source.
 
-With the property, `tomcatDeploy` deploys the transformed WARs. `shared/lib` and the data tools
-(`dataInit`, `dataImport` and `dataExport`) then use uPortal's own build of the portlet API and
-the `jakarta.servlet` API. That needs a uPortal built on `jakarta.servlet` and Tomcat 10.1
-(`tomcatVersion`).
+`tomcatDeploy` deploys the transformed WARs. `shared/lib` and the data tools (`dataInit`,
+`dataImport` and `dataExport`) use uPortal's own build of the portlet API and the `jakarta.servlet`
+API.
 
-Without `-PjakartaTransform`, or with `-PjakartaTransform=false`, the overlays don't have the task,
-and `tomcatDeploy` deploys the `javax` WARs to Tomcat 9.
+`uPortalVersion` turns the transform on and off. uPortal 6 runs on `jakarta.servlet`. For a released
+uPortal 5, such as 5.17.9, the overlays don't have the task. `tomcatDeploy` then deploys the `javax`
+WARs, and `tomcatInstall` installs Tomcat 9 (`javaxTomcatVersion`) in place of Tomcat 10.1
+(`tomcatVersion`). `-PjakartaTransform` and `-PjakartaTransform=false` override the choice.
 
 ## Your own portlet WARs
 
 ```bash
-./gradlew -PjakartaTransform jakartaTransformWar -PjakartaWar=/path/to/MyPortlet.war
+./gradlew jakartaTransformWar -PjakartaWar=/path/to/MyPortlet.war
 ```
 
 This runs the same step on any WAR or jar. It writes `build/jakarta/MyPortlet.war` and
@@ -124,14 +125,10 @@ registered its annotation processor. `VALIDATE=1` also has Tomcat validate `web.
 `web-fragment.xml` and the TLDs against their schemas.
 
 ```bash
-./gradlew portalInit       # the database and portal.home that the portlets read
-./gradlew -PjakartaTransform tomcatConfig assemble   # shared/lib with the JSR-250 API, and the WARs
-# the shared/lib jars, transformed the same way (the JSR-250 API's classes don't change)
-for jar in .gradle/tomcat/shared/lib/*.jar; do
-    ./gradlew -PjakartaTransform jakartaTransformWar -PjakartaWar=$jar
-done
+./gradlew portalInit   # the database, portal.home, shared/lib and the transformed WARs
 JAVA_HOME=/path/to/jdk-21 PORTAL_HOME=.gradle/tomcat/portal ANT_JAR=/path/to/ant-1.10.15.jar \
-    tests/jakarta/deploy-check.sh tomcat-10.1.62.tar.gz build/jakarta overlays/*/build/jakarta/*.war
+    tests/jakarta/deploy-check.sh tomcat-10.1.63.tar.gz .gradle/tomcat/shared/lib \
+    overlays/*/build/jakarta/*.war
 ```
 
 Tomcat's JspC needs Apache Ant's `ant.jar` (`org.apache.ant:ant` on Maven Central), which isn't in
@@ -139,7 +136,7 @@ Tomcat's download. Get the Tomcat archive from Maven Central too (`org.apache.to
 each download against the checksum Maven Central publishes next to it before you use it:
 
 ```bash
-echo "$(curl -s <url>.sha512)  tomcat-10.1.62.tar.gz" | sha512sum -c    # Tomcat publishes SHA-512
+echo "$(curl -s <url>.sha512)  tomcat-10.1.63.tar.gz" | sha512sum -c    # Tomcat publishes SHA-512
 echo "$(curl -s <url>.sha1)  ant-1.10.15.jar" | sha1sum -c               # Ant and the APIs, SHA-1
 ```
 
@@ -152,4 +149,4 @@ servlet is unavailable, a webapp can't see `javax.annotation`, or a class or JSP
 a `javax` or `jakarta` container API.
 It lists other JSP errors without failing. Compare those with Tomcat 9's JspC on the `javax` WAR.
 Without a portal, nothing renders a portlet: `PortletServlet` starts and waits for the portal to
-register it. Rendering needs uPortal on `jakarta`.
+register it. The Playwright specs render the portlets.

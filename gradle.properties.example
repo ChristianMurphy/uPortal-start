@@ -29,17 +29,22 @@ notificationWebComponentsVersion=1.0.4
 ckeditor4Version=4.22.1
 
 # Dependencies driven by Tomcat version
-tomcatVersion=9.0.122
+tomcatVersion=10.1.63
+# The Tomcat for a released uPortal 5.x, which runs on javax.servlet.  uPortalVersion decides which
+# of the two is installed, and whether the portlet WARs are transformed to jakarta.servlet.
+javaxTomcatVersion=9.0.122
 # SHA-512 of the Tomcat download, as archive.apache.org publishes it.  tomcatInstall checks it.
 # A version without a line here installs with a warning.
+tomcatSha512.10.1.63=389f995f6b4abd81a5862b11ab3f239dcd22a158cd62ef97020aed6b1d6780a286f451a75db955d75495185217151373234970ddaf0de91ab3ed29cb0ded3ec3
 tomcatSha512.9.0.122=1f2f7d822a407999d954e7eb4fb1e78998c2a9372bb466d27e8cefd2521ef779183744f39dfa50a77ce3b798e7fe30bf2fd43fd1d6a2e6135617af1ddda6ba2a
 servletApiDependency=javax.servlet:javax.servlet-api:4.0.1
-# The Servlet API of Tomcat 10.1, for the data tools with -PjakartaTransform
+# The Servlet API of Tomcat 10.1, for the data tools
 jakartaServletApiDependency=jakarta.servlet:jakarta.servlet-api:6.0.0
 jspApiVersion=2.3.3
 elApiVersion=3.0.0
 # JSTL packaged into every overlaid WAR that ships one (MOD-I60, see overlays/build.gradle)
 taglibsStandardVersion=1.2.5
+# Only for a released uPortal 5.x
 ccppVersion=1.0
 
 # Dependencies driven by uPortal
@@ -51,12 +56,12 @@ portletApiDependency=org.apache.portals:portlet-api_2.1.0_spec:1.0
 
 # Gradle Task Dependencies
 asmVersion=9.11
-# Tomcat's Jakarta EE migration tool, for the opt-in WAR transform (-PjakartaTransform)
+# Tomcat's Jakarta EE migration tool, for the transform of the portlet WARs
 jakartaeeMigrationVersion=1.0.13
 # SHA-256 of jakartaee-migration-<version>-shaded.jar;  buildSrc refuses a jar that doesn't match.
 # 1.0.13:  Central's SHA-1 matches, and its PGP signature is good (Mark Thomas, Tomcat's KEYS).
 jakartaeeMigrationSha256=9bab60b247930663924d3abb8332922229da766d60cfd6b8d251a4668771e708
-# The JSR-250 API that -PjakartaTransform adds to Tomcat's shared/lib (gradle/tasks/tomcat.gradle)
+# The JSR-250 API that the transformed WARs need in Tomcat's shared/lib (gradle/tasks/tomcat.gradle)
 javaxAnnotationApiVersion=1.3.2
 junitJupiterVersion=5.13.4
 gradleDockerPluginVersion=10.0.0
