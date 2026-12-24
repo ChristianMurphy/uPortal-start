@@ -1,7 +1,8 @@
 # A CI job for the Docker images
 
-Branch `ci/docker-images` in uPortal-start, from `feat/uportal-6` at `8848339c1`. uPortal has no branch
-of this name. The job then builds uPortal's `feat/uportal-6`.
+Branch `ci/docker-images-r2` in uPortal-start, on `feat/uportal-6` at `92c21aac2`, after the switch to
+jakarta. It has the commits of `ci/docker-images`, which started at `8848339c1`. uPortal has no branch of
+either name. The job then builds uPortal's `feat/uportal-6`.
 
 ## What wasn't tested
 
@@ -43,13 +44,14 @@ GitHub answers 404 to a manual start of a workflow that has never run. The scrat
 
 | Run | uPortal | Tomcat | Result |
 | --- | --- | --- | --- |
-| 51494787193, this branch | 5.17.9 | 9.0.122 | passed, in 21 minutes |
-| 51494790139, with `build/jakarta-switch` merged at `99ef82d` | that branch's | 10.1.63 | passed, in 20 minutes |
+| 51494787193, `ci/docker-images` at `c913f03` | `feat/uportal-6`, before the switch | 9.0.122 | passed, in 21 minutes |
+| 51494790139, with `build/jakarta-switch` merged at `99ef82d` | its `build/jakarta-switch` | 10.1.63 | passed, in 20 minutes |
+| 51504345760, `ci/docker-images` at `6f13b46`, its last head | `feat/uportal-6`, before the switch | 9.0.122 | passed. The job of the images took 14 minutes |
 
-The images are 3.0 GB (portal) and 3.6 GB (CLI and demo). The numbers are about the same in both runs.
+The images are 3.0 GB (portal) and 3.6 GB (CLI and demo). The numbers are about the same in every run.
 
 On the machine I worked on, the demo image failed. `npmInstall` of the uPortal overlay stopped with
-"Exit handler never called!", behind the proxy there. Both CI runs passed it.
+"Exit handler never called!", behind the proxy there. All CI runs passed it.
 
 ## Seen and not changed
 
