@@ -26,3 +26,12 @@ sn: Of-Directory
 displayName: Bao Of-Directory
 mail: bao@directory.example.edu
 employeeType: chemist
+
+# changed-attribute.spec.ts changes this one
+dn: uid=cas-changes,ou=people,dc=example,dc=edu
+objectClass: inetOrgPerson
+uid: cas-changes
+cn: Chen Of-Directory
+givenName: Chen
+sn: Of-Directory
+displayName: Chen Of-Directory

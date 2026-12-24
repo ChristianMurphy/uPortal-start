@@ -13,6 +13,9 @@ ldap.defaultLdapContext.baseDn=dc=example,dc=edu
 ldap.defaultLdapContext.user=cn=portal
 ldap.defaultLdapContext.password=portal
 
+# changed-attribute.spec.ts waits for this. The default is 900.
+org.apereo.portal.cache.region.org.apereo.services.persondir.USER_INFO.merged=ttl=30
+
 # For cas-attributes.spec.ts
 org.apereo.portal.security.cas.assertion.copyAttributesToUserAttributes=true
 org.apereo.portal.security.oauth.IdTokenFactory.customClaims=badge,eduPersonAffiliation,employeeType
