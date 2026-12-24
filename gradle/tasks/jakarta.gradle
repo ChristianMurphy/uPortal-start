@@ -6,11 +6,11 @@ import org.apereo.portal.start.gradle.plugins.JakartaWarTask
  * bundled WAR built elsewhere, or a jar for Tomcat's shared/lib.  It is the same step 'jakartaWar'
  * runs on each overlay.
  *
- *   ./gradlew -PjakartaTransform jakartaTransformWar -PjakartaWar=/path/to/MyPortlet.war
+ *   ./gradlew jakartaTransformWar -PjakartaWar=/path/to/MyPortlet.war
  *
  * writes build/jakarta/MyPortlet.war and build/reports/jakarta-transform-MyPortlet.txt.  Excludes
  * for it go in overlays/jakarta-transform-excludes.txt under the file name without .war or .jar
- * (MyPortlet).
+ * (MyPortlet).  A build for a released uPortal 5 has the task only with -PjakartaTransform.
  */
 if (!jakarta) {
     return

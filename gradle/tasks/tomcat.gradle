@@ -29,15 +29,15 @@ if (sharedPlutoJars == null) {
 }
 
 dependencies {
-    tomcat "org.apache.tomcat:tomcat:${tomcatVersion}@tar.gz"
+    tomcat "org.apache.tomcat:tomcat:${portalTomcatVersion}@tar.gz"
     shared "javax.ccpp:ccpp:${ccppVersion}"
     // Without their dependencies: the three jars depend only on each other, and uPortal's on JSpecify
     sharedPlutoJars.each { shared(it) { transitive = false } }
     shared "org.apereo.service.persondir:person-directory-api:${personDirectoryVersion}"
-    // Apache's, or with -PjakartaTransform uPortal's own build, which names jakarta.servlet
+    // uPortal's own build, which names jakarta.servlet, or Apache's for a uPortal on javax.servlet
     shared portalPortletApi
     /*
-     * With -PjakartaTransform (docs/jakarta-war-transform.md), the JSR-250 API that Tomcat 9's lib
+     * For the transformed WARs (docs/jakarta-war-transform.md), the JSR-250 API that Tomcat 9's lib
      * provides and Tomcat 10.1's doesn't:  six bundled WARs package none, and without it Spring
      * ignores @Resource and @PostConstruct.  Untransformed:  the WARs use it as javax.annotation.
      */
@@ -66,9 +66,9 @@ private boolean verifyTomcatState(Project project, boolean verifyRunning) {
  * version without one installs with a warning, so a site can choose another Tomcat.
  */
 private void verifyTomcatDownload(File archive) {
-    String expected = findProperty("tomcatSha512.${tomcatVersion}")
+    String expected = findProperty("tomcatSha512.${portalTomcatVersion}")
     if (!expected) {
-        logger.warn("No tomcatSha512.${tomcatVersion} in gradle.properties:  ${archive.name} is not checked")
+        logger.warn("No tomcatSha512.${portalTomcatVersion} in gradle.properties:  ${archive.name} is not checked")
         return
     }
     java.security.MessageDigest digest = java.security.MessageDigest.getInstance('SHA-512')
@@ -76,7 +76,7 @@ private void verifyTomcatDownload(File archive) {
     String actual = digest.digest().encodeHex()
     if (actual != expected.trim()) {
         throw new GradleException("Checksum mismatch for ${archive}:  SHA-512 ${actual}, expected ${expected} " +
-                "(tomcatSha512.${tomcatVersion} in gradle.properties)")
+                "(tomcatSha512.${portalTomcatVersion} in gradle.properties)")
     }
 }
 
@@ -89,7 +89,7 @@ task tomcatInstall() {
     doLast {
         String serverHome = rootProject.ext['buildProperties'].getProperty('server.home')
 
-        logger.lifecycle("Installing Tomcat servlet container version ${tomcatVersion} to location ${serverHome}")
+        logger.lifecycle("Installing Tomcat servlet container version ${portalTomcatVersion} to location ${serverHome}")
 
         File tomcatTmpDir = file('build/tmp/tomcat')
 
@@ -115,7 +115,7 @@ task tomcatInstall() {
 
         // Copy to the final location
         copy {
-            from "${tomcatTmpDir}/apache-tomcat-${tomcatVersion}"
+            from "${tomcatTmpDir}/apache-tomcat-${portalTomcatVersion}"
             into serverHome
         }
     }
@@ -149,7 +149,7 @@ task tomcatConfig() {
 
         // Add shared.loader dependencies, after removing the Pluto jars an earlier tomcatConfig put
         // there, Apache's or uPortal's, so that each Pluto class is there once (see sharedPluto),
-        // the portlet API, and the JSR-250 API an earlier run with -PjakartaTransform put there
+        // the portlet API, and the JSR-250 API an earlier run for jakarta.servlet put there
         delete fileTree("${serverHome}/shared/lib") {
             include 'pluto-container-api-*.jar', 'pluto-container-driver-api-*.jar', 'pluto-taglib-*.jar', 'uPortal-pluto-*.jar'
             include 'javax.annotation-api-*.jar', 'portlet-api_*.jar'
@@ -160,7 +160,7 @@ task tomcatConfig() {
         }
         if (jakarta
                 && !file("${serverHome}/shared/lib").list().any { it.startsWith('javax.annotation-api-') }) {
-            throw new GradleException("-PjakartaTransform:  javax.annotation-api is missing from ${serverHome}/shared/lib")
+            throw new GradleException("javax.annotation-api is missing from ${serverHome}/shared/lib")
         }
 
         /*
