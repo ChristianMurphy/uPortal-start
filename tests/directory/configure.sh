@@ -12,4 +12,8 @@ ldap.defaultLdapContext.url=ldap://localhost:1390
 ldap.defaultLdapContext.baseDn=dc=example,dc=edu
 ldap.defaultLdapContext.user=cn=portal
 ldap.defaultLdapContext.password=portal
+
+# For cas-attributes.spec.ts
+org.apereo.portal.security.cas.assertion.copyAttributesToUserAttributes=true
+org.apereo.portal.security.oauth.IdTokenFactory.customClaims=badge,eduPersonAffiliation,employeeType
 P

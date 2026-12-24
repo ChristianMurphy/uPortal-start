@@ -16,3 +16,13 @@ sn: Student
 displayName: Steven Student
 mail: student@example.edu
 employeeType: chemist
+
+dn: uid=cas-both,ou=people,dc=example,dc=edu
+objectClass: inetOrgPerson
+uid: cas-both
+cn: Bao Of-Directory
+givenName: Bao
+sn: Of-Directory
+displayName: Bao Of-Directory
+mail: bao@directory.example.edu
+employeeType: chemist
