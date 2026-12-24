@@ -435,6 +435,15 @@
             "upgrading": "Respondr fixes for the accessibility checks"
         },
         {
+            "id": "login-form-field-width",
+            "path": "/uPortal/p/login/exclusive/render.uP",
+            "field": "body",
+            "detail": "^(- +input#Pluto_\\{id\\}_ctf\\{n\\}_\\{id\\}_tw_(userName|password)|\\+ +input#Pluto_\\{id\\}_ctf\\{n\\}_\\{id\\}_tw_(userName|password)\\.mw-100)\\.xform-control\\[name=(userName|password)\\]\\[type=(text|password)\\]$",
+            "reason": "uPortal bf63c9762a gives the two text fields of the login form the class mw-100, so that they stay in their column on a screen 320 pixels wide.",
+            "log": "MOD-I615",
+            "visible": false
+        },
+        {
             "id": "entity-type-and-id-hash-escapes",
             "path": "/uPortal/api/*",
             "field": "body",
