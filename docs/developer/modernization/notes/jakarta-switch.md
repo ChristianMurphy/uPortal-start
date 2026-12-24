@@ -6,8 +6,7 @@ own `notes/jakarta-switch.md`. CI on this branch builds that one.
 
 ## What wasn't tested
 
-* MySQL, MariaDB 12.3, SQL Server and Oracle. A manual run on a topic branch covers PostgreSQL 18
-  and one copy from MariaDB 11.4. The full set needs `full=true` or `nightly=true`.
+* The runs below were on `4a09062`. The merge of landing 36 came after them.
 * The Docker images. Docker doesn't run here, and no CI job builds them.
 * Person attributes from LDAP. Sign-in through LDAP was tested.
 * Redis in cluster or sentinel mode.
@@ -62,6 +61,10 @@ copies the assembled Tomcat and has had JDK 21 since P4-2.
 | HTTP replay 51478365024 | `dcf428e` | passed, with the entries below |
 | Migration equivalence 51478316394 | `dcf428e` | passed |
 | Integration 51478309201 | `dcf428e` | failed. Playwright with CAS, Playwright on PostgreSQL 18 and the cluster ran out of heap in the transform, because this head had lost the setting of 1 GB. It is back since (`before-jakarta.md`) |
+| Integration 51481418018, `full=true` | `d51aad6` | passed. Playwright on HSQLDB, PostgreSQL 18, MariaDB 12.3 and with CAS, the DB harness on all six databases, G-migrate on six pairs, the cluster and the query budgets |
+| HTTP replay 51481424374 | `d51aad6` | passed |
+| Migration equivalence 51481421282, `nightly=true` | `d51aad6` | 11 of 12 passed, in place on all six databases among them. The copy from MariaDB 10.6 to SQL Server 2025 fails, as in run 51237858059 on `javax`: `dbMigrate` refuses text that the windows-1252 columns can't store |
+| G-index 51478312946 | `dcf428e` | passed |
 
 No budget and no expected result changed, apart from the replay's registry. The removed-API scan has
 no hit in uPortal's WAR. In the trial's it found one, `jakarta.el-api`.
