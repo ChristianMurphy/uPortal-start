@@ -21,6 +21,19 @@ export class SnooperPage {
     return this.row(name).getByRole("cell").nth(1);
   }
 
+  /** The value of a header. Its name has no fixed case, and Tomcat 11 keeps the client's. */
+  header(name: string): Locator {
+    return this.content
+      .getByRole("row")
+      .filter({
+        has: this.page.getByRole("cell", {
+          name: new RegExp(`^${name}$`, "i"),
+        }),
+      })
+      .getByRole("cell")
+      .nth(1);
+  }
+
   row(name: string): Locator {
     return this.content.getByRole("row").filter({
       has: this.page.getByRole("cell", { name, exact: true }),

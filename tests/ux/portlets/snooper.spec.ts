@@ -33,7 +33,7 @@ test.describe("Snooper", () => {
     await expect(snooper.value("Remote User")).toHaveText(
       config.users.developer.username,
     );
-    await expect(snooper.value("host")).toHaveText(portal.host);
+    await expect(snooper.header("host")).toHaveText(portal.host);
 
     const french = snooper.row("fr_FR");
     await expect(french).toContainText("French");
