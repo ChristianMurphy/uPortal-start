@@ -43,6 +43,7 @@ each time it calls Gradle:
 | `build(jakarta)!: run uportal 6 on tomcat 10.1` | The choice above, Tomcat 10.1.63 and its checksum |
 | `docs: say which tomcat and namespace each uportal gets` | README and AGENTS.md |
 | `build(jakarta): drop the cc/pp api and old scan entries for uportal 6` | uPortal 6 has no CC/PP support. The allowlist of the removed-API scan loses Spring Session 2, and its entries for uPortal's wrappers match 5.17 only |
+| `build(overlays): keep the names of method parameters` | Below, "Parameter names" |
 | `test(replay): expect tomcat 10.1's charset and the headers of head` | The registry entries for the differences below |
 
 The other commits are copies of those on `build/before-jakarta`. `revert: build: give the gradle
@@ -94,6 +95,14 @@ no hit in uPortal's WAR. In the trial's it found one, `jakarta.el-api`.
 
 The trial listed more. Addresses that end in a slash and `X-XSS-Protection` are as on 5.17 again
 (uPortal's half), and entries that exist already explain the rest.
+
+## Parameter names
+
+Since Spring 6.1, `@RequestParam String x` and `@PathVariable String id` need the parameter's name in
+the class file, which `javac` writes only with `-parameters`. I put a controller in Java and one in
+Groovy into the uPortal overlay, without names in the annotations, and removed them again. Without the
+option, both compile and answer 500 ("Name for argument of type [java.lang.String] not specified").
+With it, both answer 200. A Java file that the Groovy compiler compiles has the names too.
 
 ## Older faults found on the way
 

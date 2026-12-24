@@ -163,6 +163,16 @@ subprojects {
      */
     tasks.withType(JavaCompile).configureEach {
         options.release = 21
+        /*
+         * Keep the names of method parameters in the class files, as uPortal's own build does.  Since
+         * Spring 6.1, a controller with '@RequestParam String x' answers 500 without them.
+         */
+        options.compilerArgs << '-parameters'
+    }
+    // An overlay that applies the groovy plugin
+    tasks.withType(GroovyCompile).configureEach {
+        groovyOptions.parameters = true
+        options.compilerArgs << '-parameters'  // Java files compiled together with the Groovy ones
     }
 
 }
