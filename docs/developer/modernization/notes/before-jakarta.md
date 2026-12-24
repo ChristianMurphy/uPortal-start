@@ -97,8 +97,4 @@ MOD-I68, MOD-I482 and MOD-I688 to MOD-I690.
 uPortal prepares for the switch on `refactor/before-jakarta`. Its tests pass on Spring 6 too, and Spring
 keeps reading the error codes of SQL Server (MOD-I691).
 
-Proposed for `build/scan-memory`:
-
-| ID | Row |
-| --- | --- |
-| MOD-I? | The removed-API scan kept every member name of a WAR, more than 120 MB for uPortal's. It now keeps only the names that its rules use, 32 MB. The build still needs the heap of 1 GB: with G1 it has up to 459 MB in use after a collection. |
+The smaller scan is MOD-I692.
