@@ -1,5 +1,6 @@
 import org.apache.tools.ant.filters.ReplaceTokens
 
+import org.apereo.portal.start.jakarta.PortalPlatform
 import org.apereo.portal.start.jdk.PortalJdk
 
 repositories {
@@ -83,6 +84,30 @@ private void verifyTomcatDownload(File archive) {
     }
 }
 
+/*
+ * After an update of a checkout, the Tomcat in server.home can still have the other Servlet API, and
+ * the portal would then answer 404 without a reason.  A task of its own, so that tomcatDeploy stops
+ * before tomcatClean removes the deployed webapp.
+ */
+ext.checkInstalledTomcat = {
+    File serverHome = file(rootProject.ext['buildProperties'].getProperty('server.home'))
+    String problem = PortalPlatform.installedTomcatProblem(serverHome, jakarta)
+    if (problem != null) {
+        throw new GradleException(problem)
+    }
+}
+
+task tomcatCheck() {
+    group = 'Tomcat'
+    description = 'Checks that the installed Tomcat has the Servlet API that this uPortal needs'
+    dependsOn ':portalProperties'
+    mustRunAfter 'tomcatInstall'
+
+    doLast {
+        checkInstalledTomcat()
+    }
+}
+
 task tomcatInstall() {
     group = 'Tomcat'
     description = 'Downloads the Apache Tomcat servlet container and performs the necessary configuration steps'
@@ -133,6 +158,7 @@ task tomcatConfig() {
     dependsOn ':portalProperties'
 
     doLast {
+        checkInstalledTomcat()
         String serverHome = rootProject.ext['buildProperties'].getProperty('server.home')
 
         /*

@@ -2,10 +2,16 @@ package org.apereo.portal.start.jakarta;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class PortalPlatformTest {
 
@@ -65,5 +71,30 @@ class PortalPlatformTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> PortalPlatform.tomcatVersion(true, "8.5.100", "9.0.122"));
+    }
+
+    @Test
+    void judgesTheInstalledTomcatByItsServletApi(@TempDir File home) throws Exception {
+        assertNull(PortalPlatform.installedTomcatProblem(home, true));
+
+        installServletApi(home, "javax/servlet/Servlet.class");
+        assertNull(PortalPlatform.installedTomcatProblem(home, false));
+        final String old = PortalPlatform.installedTomcatProblem(home, true);
+        assertTrue(old.contains("has javax.servlet") && old.contains("tomcatInstall"), old);
+
+        installServletApi(home, "jakarta/servlet/Servlet.class");
+        assertNull(PortalPlatform.installedTomcatProblem(home, true));
+        final String newer = PortalPlatform.installedTomcatProblem(home, false);
+        assertTrue(newer.contains("has jakarta.servlet") && newer.contains("Tomcat 9"), newer);
+    }
+
+    private static void installServletApi(File home, String entry) throws Exception {
+        final File lib = new File(home, "lib");
+        lib.mkdirs();
+        try (ZipOutputStream out =
+                new ZipOutputStream(new FileOutputStream(new File(lib, "servlet-api.jar")))) {
+            out.putNextEntry(new ZipEntry(entry));
+            out.closeEntry();
+        }
     }
 }

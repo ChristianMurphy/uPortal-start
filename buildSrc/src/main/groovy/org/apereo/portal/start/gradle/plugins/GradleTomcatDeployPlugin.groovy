@@ -11,7 +11,7 @@ class GradleTomcatDeployPlugin implements Plugin<Project> {
             group = 'Tomcat'
             description = 'Removes this project from the integrated Tomcat servlet container'
             dependsOn project.rootProject.tasks.portalProperties
-            mustRunAfter project.rootProject.tasks.tomcatInstall
+            mustRunAfter project.rootProject.tasks.tomcatInstall, project.rootProject.tasks.tomcatCheck
 
             doFirst {
                 File serverBase = project.rootProject.file(project.rootProject.ext['buildProperties'].getProperty('server.base'))
@@ -23,6 +23,7 @@ class GradleTomcatDeployPlugin implements Plugin<Project> {
         project.task('tomcatDeploy') {
             group = 'Tomcat'
             description = 'Deploys this project to the integrated Tomcat servlet container'
+            dependsOn project.rootProject.tasks.tomcatCheck
             dependsOn 'tomcatClean'
             dependsOn 'assemble'
 
