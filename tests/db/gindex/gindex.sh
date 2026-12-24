@@ -294,12 +294,13 @@ job_report() {
           LEFT JOIN gindex.workload_statements s ON lower(s.query) LIKE j.pattern
           GROUP BY j.job ORDER BY j.job;"
     else
+        # Hibernate writes a DELETE with an alias here: delete a from t a where ...
         q="SELECT j.job, COALESCE(SUM(s.count_star), 0) FROM (
             SELECT 'raw-event aggregation' AS job, '%from \`up_raw_events\` %aggregated%' AS pattern UNION ALL
             SELECT 'raw events marked aggregated', 'update \`up_raw_events\` set \`aggregated\`%' UNION ALL
-            SELECT 'raw-event purge', 'delete from \`up_raw_events\`%' UNION ALL
+            SELECT 'raw-event purge', 'delete%from \`up_raw_events\`%' UNION ALL
             SELECT 'event-session purge', '%from \`up_event_session\` %\`last_accessed\` <%' UNION ALL
-            SELECT 'portal-cookie purge', 'delete from \`up_portal_cookies\`%' UNION ALL
+            SELECT 'portal-cookie purge', 'delete%from \`up_portal_cookies\`%' UNION ALL
             SELECT 'closed intervals (unique strings deleted)', 'delete from \`up_unique_str\` %' UNION ALL
             SELECT 'login', '%from \`up_person_dir\` %') j
           LEFT JOIN gindex.workload_digests s ON LOWER(s.digest_text) LIKE j.pattern
