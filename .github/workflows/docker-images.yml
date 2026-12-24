@@ -22,6 +22,7 @@ on:
       # The ccr-43ba0785-hzlrj5 names are the scheme from before 2026-11-10.
       - 'feat/uportal-6'
       - 'staging/landing-*'
+      - 'ci/docker-images-jakarta'
       - 'ccr-43ba0785-hzlrj5'
       - 'ccr-43ba0785-hzlrj5-landing-*'
     paths:
