@@ -165,7 +165,7 @@ result "base: the new name at the tip of the old one is HEAD" "0:$(git_in "$WORK
 # lists them itself. CI and Workflow lint run on every kind: every type as '<type>/**', the staging
 # branches and the old names. The slow workflows run on the integration branch and the staging
 # branches alone; a topic branch starts them by hand. Some also run on master.
-SLOW_WORKFLOWS="integration.yml g-index.yml migration-equivalence.yml replay.yml"
+SLOW_WORKFLOWS="integration.yml g-index.yml migration-equivalence.yml replay.yml docker-images.yml"
 triggers() {  # triggers <workflow file>: the branches of its push trigger, one per line
     awk '
         /^  push:/ { push = 1; next }
@@ -202,7 +202,7 @@ for workflow in "$WORKFLOWS"/*.yml; do
     fi
     result "push trigger of $(basename "$workflow")" "$(tr '\n' ' ' <<< "$expected")" "$(tr '\n' ' ' <<< "$got")"
 done
-result "slow workflows found" 4 "$slow_checked"
+result "slow workflows found" 5 "$slow_checked"
 result "the staging prefixes" "staging/landing- ccr-43ba0785-hzlrj5-landing-" "$("$SCRIPT" staging | tr '\n' ' ' | sed 's/ $//')"
 cases=$((cases + 1))
 if [ "$checked" -ge 4 ]; then
