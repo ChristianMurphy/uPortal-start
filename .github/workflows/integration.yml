@@ -346,6 +346,9 @@ jobs:
           - suite: webkit
             browser: webkit
             args: --config=tests/browsers-pw.config.ts --project=webkit
+          - suite: webkit-session-timeout
+            browser: webkit
+            args: --config=tests/browsers-pw.config.ts --project=webkit --repeat-each=25 --retries=0 tests/ux/smoke/session-timeout.spec.ts
           - suite: phone
             browser: chromium
             args: --config=tests/browsers-pw.config.ts --project=phone
