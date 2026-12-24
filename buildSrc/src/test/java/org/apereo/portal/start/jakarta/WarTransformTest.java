@@ -228,6 +228,24 @@ class WarTransformTest {
                 run.report);
     }
 
+    /** What javaxNames does with the uPortal overlay, which isn't transformed. */
+    @Test
+    void inspectingAWarOnItsOwnListsTheJavaxCodeOfASite() throws Exception {
+        Map<String, byte[]> war = new TreeMap<>();
+        war.put("WEB-INF/classes/seed/MyServlet.class", servlet("seed/MyServlet"));
+        war.put("WEB-INF/classes/seed/Plain.class", plain("seed/Plain"));
+        war.put("WEB-INF/jsp/site.jsp", text("<%@ page import=\"javax.servlet.http.Cookie\" %>"));
+        war.put("WEB-INF/lib/site-filter.jar", jar("seed/F.class", servlet("seed/F")));
+        war.put("WEB-INF/lib/known-1.0.jar", jar("known/S.class", servlet("known/S")));
+        File file = dir.resolve("uPortal.war").toFile();
+        Files.write(file.toPath(), zip(war));
+
+        List<WarTransform.Exclude> known = List.of(new WarTransform.Exclude("known-*.jar", "not used"));
+        assertEquals(List.of("/", "WEB-INF/classes", "WEB-INF/lib/site-filter.jar"),
+                WarTransform.inspect(file, file, known).notTransformed().stream()
+                        .map(a -> a.name).collect(Collectors.toList()));
+    }
+
     // --- Helpers -----------------------------------------------------------------------------------
 
     private static final class Run {

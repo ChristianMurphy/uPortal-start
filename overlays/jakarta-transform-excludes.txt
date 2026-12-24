@@ -33,3 +33,13 @@ NotificationPortlet | ehcache-2.*.jar!/rest-management-private-classpath/* | Ehc
 # Spring Boot's executable WAR puts the embedded Tomcat 9 in WEB-INF/lib-provided, for java -jar only.
 # Tomcat never loads WEB-INF/lib-provided, so these keep the javax names they implement.
 resource-server | tomcat-embed-*.jar | embedded Tomcat 9 in WEB-INF/lib-provided, used only by java -jar, never by a Tomcat deployment
+
+# uPortal's own WAR is jakarta and isn't transformed.  The build only warns about what still has a
+# javax name in it (javaxNames), and these are the libraries that do, in classes uPortal doesn't use.
+uPortal | cernunnos-*.jar | its web tasks and phrases (org.danann.cernunnos.runtime.web), which the import and export scripts don't use
+uPortal | jdom-*.jar | JDOMException looks for a ServletException by name, and goes on without it
+uPortal | ldaptive-*.jar | its search servlets (org.ldaptive.servlets), which web.xml doesn't have
+uPortal | log4j-api-*.jar | Constants looks for the Servlet API by name, javax and jakarta
+uPortal | micrometer-core-*.jar | its HTTP and Jetty binders, which uPortal doesn't register
+uPortal | person-directory-impl-*.jar | RequestAttributeSourceFilter, which uPortal has its own jakarta copy of
+uPortal | thymeleaf-*.jar | JavaxServletWeb*, next to the jakarta classes of the same purpose
