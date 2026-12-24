@@ -39,6 +39,10 @@ export const config = {
   // Set PORTAL_BASE_URL (with a trailing slash) to test a portal on another port or host.
   url: process.env.PORTAL_BASE_URL ?? "http://localhost:8080/uPortal/",
   authMode,
+  // Set SESSION_STORE=redis for a portal that keeps its sessions in Redis: Spring Session's
+  // cookie has another name.
+  sessionCookie:
+    process.env.SESSION_STORE === "redis" ? "SESSION" : "JSESSIONID",
   casUrl: process.env.CAS_BASE_URL ?? "http://localhost:8090/cas/",
   database: parseDatabase(process.env.UPORTAL_DB_VENDOR),
   users: {

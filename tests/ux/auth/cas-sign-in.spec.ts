@@ -43,7 +43,7 @@ async function expectSignedIn(page: Page, displayName: string): Promise<void> {
 /** The portal's own session cookie. CAS and other applications have theirs. */
 async function portalSession(context: BrowserContext): Promise<string> {
   const cookies = await context.cookies(config.url);
-  return cookies.find(({ name }) => name === "JSESSIONID")?.value ?? "";
+  return cookies.find(({ name }) => name === config.sessionCookie)?.value ?? "";
 }
 
 /**
@@ -54,7 +54,7 @@ async function portalSession(context: BrowserContext): Promise<string> {
 async function losePortalSession(page: Page): Promise<void> {
   expect(await portalSession(page.context())).not.toBe("");
   await page.goto("about:blank");
-  await page.context().clearCookies({ name: "JSESSIONID" });
+  await page.context().clearCookies({ name: config.sessionCookie });
 }
 
 /**

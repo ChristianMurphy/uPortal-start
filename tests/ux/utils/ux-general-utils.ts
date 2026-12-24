@@ -196,7 +196,8 @@ async function portalSessionId(request: APIRequestContext): Promise<string> {
   const { cookies } = await request.storageState();
   const session = cookies.find(
     (cookie) =>
-      cookie.name === "JSESSIONID" && portalPath.startsWith(cookie.path)
+      cookie.name === config.sessionCookie &&
+      portalPath.startsWith(cookie.path)
   );
   return session?.value ?? "";
 }
