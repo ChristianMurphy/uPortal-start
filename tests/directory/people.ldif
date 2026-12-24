@@ -1,0 +1,18 @@
+dn: dc=example,dc=edu
+objectClass: top
+objectClass: domain
+dc: example
+
+dn: ou=people,dc=example,dc=edu
+objectClass: organizationalUnit
+ou: people
+
+dn: uid=student,ou=people,dc=example,dc=edu
+objectClass: inetOrgPerson
+uid: student
+cn: Steven Student
+givenName: Steven
+sn: Student
+displayName: Steven Student
+mail: student@example.edu
+employeeType: chemist
