@@ -17,8 +17,9 @@ import {
 /*
  * The directory doesn't answer while a student signs in (MOD-I685). The
  * student's group follows from an attribute in the directory, and a fragment
- * with the tab "Chemistry" from the group. As for a missing fragment (MOD-D66),
- * the student gets in without the tab, and the changes to it stay.
+ * with the tab "Chemistry" from the group. The student gets in without the tab,
+ * can change the rest of the layout, and has the changes to the tab back later
+ * (MOD-I531).
  *
  * Needs directory.mjs, a portal that configure.sh has pointed at it, and
  * DIRECTORY_CONTROL_URL=http://localhost:1391/.
@@ -89,12 +90,14 @@ test("a sign-in while the directory is away keeps the user's changes", async ({
   await directory(request, "refuse");
   await loginViaApi(request, student);
   expect(shape(await layoutTabs(request))).not.toHaveProperty(TAB);
-  // A change now could cost the student those changes, so it is refused
-  const refused = await request.post<unknown>(LAYOUT_API, {
+  // Adding a tab saves the layout and the order of the tabs
+  const added = await request.post<{ tabId: string }>(LAYOUT_API, {
     form: { action: "addTab", "widths[]": "100" },
     headers: await sessionCsrfHeaders(request),
   });
-  expect(refused.status()).toBe(409);
+  expect(added.status()).toBe(200);
+  const { tabId } = await added.json();
+  await removeElement(request, tabId);
   await logoutViaApi(request);
 
   await directory(request, "pass");
