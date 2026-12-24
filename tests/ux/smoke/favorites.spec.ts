@@ -40,25 +40,21 @@ async function openCalendarOptionsMenu(page: Page): Promise<Locator> {
 }
 
 /**
- * After toggling Calendar's favorite state via the Options menu, reload
- * the page and assert the favorite link text matches the expected state.
- * The remove/add API call returns 200 before uPortal has invalidated the
- * server-side layout cache, so a reload that fires immediately after
- * the notification can re-render the *previous* state. Reload + reopen
- * + assert is wrapped in a poll so a second pass picks up the cache
- * invalidation if the first one was too early.
+ * After toggling Calendar's favorite state via the Options menu, reload the
+ * page once and assert the favorite link text matches the expected state. A
+ * single reload shows the saved state: both the favorites API and the rendered
+ * Options link reflect an add or a remove at once, so if a reload ever showed
+ * the previous state this would catch it.
  */
 async function expectFavoriteLinkText(
   page: Page,
   expected: "Add to my Favorites" | "Remove from my favorites"
 ): Promise<void> {
-  await expect(async () => {
-    await page.reload();
-    const calendarWrapper = await openCalendarOptionsMenu(page);
-    await expect(
-      calendarWrapper.locator(".up-portlet-options-item.favorite a")
-    ).toContainText(expected, { timeout: 1500 });
-  }).toPass({ timeout: 10_000 });
+  await page.reload();
+  const calendarWrapper = await openCalendarOptionsMenu(page);
+  await expect(
+    calendarWrapper.locator(".up-portlet-options-item.favorite a")
+  ).toContainText(expected);
 }
 
 /**
