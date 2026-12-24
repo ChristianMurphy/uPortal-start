@@ -18,6 +18,18 @@ class PortalPlatformTest {
         assertTrue(PortalPlatform.isJakarta("6.0.0-SNAPSHOT", null));
         assertTrue(PortalPlatform.isJakarta("6.0.0", null));
         assertTrue(PortalPlatform.isJakarta("15.1.0", null));
+        // A plain number is a release of uPortal 5, whatever it is
+        assertFalse(PortalPlatform.isJakarta("5.17.10", null));
+    }
+
+    @Test
+    void aSitesOwnBuildOfUPortal5RunsOnJavax() {
+        assertFalse(PortalPlatform.isJakarta("5.17.9-uni1", null));
+        assertFalse(PortalPlatform.isJakarta("5.17.9.uni1", null));
+        assertFalse(PortalPlatform.isJakarta("5.16.1-SNAPSHOT", null));
+        // Can't be told from the 6.0 branch's version:  -PjakartaTransform=false says so
+        assertTrue(PortalPlatform.isJakarta("5.17.10-uni1", null));
+        assertFalse(PortalPlatform.isJakarta("5.17.10-uni1", "false"));
     }
 
     @Test
@@ -44,5 +56,14 @@ class PortalPlatformTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> PortalPlatform.tomcatVersion(false, "10.1.63", "10.1.63"));
+        // jakarta.servlet 5
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PortalPlatform.tomcatVersion(true, "10.0.27", "9.0.122"));
+        assertEquals("11.0.26", PortalPlatform.tomcatVersion(true, "11.0.26", "9.0.122"));
+        // uPortal-start's master
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PortalPlatform.tomcatVersion(true, "8.5.100", "9.0.122"));
     }
 }
