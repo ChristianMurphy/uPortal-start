@@ -2056,6 +2056,21 @@
             "upgrading": "The REST API answers 4xx to a request it can't use"
         },
         {
+            "id": "marketplace-rating-not-allowed",
+            "path": "/uPortal/api/*marketplace/portal-greeting/*",
+            "roles": [
+                "guest"
+            ],
+            "method": "GET",
+            "set": "crawl",
+            "status": 404,
+            "field": "*",
+            "reason": "The two addresses give the ratings of a portlet that a guest may not see. 5.17 answered 200 with a rating of null. The answer is an empty 404 now, as for a portlet that doesn't exist.",
+            "log": "uPortal fix/marketplace-rating-of-unknown-portlet",
+            "visible": true,
+            "upgrading": "The REST API answers 4xx to a request it can't use"
+        },
+        {
             "id": "short-link-not-allowed-status",
             "path": "/uPortal/s/person*",
             "roles": [
