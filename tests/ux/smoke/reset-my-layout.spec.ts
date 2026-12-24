@@ -237,6 +237,31 @@ test.describe("Reset My Layout", () => {
     }
   });
 
+  // The profiles of a user share one layout, such as one for phones
+  test("resets the layout for every profile of the user", async ({ page }) => {
+    const signInWith = async (profile: string) => {
+      await logout(page);
+      await page.goto(
+        `${config.url}Login?userName=${USER.username}&password=${USER.password}&profile=${profile}`,
+      );
+      await expect(page.locator("div.user-name")).toContainText(
+        USER.displayName,
+      );
+    };
+    await addTab(page, tab);
+    await signInWith("respondr");
+    expect(await tabNames(page)).toEqual([...STUDENT_TABS, tab]);
+
+    const content = await startReset(page);
+    await content.getByRole("button", { name: "Reset Layout" }).click();
+    await expect(content).toContainText("Success");
+
+    for (const profile of ["respondr", "desktop"]) {
+      await signInWith(profile);
+      expect(await tabNames(page), profile).toEqual(STUDENT_TABS);
+    }
+  });
+
   test("leaves other users' layouts alone", async ({ page }) => {
     // It signs in six times, which takes up to 26 s on a busy machine
     test.setTimeout(60_000);
