@@ -107,7 +107,8 @@ public final class PortalPlatform {
                     + ".servlet, and this uPortal needs "
                     + (jakarta ? "jakarta.servlet (Tomcat 10.1)" : "javax.servlet (Tomcat 9)")
                     + ". Run './gradlew tomcatInstall tomcatDeploy'. It replaces that directory,"
-                    + " with its logs and webapps.";
+                    + " with its logs, webapps and portal/ (the default portal.home). Keep a copy of"
+                    + " what you changed there.";
         }
     }
 }
