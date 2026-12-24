@@ -285,6 +285,16 @@
             "upgrading": "Popular Portlets is a web component"
         },
         {
+            "id": "searchpanes-gone-page",
+            "path": "/uPortal/*",
+            "field": "body",
+            "detail": "^- +script\\[type=text/javascript\\]\\[src=/resource-server/webjars/datatables\\.net-(searchpanes|select)(-bs5)?/js/[A-Za-z0-9.]+\\.min\\.js\\]$",
+            "reason": "The Respondr skin no longer loads the DataTables extensions SearchPanes and Select on every page. The filters of the permission tables used them, and those tables became admin pages.",
+            "log": "uPortal chore/remove-searchpanes",
+            "visible": true,
+            "upgrading": "The skin no longer loads DataTables SearchPanes and Select"
+        },
+        {
             "id": "background-preference-web-component-page",
             "path": "/uPortal/*",
             "field": "body",
