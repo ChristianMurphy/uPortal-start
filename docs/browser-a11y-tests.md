@@ -21,9 +21,8 @@ npx playwright test --config=tests/browsers-pw.config.ts --project=firefox
 ## Accessibility ratchet: `tests/a11y-pw.config.ts`
 
 `tests/a11y/key-pages.a11y.ts` runs axe-core (`@axe-core/playwright`, WCAG 2.1 A and AA rules) on
-ten key pages, listed in `KEY_PAGES`: the guest welcome page and each role's home page, four
-admin portlets (Portlet Manager, Permissions, Groups, User Administration), and a maximised
-portlet.
+the pages in `KEY_PAGES`: the guest welcome page, each role's home page, the admin pages with their
+forms, and a maximized portlet. Add a new admin page there.
 
 `tests/a11y/baseline.ts` records the violations each page has today, by page, rule and node. A
 node is axe's CSS selector for the element, with every run of digits replaced by `#`, since
