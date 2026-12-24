@@ -238,12 +238,17 @@ test.describe("Reset My Layout", () => {
   });
 
   test("leaves other users' layouts alone", async ({ page }) => {
+    // It signs in six times, which takes up to 26 s on a busy machine
+    test.setTimeout(60_000);
     // Another user customizes their layout, then the student resets theirs.
     // The other user is one of this spec's own (own-users.ts), not staff,
     // whose tabs per-role-pages.spec.ts and layout/pages.spec.ts check and
     // measure in parallel.
     const other = ownUser("bystander");
     await signInAgain(page, other);
+    // A run that was stopped or timed out leaves its tab, with the same name
+    await removeTabs(page, tab);
+    expect(await tabNames(page), "the starting point").toEqual(OWN_USER_TABS);
     try {
       await addTab(page, tab);
       await signInAgain(page, USER);
