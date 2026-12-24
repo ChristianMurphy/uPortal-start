@@ -92,12 +92,16 @@ abstract class RemovedApiScanTask extends DefaultTask {
 
         List<String> accepted = []
         List<String> rejected = []
+        Set<String> tomcatApis = new TreeSet<>()
         hits.each { hit ->
             RemovedApiAllowlist.Entry entry = allowlist.accepting(name, hit)
             if (entry) {
                 accepted << "allowed (allowlist line ${entry.line}):  ${hit}"
             } else {
                 rejected << "REMOVED:  ${hit}"
+                if (hit.inTomcatApi()) {
+                    tomcatApis << hit.location
+                }
             }
         }
         // An entry for every webapp ('*') need not match in each one;  one naming this webapp should
@@ -115,7 +119,10 @@ abstract class RemovedApiScanTask extends DefaultTask {
 
         unused.each { logger.warn("${name}: ${it}") }
         if (rejected) {
-            throw new GradleException("${name} uses ${rejected.size()} API(s) that Tomcat 11 removed " +
+            // The API's own classes use the removed methods too:  say what to do before the list of them
+            String takeOut = tomcatApis ? "${name}: take ${tomcatApis.join(', ')} out of the WAR.  Tomcat provides the " +
+                    "Servlet, JSP, EL and WebSocket API.\n" : ''
+            throw new GradleException(takeOut + "${name} uses ${rejected.size()} API(s) that Tomcat 11 removed " +
                     "(Servlet 6.0/6.1, Pages 4.0, EL 6.0, Tomcat internals):\n  " + rejected.join('\n  ') +
                     "\nFix the overlay, or add a line with a reason to overlays/removed-api-allowlist.txt.  " +
                     "Report:  ${out}")

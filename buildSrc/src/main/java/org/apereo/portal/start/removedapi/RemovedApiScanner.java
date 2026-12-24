@@ -58,6 +58,11 @@ public final class RemovedApiScanner {
             this.spec = spec;
         }
 
+        /** Whether the class that uses it is itself part of an API that Tomcat provides. JSTL isn't. */
+        public boolean inTomcatApi() {
+            return source.matches("(jakarta|javax)/(servlet|el|websocket)/(?!jsp/jstl/).+");
+        }
+
         @Override
         public String toString() {
             return kind + " " + api + " [" + spec + "] in " + location + " (" + source + ")";
