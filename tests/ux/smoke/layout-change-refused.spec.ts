@@ -87,8 +87,9 @@ test.describe("A layout change that the portal refuses", () => {
     // jQuery UI's draggable needs real mouse moves
     await calendar.locator(".grab-handle").first().hover();
     await page.mouse.down();
-    const target = await portlet(page, "My Drives").boundingBox();
-    if (!target) throw new Error("My Drives isn't on the page");
+    // Firefox doesn't move the mouse out of the window, so the target is a portlet that fits in it
+    const target = await portlet(page, "Bookmarks").boundingBox();
+    if (!target) throw new Error("Bookmarks isn't on the page");
     await page.mouse.move(target.x + 40, target.y + target.height - 10, {
       steps: 20,
     });
