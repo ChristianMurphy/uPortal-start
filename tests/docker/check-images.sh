@@ -11,6 +11,13 @@
 #   ./gradlew dockerBuildImages
 #   tests/docker/check-images.sh
 #
+# It takes the names and the tag of the images from gradle.properties, as the build does.  After a build
+# with -PdockerImageBaseName or -PdockerImageVersion, set DOCKER_IMAGE_BASE_NAME or
+# DOCKER_IMAGE_VERSION to the same value.  It never pulls an image.
+#
+# The check of the CLI image changes the description of the calendar portlet in your own HSQLDB.  A
+# second run stops there:  run portalInit again first.
+#
 # The first two use HSQLDB on the host, so its port (8887) and Tomcat's (8080) are the defaults, and
 # Tomcat must be stopped.  The demo image has a network of its own, on port DEMO_PORT (8180).
 #
@@ -27,6 +34,14 @@ OUT=$ROOT/build/docker-images
 DEMO_PORT=${DEMO_PORT:-8180}
 ENTITY=calendar
 DESCRIPTION="Imported with the CLI image"
+property() {  # property <name>: its value in gradle.properties
+    sed -n "s/^$1=//p" gradle.properties | tr -d '\r' | tail -n 1
+}
+BASE_NAME=${DOCKER_IMAGE_BASE_NAME:-$(property dockerImageBaseName)}
+VERSION=${DOCKER_IMAGE_VERSION:-$(property dockerImageVersion)}
+WEB=$BASE_NAME:$VERSION
+CLI=$BASE_NAME-cli:$VERSION
+DEMO=$BASE_NAME-demo:$VERSION
 rm -rf "$OUT"
 mkdir -p "$OUT/first" "$OUT/import" "$OUT/second"
 
@@ -42,6 +57,10 @@ fail() {
     if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::error title=Docker images::$*"; fi
     exit 1
 }
+
+for image in "$WEB" "$CLI" "$DEMO"; do
+    docker image inspect "$image" > /dev/null 2>&1 || fail "there is no image $image;  run ./gradlew dockerBuildImages"
+done
 
 MOUNTS=()
 if [ -d "$HOME/.m2/repository/org/jasig/portal" ]; then
@@ -64,7 +83,10 @@ wait_until_healthy() {  # wait_until_healthy <container> <seconds>: Docker's own
     docker cp "$container:/tomcat/logs" "$OUT/$container-logs" > /dev/null 2>&1 ||
         docker cp "$container:/home/gradle/.gradle/tomcat/logs" "$OUT/$container-logs" > /dev/null 2>&1
     docker logs --tail 40 "$container" 2>&1 | cut -c1-300
-    fail "$container isn't healthy after $2 seconds: ${state:-no such container}"
+    case "$state" in
+        running*) fail "$container isn't healthy after $2 seconds: $state" ;;
+        *) fail "$container stopped (${state:-no such container}), exit code $(docker inspect -f '{{.State.ExitCode}}' "$container")" ;;
+    esac
 }
 
 signed_in_as() {  # signed_in_as <base url> <user> <password>: the user of the session after a sign-in
@@ -92,19 +114,19 @@ check_sign_in() {  # check_sign_in <image> <base url>
 cli() {  # cli <name of the log> <task and arguments...>: runs a task in the CLI image
     local log="$OUT/$1.log"
     shift
-    if ! docker run --rm --network host "${MOUNTS[@]+"${MOUNTS[@]}"}" -v "$OUT:/data-out" \
-        apereo/uportal-cli "$@" > "$log" 2>&1; then
+    if ! docker run --pull=never --rm --network host "${MOUNTS[@]+"${MOUNTS[@]}"}" -v "$OUT:/data-out" \
+        "$CLI" "$@" > "$log" 2>&1; then
         tail -n 40 "$log" | cut -c1-300
         fail "uportal-cli $* failed (see $log)"
     fi
 }
 
-echo "==== apereo/uportal"
-docker run -d --name uportal-check-web --network host apereo/uportal > /dev/null || fail "apereo/uportal doesn't start"
+echo "==== $WEB"
+docker run --pull=never -d --name uportal-check-web --network host "$WEB" > /dev/null || fail "$WEB doesn't start"
 wait_until_healthy uportal-check-web 300
-check_sign_in apereo/uportal http://localhost:8080/uPortal
+check_sign_in "$WEB" http://localhost:8080/uPortal
 
-echo "==== apereo/uportal-cli"
+echo "==== $CLI"
 definition=portlet-definition/$ENTITY.portlet-definition.xml
 cli export-first :overlays:uPortal:dataExport -Dtype=portlet-definition -Ddir=/data-out/first
 [ -s "$OUT/first/$definition" ] || fail "the export has no $definition"
@@ -116,13 +138,13 @@ cli import :overlays:uPortal:dataImport "-Dfile=/data-out/import/$ENTITY.portlet
 cli export-second :overlays:uPortal:dataExport -Dtype=portlet-definition -Ddir=/data-out/second
 grep -q "<desc>$DESCRIPTION</desc>" "$OUT/second/$definition" ||
     fail "the second export doesn't have the imported description"
-echo "apereo/uportal-cli: exported $(find "$OUT/first" -type f | wc -l) definitions, and the import changed one"
+echo "$CLI: exported $(find "$OUT/first" -type f | wc -l) definitions, and the import changed one"
 docker rm -f uportal-check-web > /dev/null
 
-echo "==== apereo/uportal-demo"
-docker run -d --name uportal-check-demo -p "127.0.0.1:$DEMO_PORT:8080" "${MOUNTS[@]+"${MOUNTS[@]}"}" \
-    apereo/uportal-demo > /dev/null || fail "apereo/uportal-demo doesn't start"
+echo "==== $DEMO"
+docker run --pull=never -d --name uportal-check-demo -p "127.0.0.1:$DEMO_PORT:8080" "${MOUNTS[@]+"${MOUNTS[@]}"}" \
+    "$DEMO" > /dev/null || fail "$DEMO doesn't start"
 wait_until_healthy uportal-check-demo 900
-check_sign_in apereo/uportal-demo "http://localhost:$DEMO_PORT/uPortal"
+check_sign_in "$DEMO" "http://localhost:$DEMO_PORT/uPortal"
 
 echo "OK: the three images work"
