@@ -92,6 +92,10 @@ waroverlayPluginVersion=0.9.3
 #testPortalLocales=ar_XB
 
 org.gradle.parallel=true
+# Gradle's own default heap, 512 MB, is too small for the WARs, the removed-API scan and the
+# Jakarta transform at the same time ("Java heap space").  Setting this drops Gradle's default
+# limit for class metadata, so it is repeated here.
+org.gradle.jvmargs=-Xmx1g -XX:MaxMetaspaceSize=384m
 
 # These properties control image & version settings of Docker images built by the CLI.
 # Customize the first in this file, and the second with a -P argument
