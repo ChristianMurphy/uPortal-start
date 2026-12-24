@@ -3,8 +3,8 @@
 This page lists what each uPortal-start workflow runs for each kind of push. The rules for
 workstream branches (`<type>/<topic>`, such as `fix/layout-save-lock`) are prototype only (MOD-D30,
 MOD-D55, MOD-I306) and go before upstreaming. A push to a workstream branch runs `CI` and
-`Workflow lint` only. The slow workflows (`Integration`, `G-index`, `Migration equivalence` and
-`HTTP replay`) run on a push to a staging branch (`staging/landing-<n>`) or the integration branch
+`Workflow lint` only. The slow workflows (`Integration`, `G-index`, `Migration equivalence`,
+`HTTP replay` and, for some files, `Docker images`) run on a push to a staging branch (`staging/landing-<n>`) or the integration branch
 (`feat/uportal-6`), and on a workstream branch only when started by hand: the staging branch of a
 landing is the proof (MOD-D64, which supersedes MOD-D60 for topic pushes). So a topic push no
 longer runs the query budgets or builds uPortal on its own JDK (Java 25) in uPortal-start; both
