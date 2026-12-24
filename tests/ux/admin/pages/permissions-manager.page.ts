@@ -2,6 +2,7 @@ import { expect, Locator, Page } from "@playwright/test";
 import {
   clickToLoad,
   openPortlet,
+  portletContent,
   selectEntityBySearch,
 } from "../../utils/ux-admin-utils";
 
@@ -22,6 +23,11 @@ export class PermissionsManagerPage {
       page,
       await openPortlet(page, "permissionsmanager"),
     );
+  }
+
+  /** The form that changes a permission, where another tool shows it. */
+  static on(page: Page, fname: string): PermissionsManagerPage {
+    return new PermissionsManagerPage(page, portletContent(page, fname));
   }
 
   private async follow(name: string): Promise<void> {
