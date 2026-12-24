@@ -48,6 +48,8 @@ taglibsStandardVersion=1.2.5
 # Jackson is the version of uPortal
 jacksonVersion=2.22.3
 jacksonAnnotationsVersion=2.22
+commonsFileuploadVersion=1.6.0
+commonsIoVersion=2.22.0
 # Only for a released uPortal 5.x
 ccppVersion=1.0
 
