@@ -9,10 +9,10 @@ import java.util.regex.Pattern;
  */
 public final class PortalPlatform {
 
-    /** A release of uPortal 5, such as 5.17.9. The 6.0 branch builds 5.17.10-SNAPSHOT. */
-    private static final Pattern RELEASED_5 = Pattern.compile("5(\\.\\d+)+");
+    /** A version of uPortal 5: its minor and patch numbers, and what follows them. */
+    private static final Pattern UPORTAL_5 = Pattern.compile("5\\.(\\d+)(?:\\.(\\d+))?(.*)");
 
-    private static final Pattern MAJOR = Pattern.compile("(\\d+)\\..*");
+    private static final Pattern TOMCAT = Pattern.compile("(\\d+)\\.(\\d+)\\..*");
 
     private PortalPlatform() {}
 
@@ -29,7 +29,21 @@ public final class PortalPlatform {
         if (jakartaTransform != null) {
             return !"false".equals(jakartaTransform.toString().trim());
         }
-        return !RELEASED_5.matcher(uPortalVersion.trim()).matches();
+        return !isUPortal5(uPortalVersion.trim());
+    }
+
+    /**
+     * A release of uPortal 5, such as 5.17.9, or a site's own build of one, such as 5.17.9-uni1. The
+     * 6.0 branch builds 5.17.10-SNAPSHOT, so a suffix counts only up to 5.17.9.
+     */
+    private static boolean isUPortal5(String version) {
+        final Matcher matcher = UPORTAL_5.matcher(version);
+        if (!matcher.matches()) {
+            return false;
+        }
+        final int minor = Integer.parseInt(matcher.group(1));
+        final int patch = matcher.group(2) == null ? 0 : Integer.parseInt(matcher.group(2));
+        return matcher.group(3).isEmpty() || minor < 17 || minor == 17 && patch <= 9;
     }
 
     /**
@@ -42,14 +56,20 @@ public final class PortalPlatform {
     public static String tomcatVersion(
             boolean jakarta, String tomcatVersion, String javaxTomcatVersion) {
         final String version = jakarta ? tomcatVersion : javaxTomcatVersion;
-        final Matcher major = MAJOR.matcher(version);
-        if (!major.matches()) {
+        final Matcher numbers = TOMCAT.matcher(version);
+        if (!numbers.matches()) {
             throw new IllegalArgumentException("Not a Tomcat version: " + version);
         }
-        if (Integer.parseInt(major.group(1)) >= 10 != jakarta) {
+        final int major = Integer.parseInt(numbers.group(1));
+        // Tomcat 10.0 has jakarta.servlet 5, and uPortal 6 needs 6
+        final boolean right =
+                jakarta
+                        ? major > 10 || major == 10 && Integer.parseInt(numbers.group(2)) >= 1
+                        : major < 10;
+        if (!right) {
             throw new IllegalArgumentException(
                     jakarta
-                            ? "This uPortal needs Tomcat 10.1, which has jakarta.servlet, and"
+                            ? "This uPortal needs Tomcat 10.1, which has jakarta.servlet 6, and"
                                     + " tomcatVersion is "
                                     + version
                                     + ". Take tomcatVersion from gradle.properties.example."

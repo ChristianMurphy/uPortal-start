@@ -53,7 +53,8 @@ ext {
      * The portlet and Pluto jars of shared/lib and the data tools:  'uPortal' or 'apache'
      * (gradle/tasks/tomcat.gradle says why).  A released uPortal 5.17 doesn't publish its own.
      */
-    sharedPluto = findProperty('sharedPluto') ?: (uPortalVersion ==~ /5\.17\.\d+/ ? 'apache' : 'uPortal')
+    sharedPluto = findProperty('sharedPluto') ?:
+            (uPortalVersion.startsWith('5.17.') && !PortalPlatform.isJakarta(uPortalVersion, null) ? 'apache' : 'uPortal')
     /*
      * The Servlet and portlet APIs for the class paths of the data tools.  Tomcat provides them to a
      * running portal.  Apache's portlet API names javax.servlet, and uPortal's own build of it names
