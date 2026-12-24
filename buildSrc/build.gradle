@@ -13,13 +13,13 @@ ext {
     }
 
 }
-// A gradle.properties copied before the WAR transform was added lacks its two keys:  take them
-// from the example, so such a checkout still builds
+// A gradle.properties copied from an older example lacks the keys that were added since:  take them
+// from the example, as settings.gradle does for the rest of the build
 Properties exampleProperties = new Properties()
 exampleProperties.load(new FileInputStream(file('../gradle.properties.example')))
-['jakartaeeMigrationVersion', 'jakartaeeMigrationSha256'].each { name ->
+exampleProperties.each { name, value ->
     if (!gradleProperties.containsKey(name)) {
-        ext.set(name, exampleProperties.getProperty(name))
+        ext.set(name, value)
     }
 }
 

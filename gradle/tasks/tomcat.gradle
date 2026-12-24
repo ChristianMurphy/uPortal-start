@@ -93,6 +93,9 @@ task tomcatInstall() {
         String serverHome = rootProject.ext['buildProperties'].getProperty('server.home')
 
         logger.lifecycle("Installing Tomcat servlet container version ${portalTomcatVersion} to location ${serverHome}")
+        if (!jakarta && tomcatVersion != exampleTomcatVersion) {
+            logger.lifecycle("tomcatVersion=${tomcatVersion} isn't used:  uPortal ${uPortalVersion} runs on javaxTomcatVersion")
+        }
 
         File tomcatTmpDir = file('build/tmp/tomcat')
 
