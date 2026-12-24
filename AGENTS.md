@@ -124,6 +124,7 @@ Conventions when writing tests:
 - Use `loginUrl()` / `logout()` and `config.users.*` rather than hardcoding credentials.
 - Scope portlet assertions with `.up-portlet-titlebar` to avoid strict-mode violations from duplicate matches.
 - For shadow-DOM web components (`waffle-menu`, `notification-icon`), rely on Playwright's built-in shadow piercing.
+- When a spec fails because a page answered HTTP 500, the JSP stack trace is in Tomcat's `.gradle/tomcat/logs/localhost.<date>.log`, not `portal.log`. Keep the logs of a failing run before you retry.
 
 ## Git
 
