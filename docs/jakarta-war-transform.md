@@ -78,11 +78,32 @@ to `jakarta` in its source.
 API.
 
 `uPortalVersion` turns the transform on and off. uPortal 6 runs on `jakarta.servlet`. For a released
-uPortal 5, such as 5.17.9, the overlays don't have the task. `tomcatDeploy` then deploys the `javax`
+uPortal 5, such as 5.17.9 or a site's own 5.17.9-uni1, the overlays don't have the task. `tomcatDeploy` then deploys the `javax`
 WARs, and `tomcatInstall` installs Tomcat 9 (`javaxTomcatVersion`) in place of Tomcat 10.1
-(`tomcatVersion`). `-PjakartaTransform` and `-PjakartaTransform=false` override the choice.
+(`tomcatVersion`). With a suffix, a version counts as uPortal 5 up to 5.17.9. `-PjakartaTransform` and
+`-PjakartaTransform=false` override the choice.
+
+`tomcatDeploy`, `tomcatConfig` and `deployPortletApp` stop when the installed Tomcat has the other
+Servlet API, as after an update of a checkout. Run `./gradlew tomcatInstall tomcatDeploy` then. It
+replaces the Tomcat directory, with its logs and webapps.
+
+## Your own code in the uPortal overlay
+
+A class, jar or JSP that you add to `overlays/uPortal` must use `jakarta.servlet`. The step doesn't
+transform that overlay. `tomcatDeploy` warns about each file in its WAR that still has one of the old
+names, and `./gradlew :overlays:uPortal:javaxNames` does the same without a deployment. The list is in
+`overlays/uPortal/build/reports/javax-names.txt`. It leaves out the libraries of uPortal that have such
+names in classes that uPortal doesn't use. They are in the excludes file, under `uPortal`. It looks for the packages in the table above only.
+UPGRADING-6.0 in uPortal lists the others that your code has to change, such as `javax.persistence`.
 
 ## Your own portlet WARs
+
+```bash
+./gradlew deployPortletApp -Dwarpath=/path/to/MyPortlet.war
+```
+
+This transforms the WAR and deploys it, and writes `build/reports/jakarta-transform-MyPortlet.txt`. To
+transform a WAR without deploying it:
 
 ```bash
 ./gradlew jakartaTransformWar -PjakartaWar=/path/to/MyPortlet.war
@@ -90,7 +111,9 @@ WARs, and `tomcatInstall` installs Tomcat 9 (`javaxTomcatVersion`) in place of T
 
 This runs the same step on any WAR or jar. It writes `build/jakarta/MyPortlet.war` and
 `build/reports/jakarta-transform-MyPortlet.txt`, and fails as the overlay step does. Deploy the
-transformed WAR in place of the original. The portlet's source and its build stay as they are: a
+transformed WAR in place of the original when you copy WARs to a server yourself. A WAR
+that has the Servlet API inside, such as `WEB-INF/lib/servlet-api.jar`, can fail the step. Take that jar
+out, because Tomcat provides the API. The portlet's source and its build stay as they are: a
 portlet built for uPortal 6 still compiles against `javax.portlet` and `javax.servlet`.
 
 ## Excludes
