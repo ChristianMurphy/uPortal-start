@@ -192,6 +192,8 @@ test.describe("Popular Portlets", () => {
       await addToLayout(page, ADMIN_ONLY.fname, ADMIN_TAB);
       await expect(async () => {
         const table = await openPopularPortlets(page);
+        // On a portal in use, the first 10 rows may not have them
+        await pageSize(page).selectOption("50");
         for (const portlet of [...SEEDED, ADMIN_ONLY]) {
           await expect(linkTo(table, portlet.title)).toHaveCount(1, {
             timeout: 1000,
