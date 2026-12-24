@@ -170,6 +170,32 @@ async function changeTimeZone(page: Page, nodeId: string): Promise<string> {
   return zone;
 }
 
+test("the Customize panel opens with a click as soon as it is set up", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const clickOnceSetUp = (): void => {
+      const { up } = globalThis as { up?: { gallery?: unknown } };
+      if (up?.gallery) {
+        document.querySelector<HTMLElement>("#customizeButton")?.click();
+      } else {
+        globalThis.requestAnimationFrame(clickOnceSetUp);
+      }
+    };
+    globalThis.requestAnimationFrame(clickOnceSetUp);
+  });
+  await loginViaUrl(page, ownUser("columns"));
+  await page.goto(WELCOME);
+
+  await expect(page.locator("#customizeButton")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(
+    page.locator("#customizeOptions li.layout-link a"),
+  ).toBeVisible();
+});
+
 test.describe("Fewer columns in the Customize panel", () => {
   test.beforeEach(async ({ page }) => {
     await loginViaUrl(page, ownUser("columns"));
