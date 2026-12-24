@@ -7,7 +7,9 @@
 // every statement through logback with the thread that ran it. A request's statements are the
 // lines its Tomcat thread (http-nio-*) and the portlet threads it starts (uP-PortletExec-*) add to
 // the log while it runs; the background jobs (uP-TaskExec-*, uP-TaskSched-*, uP-LockExec-*) and
-// JGroups are not counted.
+// JGroups are not counted. Neither is the connection pool's check of a connection: the pool runs it
+// on whatever thread borrows a connection that hasn't been checked for a while, so it depends on
+// the time and not on the request.
 //
 // Each request is made three times in a row. "first" is the count of the first time (the order of
 // REQUESTS is fixed, so what is cached by then is too) and "warm" the count of the third. A count
@@ -81,6 +83,9 @@ const REQUESTS = [
 // http-nio-8080-exec-3-student and uP-PortletExec-12-student-RENDER-[calendar]
 const COUNTED_THREAD = /^(http-nio-\d+-exec-\d+|uP-PortletExec-\d+)(-|$)/;
 
+// The connection pool's validationQuery (run.sh reads it from the portal's configuration)
+const POOL_CHECK = process.env.POOL_CHECK;
+
 class Session {
   cookies = new Map();
 
@@ -131,8 +136,13 @@ async function statementsSince(offset) {
   let count = 0;
   for (const line of text.split("\n")) {
     // <timestamp>|<thread>|<category>|<sql>
-    const [, thread, category] = line.split("|");
-    if (category === "statement" && COUNTED_THREAD.test(thread)) count++;
+    const [, thread, category, sql] = line.trimEnd().split("|");
+    if (
+      category === "statement" &&
+      COUNTED_THREAD.test(thread) &&
+      sql !== POOL_CHECK
+    )
+      count++;
   }
   return { count, end: size };
 }

@@ -104,6 +104,9 @@ if [ "$code" != 200 ]; then
     gradle tomcatStop || true
     exit 1
 fi
+# The pool's check of a connection isn't a statement of a request, so it isn't counted
+POOL_CHECK=$(sed -n 's/^hibernate.connection.validationQuery=//p' "$TOMCAT/portal/global.properties" | tail -n 1)
+export POOL_CHECK
 node tests/query-budget/query-budget.mjs "$SQL_LOG" "${RECORD[@]+"${RECORD[@]}"}" | tee "$OUT/results.txt"
 status=${PIPESTATUS[0]}
 # What p6spy logged, by thread and category, to see why a request counts nothing
