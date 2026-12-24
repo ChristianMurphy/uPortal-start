@@ -63,3 +63,6 @@ WARs, the Pluto assembler and the transform in parallel, and 512 MB is too littl
 ## Rows in uPortal's `LOG.md`
 
 MOD-I68, MOD-I482 and MOD-I688 to MOD-I690.
+
+uPortal prepares for the switch on `refactor/before-jakarta`. Its tests pass on Spring 6 too, and Spring
+keeps reading the error codes of SQL Server (MOD-I691).
