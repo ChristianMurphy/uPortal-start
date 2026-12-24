@@ -14,9 +14,9 @@ import { raceRounds, raceTwoSessions, Session } from "../utils/two-sessions";
  * sends the request to the portal home, so the page load ends on the guest page
  * (MOD-I553; docs/developer/modernization/notes/two-session-specs.md).
  *
- * Red now and then: if part of the page is already sent, the page breaks off,
- * which Firefox reports as NS_ERROR_NET_PARTIAL_TRANSFER. CI runs a
- * *.red.spec.ts only with RUN_RED_SPECS set (uportal-pw.config.ts).
+ * If part of the page is already sent, a redirect is no longer possible, so the
+ * page finishes without the portlets that had not rendered (MOD-I772). It used
+ * to break off there, which Firefox reported as NS_ERROR_NET_PARTIAL_TRANSFER.
  */
 const WELCOME = `${config.url}f/welcome/normal/render.uP`;
 
