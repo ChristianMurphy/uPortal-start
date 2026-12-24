@@ -17,6 +17,13 @@ import {
  * Re-baseline after an intended change: see docs/browser-a11y-tests.md.
  */
 
+/*
+ * The Calendar lists the events of the coming days, so its height follows the
+ * date and moves what is below it. This is its height in the snapshots.
+ */
+const CALENDAR_STYLE = `.up-portlet-wrapper:has(.portlet-title a[title="Calendar"])
+  .up-portlet-content-wrapper { height: 238px; overflow: hidden; }`;
+
 interface KeyPage {
   name: string;
   user?: keyof typeof config.users;
@@ -63,6 +70,7 @@ test.describe("Visual snapshots", () => {
   for (const keyPage of KEY_PAGES) {
     test(keyPage.name, async ({ page }) => {
       await open(page, keyPage);
+      await page.addStyleTag({ content: CALENDAR_STYLE });
       const mask = keyPage.maskPortletContent
         ? [page.locator(".up-portlet-content-wrapper")]
         : [];
