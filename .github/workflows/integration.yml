@@ -637,7 +637,7 @@ jobs:
           docker compose --file docker/cas/compose.yaml --file tests/directory/cas/compose.yaml up --detach --wait
           mkdir -p build
           nohup node tests/directory/directory.mjs "$RUNNER_TEMP/ldapsdk.jar" > build/directory.log 2>&1 &
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             curl -sf -o /dev/null -X POST "${DIRECTORY_CONTROL_URL}pass" && exit 0
             sleep 1
           done
