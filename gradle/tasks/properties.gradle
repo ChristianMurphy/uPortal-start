@@ -3,17 +3,13 @@ import java.nio.file.Paths
 import org.apereo.portal.start.jdk.PortalJdk
 
 /*
- * The portal's JDK is 21.  25 is for trying out the next step:  the CalendarPortlet and
- * NewsReaderPortlet imports fail on it.  uPortal 6.0 is compiled for Java 21, so an older JDK would
- * fail later with UnsupportedClassVersionError.
+ * The portal runs on JDK 21 and on JDK 25.  uPortal 6.0 is compiled for Java 21, so an older JDK
+ * would fail later with UnsupportedClassVersionError.
  */
 ext.checkPortalJavaVersion = { int version, String source, String variable ->
     String problem = PortalJdk.problem(version, [21, 25], source, variable)
     if (problem != null) {
         throw new GradleException(problem)
-    }
-    if (version > 21) {
-        logger.warn("The portal isn't ready for Java ${version}:  use a JDK 21, except to try it out")
     }
     logger.info("Java version OK:  ${version} (${source})")
 }
