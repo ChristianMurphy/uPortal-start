@@ -12,6 +12,11 @@
 
 import http from "k6/http";
 import { check, sleep } from "k6";
+import { Trend } from "k6/metrics";
+
+const steps = [1, 2, 3, 4, 5, 6].map((n) => new Trend(`step_${n}`, true));
+const logoutStep = new Trend("step_logout", true);
+
 
 const BASE = __ENV.PORTAL_BASE_URL || "http://localhost:8080/uPortal/";
 const SCALE = Number(__ENV.SCALE || 1);
@@ -77,12 +82,22 @@ export function guest() {
 export function login() {
   const user = USERS[(__VU + __ITER) % USERS.length];
   http.cookieJar().clear(BASE);
-  const res = http.get(`${BASE}Login?userName=${user}&password=${user}`);
+  let res = http.get(`${BASE}Login?userName=${user}&password=${user}`, {
+    redirects: 0,
+  });
+  steps[0].add(res.timings.duration);
+  if (__ITER === 5 && __VU % 3 === 0) console.log("STEP 1 " + res.url);
+  for (let n = 1; n < steps.length && res.status >= 300 && res.status < 400; n++) {
+    const next = res.headers.Location;
+    res = http.get(next.startsWith("http") ? next : `http://localhost:8080${next}`, { redirects: 0 });
+    steps[n].add(res.timings.duration);
+    if (__ITER === 5 && __VU % 3 === 0) console.log(`STEP ${n + 1} ${res.status} ${res.url}`);
+  }
   check(res, {
     "logged in": (r) => r.status === 200 && r.body.includes("user-name"),
   });
   sleep(1);
-  http.get(`${BASE}Logout`, { redirects: 0 });
+  logoutStep.add(http.get(`${BASE}Logout`, { redirects: 0 }).timings.duration);
   sleep(1);
 }
 
@@ -137,6 +152,10 @@ export function handleSummary(data) {
       ? `FAILED thresholds: ${failed.join(", ")}`
       : "OK: within the baseline",
   );
+  for (const [k, m] of Object.entries(data.metrics)) {
+    if (k.startsWith("step_") || k === "iterations")
+      lines.push(`PERSTEP ${k} ${JSON.stringify(m.values)}`);
+  }
   lines.push(`observed=${JSON.stringify(observed)}`);
   const text = `${lines.join("\n")}\n`;
   return {
