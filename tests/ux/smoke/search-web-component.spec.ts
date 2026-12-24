@@ -4,6 +4,7 @@ import {
   loginViaUrl,
   logout,
   sessionCsrfHeaders,
+  waitForPortalRequestsToSettle,
 } from "../utils/ux-general-utils";
 import { ownUser } from "../utils/own-users";
 
@@ -32,6 +33,9 @@ async function openSearch(page: Page, query: string): Promise<void> {
     "window-state",
     "maximized",
   );
+  // The emergency alert sends a synchronous request while the page loads, and
+  // Firefox drops a key that is pressed meanwhile
+  await waitForPortalRequestsToSettle(page);
 }
 
 /** Accented letters, a non-Latin script and a four-byte character (MOD-D50). */
