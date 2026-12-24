@@ -9,16 +9,21 @@
 //   /refuse   closes every connection and refuses new ones
 //   /hang     accepts connections and never answers
 //
+// A POST to /person/<uid> with JSON, such as {"employeeType": ["chemist"]}, sets attributes of a person.
+// An empty list removes the attribute.
+//
 // GET /data gives the files of data/, in the order in which the portal has to import them, as a list
 // of name and XML. It needs Java 21 (JAVA_HOME). Stop it with Ctrl-C.
 
-/* global console, process */
+/* global Buffer, console, process */
 
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import http from "node:http";
 import net from "node:net";
 import path from "node:path";
+import { text } from "node:stream/consumers";
+import { promisify } from "node:util";
 
 const SERVER_PORT = 1389;
 const PROXY_PORT = 1390;
@@ -128,11 +133,45 @@ async function data() {
   return files;
 }
 
+/** Changes the person with the LDAP server's own tool. */
+async function changePerson(uid, attributes) {
+  const base64 = (value) => Buffer.from(value).toString("base64");
+  const changes = Object.entries(attributes).map(([name, values]) =>
+    [
+      `replace: ${name}`,
+      ...values.map((value) => `${name}:: ${base64(value)}`),
+      "-",
+    ].join("\n"),
+  );
+  const ldapmodify = promisify(execFile)(java, [
+    ...["-cp", jar, "com.unboundid.ldap.sdk.unboundidds.tools.LDAPModify"],
+    ...["--hostname", HOST, "--port", String(SERVER_PORT)],
+    ...["--bindDN", "cn=portal", "--bindPassword", "portal"],
+  ]);
+  ldapmodify.child.stdin.end(
+    [
+      `dn: uid=${uid},ou=people,dc=example,dc=edu`,
+      "changetype: modify",
+      ...changes,
+      "",
+    ].join("\n"),
+  );
+  await ldapmodify;
+}
+
 const control = http.createServer(async (request, response) => {
   const wanted = request.url.slice(1);
   if (request.method === "GET" && wanted === "data") {
     response.setHeader("Content-Type", "application/json");
     response.end(JSON.stringify(await data()));
+  } else if (request.method === "POST" && wanted.startsWith("person/")) {
+    try {
+      const attributes = JSON.parse(await text(request));
+      await changePerson(wanted.slice("person/".length), attributes);
+      response.writeHead(204).end();
+    } catch (error) {
+      response.writeHead(500).end(String(error));
+    }
   } else if (request.method === "POST" && Object.hasOwn(modes, wanted)) {
     mode = wanted;
     await modes[wanted]();
