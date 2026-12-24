@@ -1,0 +1,92 @@
+# Temporary, for this test branch only: four specs on Firefox and WebKit, before and after their fixes
+name: Browsers proof
+on:
+  push:
+    branches:
+      - 'test/browsers-proof'
+permissions:
+  contents: read
+env:
+  LANDING_39: 15839562c100e77bc8aacb922bd0679ddb3a00de
+  FOCUS: f4166b46abaf463e26ef74962a2e55ba2512cf12
+  CANCEL: 593011e4f47f134fa81dc8f465c3b3b155a9dc91
+  START_39: d269c490679a06cff38a970dc54892f650447e3c
+jobs:
+  proof:
+    name: "${{ matrix.browser }}, ${{ matrix.state }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+        state: [before, after]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-disabled: true
+      - name: Use the Maven Central mirror
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      - name: Build uPortal
+        env:
+          STATE: ${{ matrix.state }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          git clone --quiet "https://github.com/$OWNER/uPortal" "$RUNNER_TEMP/uPortal"
+          cd "$RUNNER_TEMP/uPortal"
+          git checkout --quiet "$LANDING_39"
+          if [ "$STATE" = after ]; then
+            git -c user.name=proof -c user.email=proof@localhost cherry-pick "$FOCUS" "$CANCEL"
+          fi
+          git log --oneline -3
+          ./gradlew --no-daemon --no-parallel -PquietCompile install
+      - name: Take the old specs
+        if: ${{ matrix.state == 'before' }}
+        run: git checkout "$START_39" -- tests/ux
+      - name: Start the portal
+        run: |
+          cp gradle.properties.example gradle.properties
+          version=$(sed -n 's/^version=//p' "$RUNNER_TEMP/uPortal/gradle.properties")
+          sed -i "s/^uPortalVersion=.*/uPortalVersion=$version/" gradle.properties
+          mkdir -p ~/.gradle
+          echo "org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64" >> ~/.gradle/gradle.properties
+          ./gradlew -S portalInit
+          ./gradlew -S tomcatStart
+          .github/scripts/wait-for-portlets.sh
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Install the browser
+        uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: ${{ matrix.browser }}
+      - name: Run the specs
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: >-
+          npx playwright test --config=tests/browsers-pw.config.ts --project="$BROWSER" --reporter=list
+          admin/fragment-administration.spec.ts admin/user-administration-page.spec.ts
+          admin/dynamic-skin.spec.ts smoke/layout-change-refused.spec.ts
+      - name: Upload the failures
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proof-${{ matrix.browser }}-${{ matrix.state }}
+          path: test-results/
