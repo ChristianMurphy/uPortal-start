@@ -22,6 +22,7 @@ the others. The nightly run is the schedule or a manual run with
 | `G-index` | Doesn't run | PostgreSQL 18 at scale 0.01, then the seeded faults | The same | PostgreSQL 18 and MariaDB 12.3 at scale 0.05 |
 | `Migration equivalence` | Doesn't run | PostgreSQL 18 in place and one copy | HSQLDB, PostgreSQL 18 and MariaDB 12.3 in place, two copies | Every runtime server in place, a copy from and into every vendor |
 | `HTTP replay` | Doesn't run | The replay against 5.17 | Every push | Not scheduled |
+| `Docker images` | Doesn't run | Builds the three images and checks them | The same, when the push changes a file that the images are built with (the `paths` of the workflow) | The same |
 
 The `CI` workflow's `commits`, `prose` and `lint` jobs run on every push. `lint` runs
 `npm run lint`: tsc, type coverage and ESLint over the tests.
@@ -34,7 +35,7 @@ which), start it on your branch with the REST API:
 ```bash
 gh api -X POST repos/ChristianMurphy/uPortal-start/actions/workflows/integration.yml/dispatches \
   -f ref=fix/my-topic
-# the others: g-index.yml, migration-equivalence.yml, replay.yml; add -f 'inputs[uportal-ref]=<ref>'
+# the others: g-index.yml, migration-equivalence.yml, replay.yml, docker-images.yml; add -f 'inputs[uportal-ref]=<ref>'
 # to build another uPortal than the branch of the same name
 gh api -X POST repos/ChristianMurphy/uPortal-start/actions/workflows/integration.yml/dispatches \
   -f ref=fix/my-topic -f 'inputs[full]=true'   # the integration branch's set, not the workstream set
