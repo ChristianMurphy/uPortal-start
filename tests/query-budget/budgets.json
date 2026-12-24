@@ -8,8 +8,8 @@
     "warm": 0
   },
   "student-login": {
-    "first": 107,
-    "warm": 15
+    "first": 108,
+    "warm": 12
   },
   "student-home": {
     "first": 1,
@@ -32,8 +32,8 @@
     "warm": 0
   },
   "admin-login": {
-    "first": 67,
-    "warm": 15
+    "first": 65,
+    "warm": 12
   },
   "admin-home": {
     "first": 1,
