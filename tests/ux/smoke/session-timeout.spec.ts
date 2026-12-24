@@ -18,7 +18,8 @@ import { ownUser } from "../utils/own-users";
  * sets no other), the warning stays up for the definition's
  * dialogDisplaySeconds (60), and it opens a further 30 seconds early, so
  * the session cannot expire on the server first. The tests run the page's
- * clock forward instead of waiting.
+ * clock forward instead of waiting. The clock also runs on by itself, so a
+ * check that nothing is shown yet comes well before the warning's time.
  *
  * The assertions name only what a user sees and does, so the same spec
  * covers the portlet and the web component that replaces it.
@@ -53,14 +54,15 @@ async function remainingSeconds(dialog: Locator): Promise<number> {
   return Number(match?.[1]);
 }
 
-/** Runs the clock to just before the warning, checks it is not shown, then opens it. */
+/** Runs the clock to half a minute before the warning, checks it is not shown, then opens it. */
 async function runUntilWarning(
   page: Page,
   title = "Session expiration",
 ): Promise<Locator> {
-  await page.clock.fastForward(WARNING_OPENS_AFTER_MS - 5 * SECOND);
+  await page.clock.fastForward(WARNING_OPENS_AFTER_MS - 30 * SECOND);
   await page.clock.runFor(2 * SECOND);
   await expect(warning(page, title)).toBeHidden();
+  await page.clock.fastForward(25 * SECOND);
   await page.clock.runFor(4 * SECOND);
   const dialog = warning(page, title);
   await expect(dialog).toBeVisible();
@@ -211,9 +213,10 @@ test.describe("Session timeout warning", () => {
     await expect(warning(page)).toBeHidden();
 
     // It warns at the later tab's time instead
-    await page.clock.fastForward(10 * MINUTE - 10 * SECOND);
+    await page.clock.fastForward(9 * MINUTE);
     await page.clock.runFor(2 * SECOND);
     await expect(warning(page)).toBeHidden();
+    await page.clock.fastForward(MINUTE);
     await page.clock.runFor(10 * SECOND);
     await expect(warning(page)).toBeVisible();
 
