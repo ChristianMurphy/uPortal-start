@@ -30,6 +30,10 @@ half again slower than the baseline, not a few per cent slower. The summary
 (`build/load/summary.txt`, the job summary) prints the observed values as `observed={...}`, in the format of `baseline.json`; record a new
 baseline by copying it there, with the reason in the commit message.
 
+Two of the five requests of a `login` iteration check the password, one before the cookie check and
+one after it. Each takes about 0.2 s, because uPortal 6 hashes passwords with 600,000 iterations of
+PBKDF2 on purpose. A sign-in through CAS checks no password in the portal.
+
 ```bash
 ./gradlew portalInit tomcatStart
 mkdir -p build/load && k6 run tests/load/portal.js
