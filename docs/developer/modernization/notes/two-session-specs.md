@@ -25,8 +25,8 @@ Chromium 1243, retries 0.
 * Red specs for faults found on the way: `tests/ux/auth/logout-page-load-race.red.spec.ts`
   (HTTP 500 when a page render overlaps a logout of the same session),
   `tests/ux/smoke/two-session-layout-lost-edits.red.spec.ts` (an edit made in one session is lost
-  when another session of the user saves its layout) and
-  `tests/ux/smoke/two-session-tab-rename.red.spec.ts` (renaming a tab lost that way answers 500).
+  when another session of the user saves its layout). Renaming a tab lost that way
+  answered 500 too, until MOD-I533. Its spec, `two-session-tab-rename.spec.ts`, runs in CI.
 * A `*.red.spec.ts` file runs only with `RUN_RED_SPECS` set: `uportal-pw.config.ts` leaves them
   out otherwise, so CI doesn't run them by default.
 * The landable specs pass 20 rounds each with retries 0. Together, at 3 rounds, they add about
@@ -46,7 +46,7 @@ Chromium 1243, retries 0.
 | `smoke/two-session-layout.spec.ts`, add and move | 2 browsers | `addPortlet` in one while the other moves My Drives above Calendar | Passes | 20 of 20 |
 | `smoke/two-session-layout.spec.ts`, two tab adds | 2 browsers | `addTab` in both at once | Passes | 20 of 20 |
 | `smoke/two-session-layout-lost-edits.red.spec.ts` | 2 browsers | The same edits, plus removing the portlet and moving it back, where a new sign-in must see every edit | Red, round 1 | Red |
-| `smoke/two-session-tab-rename.red.spec.ts` | 2 browsers | A tab added in each browser, a new sign-in, then each browser renames the tab it added: 200 for a saved tab, 4xx and an unchanged layout for a lost one | Red, round 1: the lost tab's rename answers 500 | Red |
+| `smoke/two-session-tab-rename.spec.ts` | 2 browsers | A tab added in each browser, a new sign-in, then each browser renames the tab it added: 200 for a saved tab, 4xx and an unchanged layout for a lost one | Passes: MOD-I533 fixed the 500, the lost tab's rename answers 400 | 10 of 10 |
 | `smoke/two-session-preferences.spec.ts`, language and background | 2 browsers | `PUT` locale in one, `PUT` background in the other | Passes | 20 of 20 |
 | `smoke/two-session-preferences.spec.ts`, two languages | 2 browsers | `PUT` fr_FR and es_ES at once | Passes | 20 of 20 |
 | `smoke/two-session-preferences.spec.ts`, the same language | 2 browsers | `PUT` fr_FR in both at once (MOD-I391) | Passes | 20 of 20 |
@@ -144,8 +144,8 @@ called from `UpdatePreferencesServlet.renameTab(UpdatePreferencesServlet.java:11
 lost tab fails another way: `PortalException: Element with ID="s3" doesn't exist for
 e2e-pairtabs-0`, from `DistributedLayoutManager.getNode` through `canDeleteNode`. The layout save lock doesn't change this, since the
 saves don't overlap. `two-session-layout-lost-edits.red.spec.ts` expects the layout to keep
-every edit, and `two-session-tab-rename.red.spec.ts` expects both renames to answer 200. Both are
-red on every round. `two-session-layout.spec.ts` checks what holds today. Both saves answer
+every edit, and `two-session-tab-rename.spec.ts` accepts a refusal for the lost tab. The
+first is red on every round. `two-session-layout.spec.ts` checks what holds today. Both saves answer
 200. The saved layout keeps at least one of the edits and changes nothing else, and the added
 portlet appears at most once.
 
@@ -234,7 +234,7 @@ red on the tip for the lost-edits reason.
 | --- | --- |
 | MOD-I553 | A page render that overlaps a logout of the same session answers 500: "No parent IPortletEntity found" in the theme's XSLT. Spec `tests/ux/auth/logout-page-load-race.red.spec.ts`. |
 | MOD-I554 | A layout edit made in one session is lost when another session of the same user saves its own copy later, without any overlap. Spec `tests/ux/smoke/two-session-layout-lost-edits.red.spec.ts`. |
-| MOD-I555 | Renaming a tab that its session added answers 500 (a `NullPointerException` in `TransientUserLayoutManagerWrapper.canUpdateNode`) after another session of the user saved its layout without the tab. Spec `tests/ux/smoke/two-session-tab-rename.red.spec.ts`. |
+| MOD-I555 | Renaming a tab that its session added answered 500 (a `NullPointerException` in `TransientUserLayoutManagerWrapper.canUpdateNode`) after another session of the user saved its layout without the tab. Fixed by MOD-I533; the rename now answers 400. Spec `tests/ux/smoke/two-session-tab-rename.spec.ts`. |
 | MOD-I556 | A refused sign-in starts two sessions: one at `POST /Login` and another at the redirect to `/p/login`. There is no spec for it yet. |
 | MOD-I557 | When the first portal page of a new browser opens in a pair of tabs at once, the tabs both run the first-visit cookie check, and one can end up without the Sign In button. No spec yet. |
 | MOD-I439 (update) | Reproduced on every round by a held-request spec (since replaced by the fix session's spec): the stale `layout.json` answers with a new guest session's cookie. `/api/portletList` does the same. |

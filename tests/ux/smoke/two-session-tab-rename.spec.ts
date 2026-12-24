@@ -26,12 +26,7 @@ import {
  * session's save may have dropped one of the tabs, which is kept on purpose
  * (two-session-layout-lost-edits.red.spec.ts). A rename of a tab that is
  * still saved answers 200 and renames it. A rename of a tab that is gone
- * must answer 4xx and leave the layout as it was.
- *
- * Red on the integration tip: the rename of the lost tab answers 500, from a
- * NullPointerException in TransientUserLayoutManagerWrapper.canUpdateNode. The fix is on uPortal
- * fix/layout-rename-missing-node (owner decision 2026-12-05). CI runs it
- * only with RUN_RED_SPECS set (uportal-pw.config.ts).
+ * answers 4xx and leaves the layout as it was (MOD-I533).
  */
 async function rename(
   { page }: Session,
