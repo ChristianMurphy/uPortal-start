@@ -10,11 +10,9 @@ import { raceRounds, raceTwoSessions, Session } from "../utils/two-sessions";
  * page load may render signed in or as a guest, but it must not fail, and
  * afterwards both tabs are guests.
  *
- * Red on the integration tip: within the first five rounds the page load
- * answers 500, and portal.log has "No parent IPortletEntity found for id
- * ..." from the theme's XSLT (see
- * docs/developer/modernization/notes/two-session-specs.md). CI runs a
- * *.red.spec.ts only with RUN_RED_SPECS set (uportal-pw.config.ts).
+ * If the sign-out ends the session while the page is being served, the portal
+ * sends the request to the portal home, so the page load ends on the guest page
+ * (MOD-I553; docs/developer/modernization/notes/two-session-specs.md).
  */
 const WELCOME = `${config.url}f/welcome/normal/render.uP`;
 
