@@ -19,9 +19,10 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.bundling.War
 
 /**
- * Adds 'jakartaWar' to an overlay:  it transforms the WAR that 'tomcatDeploy' deploys from javax
- * to jakarta (ADR 0011) into build/jakarta/<name>.war, and writes build/reports/jakarta-transform.txt.
- * overlays/build.gradle applies it only with -PjakartaTransform, so the normal build is unchanged.
+ * Adds 'jakartaWar' to an overlay:  it transforms the overlay's WAR from javax to jakarta (ADR 0011)
+ * into build/jakarta/<name>.war, which 'tomcatDeploy' deploys, and writes
+ * build/reports/jakarta-transform.txt.  overlays/build.gradle applies it for a uPortal that runs on
+ * jakarta.servlet (PortalPlatform).
  * The excludes, one jar glob per line with a reason, are in overlays/jakarta-transform-excludes.txt.
  */
 class JakartaTransformPlugin implements Plugin<Project> {

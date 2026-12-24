@@ -49,7 +49,7 @@ subprojects {
         shell "org.jasig.portal:uPortal-soffit-connector:${uPortalVersion}"
         shell "org.jasig.portal:uPortal-utils-jmx:${uPortalVersion}"
 
-        // The APIs that Tomcat gives the portal:  javax, or jakarta with -PjakartaTransform
+        // The APIs that Tomcat gives the portal:  jakarta, or javax for a released uPortal 5
         shell rootProject.ext.portalPortletApi
         shell rootProject.ext.portalServletApi
 
@@ -113,11 +113,10 @@ subprojects {
     apply plugin: org.apereo.portal.start.gradle.plugins.RemovedApiScanPlugin
 
     /*
-     * Opt-in:  -PjakartaTransform adds 'jakartaWar', which transforms the WAR from javax to jakarta
-     * (ADR 0011) into build/jakarta, with a report in build/reports/jakarta-transform.txt.  'tomcatDeploy'
-     * then deploys that WAR.  Not for
-     * the uPortal overlay, which moves to jakarta in its source.  Without the property the build is
-     * unchanged.
+     * For a uPortal on jakarta.servlet, 'jakartaWar' transforms the WAR from javax to jakarta
+     * (ADR 0011) into build/jakarta, with a report in build/reports/jakarta-transform.txt, and
+     * 'tomcatDeploy' deploys that WAR.  Not for the uPortal overlay, which moves to jakarta in its
+     * source.
      */
     if (rootProject.ext.jakarta && project.name != 'uPortal') {
         apply plugin: org.apereo.portal.start.gradle.plugins.JakartaTransformPlugin
