@@ -31,6 +31,10 @@ task dockerBuildImageCli(type: DockerBuildImage) {
     // Change to 'dependsOn' when we get our up-to-date sorted
     mustRunAfter allprojects.collect { it.tasks.matching { it.name.equals('tomcatDeploy') } }
 
+    // Each image's context is the project directory, where the other tasks write their image ids:
+    // Gradle fails dockerBuildImages unless the three have an order
+    mustRunAfter dockerBuildImageWeb
+
     dockerFile = file('docker/Dockerfile-cli')
     inputDir = rootProject.projectDir
     images.add("${dockerImageBaseName}-cli:${dockerImageVersion}")
@@ -42,7 +46,7 @@ task dockerBuildImageDemo(type: DockerBuildImage) {
     description = 'Builds the uPortal Demo Docker image'
     // Change to 'dependsOn' when we get our up-to-date sorted
     mustRunAfter allprojects.collect { it.tasks.matching { it.name.equals('tomcatDeploy') } }
-    mustRunAfter dockerBuildImageCli
+    mustRunAfter dockerBuildImageWeb, dockerBuildImageCli
 
     dockerFile = file('docker/Dockerfile-demo')
     buildArgs = [ 'uPortalCliTag': dockerImageVersion ]
