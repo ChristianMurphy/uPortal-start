@@ -1,7 +1,10 @@
 package org.apereo.portal.start.jakarta;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.ZipFile;
 
 /**
  * Which Servlet API the portal of a build runs on: {@code jakarta.servlet} on Tomcat 10.1, or {@code
@@ -79,5 +82,32 @@ public final class PortalPlatform {
                                     + ".");
         }
         return version;
+    }
+
+    /**
+     * What is wrong with an installed Tomcat, or null.
+     *
+     * @param serverHome Tomcat's directory. A Tomcat that isn't there, or that has no
+     *     lib/servlet-api.jar, isn't judged.
+     */
+    public static String installedTomcatProblem(File serverHome, boolean jakarta) throws IOException {
+        final File api = new File(serverHome, "lib/servlet-api.jar");
+        if (!api.isFile()) {
+            return null;
+        }
+        try (ZipFile zip = new ZipFile(api)) {
+            final boolean installed = zip.getEntry("jakarta/servlet/Servlet.class") != null;
+            if (installed == jakarta) {
+                return null;
+            }
+            return "The Tomcat in "
+                    + serverHome
+                    + " has "
+                    + (installed ? "jakarta" : "javax")
+                    + ".servlet, and this uPortal needs "
+                    + (jakarta ? "jakarta.servlet (Tomcat 10.1)" : "javax.servlet (Tomcat 9)")
+                    + ". Run './gradlew tomcatInstall tomcatDeploy'. It replaces that directory,"
+                    + " with its logs and webapps.";
+        }
     }
 }
