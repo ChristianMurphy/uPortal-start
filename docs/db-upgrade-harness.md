@@ -358,7 +358,9 @@ the credentials to the tool in files under `build/db-migrate/`, never on the com
 | `-PdbMigrateVerifyOnly` | `--verify-only` | Compare a copied target with its source again |
 | `-PdbMigrateTargetProfile=6.0` | `--target-profile` | The target's schema version: `6.0` (the tool's default) or `5.17` |
 | `-PdbMigrateSourceZone=<zone>` | `--source-zone` | The IANA zone of the 5.17 portal's JVM, which a copy into 6.0 converts timestamps from (MOD-I141) |
-| `-PdbMigrateArgs='...'` | anything | e.g. `--include`, `--exclude`, `--batch-size`, `--threads`, `--missing-lob skip-row` |
+| `-PdbMigrateArgs='--resume'` | `--resume` | Go on with a copy that stopped. It keeps the tables and parts that are finished and copies the others. Everything is verified. Leave out `-PdbMigrateClearTarget` |
+| `-PdbMigrateArgs='--raw-events recent'` | `--raw-events` | With everything else, copy only the raw events that the portal still has to count. `--raw-events older` copies the others afterwards, while 6.0 may run on the target |
+| `-PdbMigrateArgs='...'` | anything | e.g. `--include`, `--exclude`, `--batch-size`, `--threads`, `--part-rows`, `--missing-lob skip-row` |
 | `-PdbMigrateHeap`, `-PdbMigrateVersion` | | JVM heap (default `512m`); tool version (default `uPortalVersion`) |
 
 What the tool does, in order (exit status 0 only when everything matched):
@@ -372,6 +374,8 @@ What the tool does, in order (exit status 0 only when everything matched):
 2. **Copy** as a Spring Batch job: one chunk-oriented step per table (a JDBC cursor reader with a
    fetch size, a batched JDBC writer, one target transaction per chunk), the tables of one
    foreign-key level in parallel (`--threads`), level after level, with constraints left on.
+   A table with more than 250,000 rows (`--part-rows`) is split by its numeric primary key, and its
+   parts are copied, and later verified, in parallel.
    Self-references and cycles are broken at nullable foreign keys, loaded in a second pass. Timestamps are read and written as wall-clock values, so the JVM
    time zone cannot shift them; a lower-precision target column (MySQL/MariaDB `DATETIME`, SQL
    Server `datetime`) gets truncated values, and the report lists those columns. PostgreSQL large
@@ -395,7 +399,12 @@ portal start, then copied with `-PdbMigrateClearTarget`; every table and generat
 | PostgreSQL 16, after a full Playwright run | MariaDB 12.3 | 114 / 14,619 (7,712 raw events in large objects) | 10.8 s + 1.6 s | 120 passed, 2 failed (web proxy, offline sandbox) |
 | MariaDB 11.4, after a full Playwright run | PostgreSQL 18 | 114 / 24,853 | 10.0 s + 2.9 s | 120 passed, 2 failed (web proxy) |
 | HSQLDB 2.7.4, after the API and smoke specs | PostgreSQL 18 (schema-only copy) | 114 / 9,765 | 7.7 s + 3.5 s | not run |
-| PostgreSQL 16, 1,000,000 synthetic raw events | MariaDB 12.3 | 1 / 1,000,000 | 148.5 s + 108.6 s, at most 94 MiB heap | not run |
+| PostgreSQL 16, a campus of 100,000 people without raw events (2026-12-25, 4 cores) | PostgreSQL 18 | 113 / 16,870,724 | 395 s + 64 s, at most 302 MiB heap | not run |
+| The same campus | MariaDB 12.3 | 113 / 16,870,724 | 163 s + 74 s | not run |
+| PostgreSQL 16, 1,000,000 synthetic raw events (one step per table) | MariaDB 12.3 | 1 / 1,000,000 | 148.5 s + 108.6 s, at most 94 MiB heap | not run |
+
+uPortal's `docs/UPGRADING-6.0.md` has the plan for a large site ("Plan the copy of a large
+database"), with a practice run and times by size.
 
 ### Copy migration in CI (G-migrate)
 
