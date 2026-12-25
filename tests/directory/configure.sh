@@ -31,14 +31,16 @@ sed -i '/javax.net.ssl.trustStore/d' "$tomcat/bin/setenv.sh"
     echo "CATALINA_OPTS=\"\$CATALINA_OPTS -Djavax.net.ssl.trustStore=$LDAP_TRUST -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=changeit\"" \
         >> "$tomcat/bin/setenv.sh"
 
-sed -i '/^ldap.defaultLdapContext.url=/d' "$properties"
-echo "ldap.defaultLdapContext.url=$ldapUrl" >> "$properties"
+sed -i '/^ldap.defaultLdapContext.\(url\|user\|password\)=/d' "$properties"
+cat >> "$properties" <<P
+ldap.defaultLdapContext.url=$ldapUrl
+ldap.defaultLdapContext.user=$ldapUser
+ldap.defaultLdapContext.password=$ldapPassword
+P
 grep -q '^ldap.defaultLdapContext.baseDn=' "$properties" ||
     cat >> "$properties" <<P
 
 ldap.defaultLdapContext.baseDn=dc=example,dc=edu
-ldap.defaultLdapContext.user=$ldapUser
-ldap.defaultLdapContext.password=$ldapPassword
 
 # changed-attribute.spec.ts waits for this. The default is 900.
 org.apereo.portal.cache.region.org.apereo.services.persondir.USER_INFO.merged=ttl=30

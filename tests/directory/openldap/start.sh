@@ -5,6 +5,7 @@
 # Needs slapd and ldap-utils (apt-get install slapd ldap-utils). Loads base.ldif offline, then
 # groups.ldif online so the overlay fills memberOf. Prints the slapd PID. Fails loudly if it can't
 # start. Stop it with: kill "$(cat <work directory>/slapd.pid)".
+# With LDAP_LDIF it loads that file instead, such as the one from large-ldif.mjs.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 work="${1:?usage: start.sh <work directory> [port] [password]}"
@@ -34,14 +35,17 @@ suffix "dc=example,dc=edu"
 rootdn "$binddn"
 rootpw $password
 directory $work/data
+maxsize 1073741824
 index objectClass,uid,member eq
+# As docs/UPGRADING-6.0.md of uPortal says. The rootdn has no limits.
+limits dn.exact="cn=reader,dc=example,dc=edu" size=unlimited size.prtotal=unlimited
 overlay memberof
 memberof-group-oc groupOfNames
 memberof-member-ad member
 access to * by * read
 CONF
 
-slapadd -q -f "$work/slapd.conf" -l "$here/base.ldif" >/dev/null 2>"$work/slapadd.err" || {
+slapadd -q -f "$work/slapd.conf" -l "${LDAP_LDIF:-$here/base.ldif}" >/dev/null 2>"$work/slapadd.err" || {
     echo "slapadd failed:" >&2; cat "$work/slapadd.err" >&2; exit 1; }
 
 /usr/sbin/slapd -f "$work/slapd.conf" -h "ldap://127.0.0.1:$port/" 2>"$work/slapd.err" || {
@@ -54,7 +58,7 @@ for _ in $(seq 1 60); do
 done
 [ "$ready" = 1 ] || { echo "slapd not answering on port $port:" >&2; cat "$work/slapd.err" >&2; exit 1; }
 
-ldapadd -x -H "ldap://127.0.0.1:$port" -D "$binddn" -w "$password" -f "$here/groups.ldif" >/dev/null 2>"$work/ldapadd.err" || {
+[ -n "${LDAP_LDIF:-}" ] || ldapadd -x -H "ldap://127.0.0.1:$port" -D "$binddn" -w "$password" -f "$here/groups.ldif" >/dev/null 2>"$work/ldapadd.err" || {
     echo "loading groups failed:" >&2; cat "$work/ldapadd.err" >&2; exit 1; }
 
 echo "slapd ready on ldap://127.0.0.1:$port (pid $(cat "$work/slapd.pid")), memberof overlay on"

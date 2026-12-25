@@ -207,6 +207,19 @@ With the same setup, `tests/directory/smartldap-admin.spec.ts` uses a SmartLDAP 
 administrator finds it by its `cn` or DN, can't change it, and gives it a portlet and a permission. The
 group page says "No Members" unless `ldap.smartLdap.displayPersonMembers` is `true`.
 
+`tests/directory/large-directory.spec.ts` runs at night with 50,000 people, a group of 40,000 of them and
+2,000 courses in 100 departments. To run it yourself:
+
+```console
+    $ node tests/directory/openldap/large-ldif.mjs > /tmp/large.ldif
+    $ LDAP_LDIF=/tmp/large.ldif tests/directory/openldap/start.sh /tmp/slapd-large 1490
+    $ LDAP_URL=ldap://localhost:1490 LDAP_USER="cn=reader,dc=example,dc=edu" LDAP_REFRESH=900 \
+          tests/directory/configure.sh .gradle/tomcat members
+    $ ./gradlew tomcatStop tomcatStart
+    $ LARGE_DIRECTORY=1 npx playwright test --config=tests/uportal-pw.config.ts \
+          tests/directory/large-directory.spec.ts
+```
+
 A site has longer times. With the default settings, a person gains or loses a tab after a change in the
 directory as follows (the first row's new sign-in is measured, the rest is worked out from the settings):
 

@@ -565,13 +565,14 @@ jobs:
   # The tests of smartldap-groups.spec.ts that change the directory while the portal runs, nightly:
   # a person joins and leaves a group, slapd stops and starts, and its answers hang, are slow or are
   # cut. openldap/control.mjs runs slapd and a proxy to it. smartldap-admin.spec.ts uses the groups in
-  # the admin pages. Then secure-ldap.spec.ts, with ldaps and with StartTLS.
+  # the admin pages. Then secure-ldap.spec.ts, with ldaps and with StartTLS, and
+  # large-directory.spec.ts, with a directory of 50,000 people.
   smartldap-dynamic:
     name: "SmartLDAP groups, live changes: hsqldb"
     needs: uportal
     if: ${{ needs.uportal.outputs.set == 'nightly' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       SMARTLDAP_DIRECTORY: "1"
       SLAPD_CONTROL_URL: http://localhost:1392/
@@ -685,6 +686,22 @@ jobs:
               --config=tests/uportal-pw.config.ts --workers=1 --output="$PWD/test-results/$kind" \
               tests/directory/secure-ldap.spec.ts
           done
+      - name: Run the spec with 50,000 people
+        env:
+          LDAP_URL: ldap://localhost:1490
+          LDAP_USER: cn=reader,dc=example,dc=edu
+          LARGE_DIRECTORY: "1"
+        run: |
+          set -euo pipefail
+          ./gradlew -i tomcatStop
+          node tests/directory/openldap/large-ldif.mjs > "$RUNNER_TEMP/large.ldif"
+          LDAP_LDIF="$RUNNER_TEMP/large.ldif" tests/directory/openldap/start.sh "$RUNNER_TEMP/slapd-large" 1490
+          LDAP_REFRESH=900 tests/directory/configure.sh .gradle/tomcat members
+          ./gradlew -i tomcatStart
+          .github/scripts/wait-for-portlets.sh
+          PLAYWRIGHT_HTML_OUTPUT_DIR="$PWD/playwright-report/large" npx playwright test \
+            --config=tests/uportal-pw.config.ts --workers=1 --output="$PWD/test-results/large" \
+            tests/directory/large-directory.spec.ts
       - name: Logs of the control process
         if: always()
         run: cat build/control.log || true
