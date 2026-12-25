@@ -47,8 +47,8 @@ class PortalPlatformTest {
 
     @Test
     void eachPlatformHasItsOwnTomcat() {
-        assertEquals("10.1.63", PortalPlatform.tomcatVersion(true, "10.1.63", "9.0.122"));
-        assertEquals("9.0.122", PortalPlatform.tomcatVersion(false, "10.1.63", "9.0.122"));
+        assertEquals("11.0.30", PortalPlatform.tomcatVersion(true, "11.0.30", "9.0.122"));
+        assertEquals("9.0.122", PortalPlatform.tomcatVersion(false, "11.0.30", "9.0.122"));
     }
 
     @Test
@@ -61,12 +61,13 @@ class PortalPlatformTest {
         assertTrue(old.getMessage().contains("tomcatVersion is 9.0.122"), old.getMessage());
         assertThrows(
                 IllegalArgumentException.class,
-                () -> PortalPlatform.tomcatVersion(false, "10.1.63", "10.1.63"));
-        // jakarta.servlet 5
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> PortalPlatform.tomcatVersion(true, "10.0.27", "9.0.122"));
-        assertEquals("11.0.26", PortalPlatform.tomcatVersion(true, "11.0.26", "9.0.122"));
+                () -> PortalPlatform.tomcatVersion(false, "11.0.30", "11.0.30"));
+        // jakarta.servlet 6.0
+        final IllegalArgumentException tomcat10 =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> PortalPlatform.tomcatVersion(true, "10.1.63", "9.0.122"));
+        assertTrue(tomcat10.getMessage().contains("needs Tomcat 11"), tomcat10.getMessage());
         // uPortal-start's master
         assertThrows(
                 IllegalArgumentException.class,
@@ -83,19 +84,29 @@ class PortalPlatformTest {
         assertTrue(old.contains("has javax.servlet") && old.contains("tomcatInstall"), old);
         assertTrue(old.contains("portal/"), old);
 
+        // Tomcat 10.1
         installServletApi(home, "jakarta/servlet/Servlet.class");
+        final String older = PortalPlatform.installedTomcatProblem(home, true);
+        assertTrue(older.contains("6.0 or older") && older.contains("Tomcat 11"), older);
+
+        installServletApi(
+                home,
+                "jakarta/servlet/Servlet.class",
+                "jakarta/servlet/http/HttpSession$Accessor.class");
         assertNull(PortalPlatform.installedTomcatProblem(home, true));
         final String newer = PortalPlatform.installedTomcatProblem(home, false);
         assertTrue(newer.contains("has jakarta.servlet") && newer.contains("Tomcat 9"), newer);
     }
 
-    private static void installServletApi(File home, String entry) throws Exception {
+    private static void installServletApi(File home, String... entries) throws Exception {
         final File lib = new File(home, "lib");
         lib.mkdirs();
         try (ZipOutputStream out =
                 new ZipOutputStream(new FileOutputStream(new File(lib, "servlet-api.jar")))) {
-            out.putNextEntry(new ZipEntry(entry));
-            out.closeEntry();
+            for (String entry : entries) {
+                out.putNextEntry(new ZipEntry(entry));
+                out.closeEntry();
+            }
         }
     }
 }

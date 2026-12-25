@@ -42,7 +42,7 @@ dependencies {
     shared portalPortletApi
     /*
      * For the transformed WARs (docs/jakarta-war-transform.md), the JSR-250 API that Tomcat 9's lib
-     * provides and Tomcat 10.1's doesn't:  six bundled WARs package none, and without it Spring
+     * provides and Tomcat 11's doesn't:  six bundled WARs package none, and without it Spring
      * ignores @Resource and @PostConstruct.  Untransformed:  the WARs use it as javax.annotation.
      */
     if (jakarta) {

@@ -126,7 +126,7 @@ public final class WarTransform {
 
         /**
          * The WAR names JSR-250 annotations, which Spring and Tomcat act on, and doesn't package
-         * the API.  Tomcat 9 provided javax.annotation in its lib;  Tomcat 10.1 and 11 provide
+         * the API.  Tomcat 9 provided javax.annotation in its lib;  Tomcat 11 provides
          * only jakarta.annotation.
          */
         public boolean needsJsr250Api() {
@@ -501,7 +501,7 @@ public final class WarTransform {
         int before = lines.size();
         if (r.needsJsr250Api()) {
             lines.add("  the WAR uses javax.annotation (Resource, PostConstruct or PreDestroy) and doesn't package the API.  "
-                    + "Tomcat 9 provided it;  Tomcat 10.1 and 11 don't.  Without javax.annotation-api in shared/lib or in "
+                    + "Tomcat 9 provided it;  Tomcat 11 doesn't.  Without javax.annotation-api in shared/lib or in "
                     + "the WAR, Spring ignores these annotations");
         }
         for (Archive a : r.archives.values()) {

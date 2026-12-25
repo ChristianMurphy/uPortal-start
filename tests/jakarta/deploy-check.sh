@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 #
-# Deploys transformed (jakarta) WARs on a standalone Tomcat 10.1, without a portal, and reports for
+# Deploys transformed (jakarta) WARs on a standalone Tomcat 11, without a portal, and reports for
 # each one:  whether its context started, whether each servlet (the portlets' PortletServlet
 # included) initialized, whether the classes that portlet.xml and web.xml name and every class in
 # WEB-INF/classes load with their members, and whether its JSPs compile.  See
 # docs/jakarta-war-transform.md.
 #
-#   tests/jakarta/deploy-check.sh <tomcat-10.1.x.tar.gz> <shared-lib-dir> <webapp.war>...
+#   tests/jakarta/deploy-check.sh <tomcat-11.0.x.tar.gz> <shared-lib-dir> <webapp.war>...
 #
 # <shared-lib-dir> holds the jars for Tomcat's shared/lib, already transformed:  the portlet API,
 # Pluto's container API, driver API and tag library, and the person directory API.  It also
-# holds javax.annotation-api 1.3.2, as it is:  Tomcat 9's lib had javax.annotation, and 10.1's
+# holds javax.annotation-api 1.3.2, as it is:  Tomcat 9's lib had javax.annotation, and 11's
 # has only jakarta.annotation.
 #
 # Environment:
@@ -20,7 +20,7 @@
 #   PORTAL_HOME    the portal's configuration directory (global.properties), such as
 #                  .gradle/tomcat/portal after portalInit;  the portlets read their database
 #                  settings from it.  Without it, the portlets that need a database don't start.
-#   JAVA_HOME      the JDK that runs Tomcat (Tomcat 10.1 needs 11 or later)
+#   JAVA_HOME      the JDK that runs Tomcat (Tomcat 11 needs 17 or later)
 #   ANT_JAR        Apache Ant's ant.jar (org.apache.ant:ant), which Tomcat's JspC needs and Tomcat
 #                  doesn't ship;  without it the JSPs are not compiled, and the check fails
 #

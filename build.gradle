@@ -40,7 +40,7 @@ ext {
     ]
     /*
      * Whether the portal runs on jakarta.servlet (docs/jakarta-war-transform.md):  a uPortal built on
-     * it, the portlet WARs transformed to it, and Tomcat 10.1.  uPortalVersion decides:  a released
+     * it, the portlet WARs transformed to it, and Tomcat 11.  uPortalVersion decides:  a released
      * uPortal 5 runs on javax.servlet, with the WARs as they are and Tomcat 9.  So a checkout that
      * deploys 5.17 and then the current build (tests/db/equivalence.sh) changes both with the
      * version.  -PjakartaTransform or -PjakartaTransform=false overrides it.
@@ -60,7 +60,7 @@ ext {
      * running portal.  Apache's portlet API names javax.servlet, and uPortal's own build of it names
      * the Servlet API that uPortal is built on.  '@jar' leaves out its dependencies.
      */
-    portalServletApi = jakarta ? (findProperty('jakartaServletApiDependency') ?: 'jakarta.servlet:jakarta.servlet-api:6.0.0')
+    portalServletApi = jakarta ? (findProperty('jakartaServletApiDependency') ?: 'jakarta.servlet:jakarta.servlet-api:6.1.0')
             : servletApiDependency
     portalPortletApi = jakarta && sharedPluto == 'uPortal' ? "org.jasig.portal:uPortal-pluto-portlet-api:${uPortalVersion}@jar"
             : portletApiDependency

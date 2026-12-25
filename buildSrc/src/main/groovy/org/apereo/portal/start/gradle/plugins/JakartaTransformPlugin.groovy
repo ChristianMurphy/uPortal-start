@@ -103,7 +103,7 @@ abstract class JavaxNamesTask extends DefaultTask {
         }
         report.get().asFile.text = found.join('\n') + '\n'
         if (found) {
-            logger.warn("${file.name}: ${found.size()} file(s) name an API that Tomcat 10.1 has as jakarta, and will fail " +
+            logger.warn("${file.name}: ${found.size()} file(s) name an API that Tomcat 11 has as jakarta, and will fail " +
                     "when they are used.  Change them to jakarta (UPGRADING-6.0):\n  ${found.take(20).join('\n  ')}\nAll of them:  " +
                     "${report.get().asFile}")
         }
@@ -166,7 +166,7 @@ abstract class JakartaWarTask extends DefaultTask {
         def failed = result.notTransformed()
         if (failed) {
             target.delete()
-            throw new GradleException("${name}: ${failed.size()} archive(s) still use javax names that Tomcat 10.1 " +
+            throw new GradleException("${name}: ${failed.size()} archive(s) still use javax names that Tomcat 11 " +
                     "and 11 no longer provide after the transform:\n  " +
                     failed.collect { "${it.name} (${it.leftovers.size()} entries, such as ${it.leftovers.keySet().first()})" }.join('\n  ') +
                     "\nFind out why in the report, and fix the WAR, or exclude the jar with a reason.  " +
@@ -174,7 +174,7 @@ abstract class JakartaWarTask extends DefaultTask {
                     (servletApi ? "\n${servletApi}" : ''))
         }
         if (result.needsJsr250Api()) {
-            logger.warn("${name}: uses javax.annotation without packaging the API, which Tomcat 10.1 doesn't provide;  see ${out}")
+            logger.warn("${name}: uses javax.annotation without packaging the API, which Tomcat 11 doesn't provide;  see ${out}")
         }
         logger.lifecycle("${name}: transformed to ${target}, report ${out}")
     }

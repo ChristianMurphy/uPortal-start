@@ -1,6 +1,6 @@
 # Jars that the javax to jakarta WAR transform (-PjakartaTransform, JakartaTransformPlugin) copies
 # unchanged.  Each overlay's build/reports/jakarta-transform.txt lists what the transform changed,
-# what it excluded and what still uses a javax name that Tomcat 10.1 and 11 no longer provide.
+# what it excluded and what still uses a javax name that Tomcat 11 no longer provides.
 #
 #   webapp | jar glob | reason
 #

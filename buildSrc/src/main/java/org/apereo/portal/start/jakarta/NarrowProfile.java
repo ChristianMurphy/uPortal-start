@@ -4,8 +4,8 @@ import java.util.regex.Pattern;
 import org.apache.tomcat.jakartaee.EESpecProfile;
 
 /**
- * The packages the WAR transform renames from javax to jakarta:  the APIs that Tomcat 10.1 and 11
- * provide to every webapp, and nothing else (ADR 0011).
+ * The packages the WAR transform renames from javax to jakarta:  the APIs that Tomcat 11
+ * provides to every webapp, and nothing else (ADR 0011).
  *
  * <p>The tool's own TOMCAT profile is wider.  It also renames all of javax.ejb, javax.mail and
  * javax.persistence, javax.transaction except javax.transaction.xa, and the javax.annotation

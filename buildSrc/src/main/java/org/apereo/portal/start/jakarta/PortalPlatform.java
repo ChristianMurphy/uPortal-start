@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipFile;
 
 /**
- * Which Servlet API the portal of a build runs on: {@code jakarta.servlet} on Tomcat 10.1, or {@code
+ * Which Servlet API the portal of a build runs on: {@code jakarta.servlet} on Tomcat 11, or {@code
  * javax.servlet} on Tomcat 9 for a released uPortal 5.
  */
 public final class PortalPlatform {
@@ -15,7 +15,9 @@ public final class PortalPlatform {
     /** A version of uPortal 5: its minor and patch numbers, and what follows them. */
     private static final Pattern UPORTAL_5 = Pattern.compile("5\\.(\\d+)(?:\\.(\\d+))?(.*)");
 
-    private static final Pattern TOMCAT = Pattern.compile("(\\d+)\\.(\\d+)\\..*");
+    private static final Pattern TOMCAT = Pattern.compile("(\\d+)\\.\\d+\\..*");
+
+    private static final String SERVLET_6_1 = "jakarta/servlet/http/HttpSession$Accessor.class";
 
     private PortalPlatform() {}
 
@@ -64,15 +66,12 @@ public final class PortalPlatform {
             throw new IllegalArgumentException("Not a Tomcat version: " + version);
         }
         final int major = Integer.parseInt(numbers.group(1));
-        // Tomcat 10.0 has jakarta.servlet 5, and uPortal 6 needs 6
-        final boolean right =
-                jakarta
-                        ? major > 10 || major == 10 && Integer.parseInt(numbers.group(2)) >= 1
-                        : major < 10;
+        // Tomcat 10.1 has jakarta.servlet 6.0, and uPortal 6 needs 6.1
+        final boolean right = jakarta ? major >= 11 : major < 10;
         if (!right) {
             throw new IllegalArgumentException(
                     jakarta
-                            ? "This uPortal needs Tomcat 10.1, which has jakarta.servlet 6, and"
+                            ? "This uPortal needs Tomcat 11, which has jakarta.servlet 6.1, and"
                                     + " tomcatVersion is "
                                     + version
                                     + ". Take tomcatVersion from gradle.properties.example."
@@ -97,15 +96,19 @@ public final class PortalPlatform {
         }
         try (ZipFile zip = new ZipFile(api)) {
             final boolean installed = zip.getEntry("jakarta/servlet/Servlet.class") != null;
-            if (installed == jakarta) {
+            // Servlet 6.1 added it
+            final boolean current = zip.getEntry(SERVLET_6_1) != null;
+            if (jakarta ? current : !installed) {
                 return null;
             }
             return "The Tomcat in "
                     + serverHome
                     + " has "
                     + (installed ? "jakarta" : "javax")
-                    + ".servlet, and this uPortal needs "
-                    + (jakarta ? "jakarta.servlet (Tomcat 10.1)" : "javax.servlet (Tomcat 9)")
+                    + ".servlet"
+                    + (installed && !current ? " 6.0 or older" : "")
+                    + ", and this uPortal needs "
+                    + (jakarta ? "jakarta.servlet 6.1 (Tomcat 11)" : "javax.servlet (Tomcat 9)")
                     + ". Run './gradlew tomcatInstall tomcatDeploy'. It replaces that directory,"
                     + " with its logs, webapps and portal/ (the default portal.home). Keep a copy of"
                     + " what you changed there.";

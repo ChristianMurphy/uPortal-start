@@ -29,17 +29,17 @@ notificationWebComponentsVersion=1.0.4
 ckeditor4Version=4.22.1
 
 # Dependencies driven by Tomcat version
-tomcatVersion=10.1.63
+tomcatVersion=11.0.30
 # The Tomcat for a released uPortal 5.x, which runs on javax.servlet.  uPortalVersion decides which
 # of the two is installed, and whether the portlet WARs are transformed to jakarta.servlet.
 javaxTomcatVersion=9.0.122
 # SHA-512 of the Tomcat download, as archive.apache.org publishes it.  tomcatInstall checks it.
 # A version without a line here installs with a warning.
-tomcatSha512.10.1.63=389f995f6b4abd81a5862b11ab3f239dcd22a158cd62ef97020aed6b1d6780a286f451a75db955d75495185217151373234970ddaf0de91ab3ed29cb0ded3ec3
+tomcatSha512.11.0.30=52d494ecbae8359a086cca3cf5c378ca1fbecd226d1faa15df9d6c43947edbdaf392e56526ab14806628f97b014063f3849f11de6df61727c1a359eb5f2feec3
 tomcatSha512.9.0.122=1f2f7d822a407999d954e7eb4fb1e78998c2a9372bb466d27e8cefd2521ef779183744f39dfa50a77ce3b798e7fe30bf2fd43fd1d6a2e6135617af1ddda6ba2a
 servletApiDependency=javax.servlet:javax.servlet-api:4.0.1
-# The Servlet API of Tomcat 10.1, for the data tools
-jakartaServletApiDependency=jakarta.servlet:jakarta.servlet-api:6.0.0
+# The Servlet API of Tomcat 11, for the data tools
+jakartaServletApiDependency=jakarta.servlet:jakarta.servlet-api:6.1.0
 jspApiVersion=2.3.3
 elApiVersion=3.0.0
 # JSTL packaged into every overlaid WAR that ships one (MOD-I60, see overlays/build.gradle)
