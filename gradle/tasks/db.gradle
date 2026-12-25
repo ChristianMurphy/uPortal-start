@@ -543,9 +543,13 @@ task dbMigrate(type: JavaExec) {
         args(a)
         logger.lifecycle("dbMigrate: ${dbMigrateSource.vendor} ${dbMigrateSource.url} -> ${dbMigrateTarget.vendor} ${dbMigrateTarget.url}")
     }
+    finalizedBy 'dbMigrateRemoveCredentials'
+}
+
+// A finalizer, because a dbMigrate that fails skips its own doLast
+task dbMigrateRemoveCredentials {
     doLast {
-        new File(outDir, 'source.properties').delete()
-        new File(outDir, 'target.properties').delete()
+        delete 'build/db-migrate/source.properties', 'build/db-migrate/target.properties'
     }
 }
 // The tool is a Spring Boot 4 application and needs Java 21, like the Gradle daemon; the portal

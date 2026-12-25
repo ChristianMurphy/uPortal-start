@@ -198,6 +198,10 @@ expect_refused_again() {
         return 1
     fi
     echo "$output" | grep 'The copy into this target has finished' || { echo "$output"; return 1; }
+    if ls build/db-migrate/source.properties build/db-migrate/target.properties 2>/dev/null; then
+        echo "A failed dbMigrate left its files with the passwords" >&2
+        return 1
+    fi
 }
 
 migrate_and_try_again() {
