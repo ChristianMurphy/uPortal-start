@@ -156,7 +156,7 @@ container by running the following command:
 You can run this command again at any time to reset your Tomcat container to the defaults defined
 by uPortal-start.
 
-uPortal 6 runs on Tomcat 10.1, where the Servlet API is `jakarta.servlet`.  uPortal-start transforms
+uPortal 6 runs on Tomcat 11, where the Servlet API is `jakarta.servlet`.  uPortal-start transforms
 the portlet WARs in `overlays/` from `javax` to `jakarta` when it builds them.  For a portlet WAR that
 you build yourself, see [Jakarta WAR transform](docs/jakarta-war-transform.md).  With a released
 uPortal 5 as `uPortalVersion`, uPortal-start installs Tomcat 9 and leaves the WARs as they are.

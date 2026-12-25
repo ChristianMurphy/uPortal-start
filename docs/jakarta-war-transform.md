@@ -1,6 +1,6 @@
 # Jakarta WAR transform
 
-uPortal 6 runs on Tomcat 10.1 and later, where the servlet, JSP and EL APIs are in `jakarta`
+uPortal 6 runs on Tomcat 11, where the servlet, JSP and EL APIs are in `jakarta`
 packages. The portlet WARs that uPortal-start bundles, and most portlets that sites build, are
 compiled against the `javax` names and will stay that way upstream. ADR 0011 in uPortal decided
 that uPortal-start transforms them from `javax` to `jakarta` when it builds the overlays. This
@@ -29,7 +29,7 @@ Tomcat provides these APIs to every webapp. The step leaves every other `javax` 
   The step uses its own profile for that reason.
 * `javax.annotation` stays too, and that needs `shared/lib` to provide it. Tomcat 9 gave every
   webapp the JSR-250 API (`javax.annotation.Resource`, `PostConstruct`, `PreDestroy`) from its own
-  `lib`. Tomcat 10.1 and 11 give only `jakarta.annotation`. A WAR that doesn't package
+  `lib`. Tomcat 11 gives only `jakarta.annotation`. A WAR that doesn't package
   `javax.annotation-api` then loses `@Resource` and `@PostConstruct` without an error, because Spring
   doesn't register the processor for them when it can't see the API. On 5.17, FeedbackPortlet,
   ResourceServingWebapp, basiclti-portlet, cas-proxy-test-portlet, esup-filemanager and
@@ -79,12 +79,12 @@ API.
 
 `uPortalVersion` turns the transform on and off. uPortal 6 runs on `jakarta.servlet`. For a released
 uPortal 5, such as 5.17.9 or a site's own 5.17.9-uni1, the overlays don't have the task. `tomcatDeploy` then deploys the `javax`
-WARs, and `tomcatInstall` installs Tomcat 9 (`javaxTomcatVersion`) in place of Tomcat 10.1
+WARs, and `tomcatInstall` installs Tomcat 9 (`javaxTomcatVersion`) in place of Tomcat 11
 (`tomcatVersion`). With a suffix, a version counts as uPortal 5 up to 5.17.9. `-PjakartaTransform` and
 `-PjakartaTransform=false` override the choice.
 
 `tomcatDeploy`, `tomcatConfig` and `deployPortletApp` stop when the installed Tomcat has the other
-Servlet API, as after an update of a checkout. Run `./gradlew tomcatInstall tomcatDeploy` then. It
+Servlet API or an older one, such as Tomcat 10.1, as after an update of a checkout. Run `./gradlew tomcatInstall tomcatDeploy` then. It
 replaces the Tomcat directory, with its logs, webapps and `portal/`. That is the default `portal.home`, so
 keep a copy of a file that you changed there, such as `uPortal.properties`.
 
@@ -138,9 +138,9 @@ webapp | jar glob | reason
 The task refuses a line without a reason, and it warns about an exclude that doesn't match any
 jar or file in the WAR. The report marks that exclude `UNUSED`.
 
-## Checking a transformed WAR on Tomcat 10.1
+## Checking a transformed WAR on Tomcat 11
 
-`tests/jakarta/deploy-check.sh` deploys transformed WARs on a standalone Tomcat 10.1, without a
+`tests/jakarta/deploy-check.sh` deploys transformed WARs on a standalone Tomcat 11, without a
 portal. For each one it reports whether the context started, whether each servlet initialized
 (`PortletServlet` included), whether the classes named in `portlet.xml` and `web.xml` and every class
 in `WEB-INF/classes` load with their members, and whether the JSPs compile with Tomcat's JspC.
@@ -151,7 +151,7 @@ registered its annotation processor. `VALIDATE=1` also has Tomcat validate `web.
 ```bash
 ./gradlew portalInit   # the database, portal.home, shared/lib and the transformed WARs
 JAVA_HOME=/path/to/jdk-21 PORTAL_HOME=.gradle/tomcat/portal ANT_JAR=/path/to/ant-1.10.15.jar \
-    tests/jakarta/deploy-check.sh tomcat-10.1.63.tar.gz .gradle/tomcat/shared/lib \
+    tests/jakarta/deploy-check.sh tomcat-11.0.30.tar.gz .gradle/tomcat/shared/lib \
     overlays/*/build/jakarta/*.war
 ```
 
@@ -160,7 +160,7 @@ Tomcat's download. Get the Tomcat archive from Maven Central too (`org.apache.to
 each download against the checksum Maven Central publishes next to it before you use it:
 
 ```bash
-echo "$(curl -s <url>.sha512)  tomcat-10.1.63.tar.gz" | sha512sum -c    # Tomcat publishes SHA-512
+echo "$(curl -s <url>.sha512)  tomcat-11.0.30.tar.gz" | sha512sum -c    # Tomcat publishes SHA-512
 echo "$(curl -s <url>.sha1)  ant-1.10.15.jar" | sha1sum -c               # Ant and the APIs, SHA-1
 ```
 
