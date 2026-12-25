@@ -12,7 +12,7 @@
 #      exist before the copy) and stop it;
 #   4. ./gradlew dbMigrate -PsourceDbVendor=<source> -PtargetDbVendor=<target>
 #      -PdbMigrateClearTarget -PdbMigrateTargetProfile=6.0 -PdbMigrateSourceZone=UTC, which copies,
-#      positions the generators and verifies every table;
+#      positions the generators and verifies every table; the same again must be refused;
 #   5. with --playwright: start the portal on the migrated target and run the whole Playwright suite
 #      (needs `npx playwright install chromium`).
 #
@@ -175,8 +175,10 @@ migrate_raw_events_apart() {
         return 1
     fi
     migrate -PdbMigrateClearTarget '-PdbMigrateArgs=--raw-events recent --discard-target-changes' || return 1
+    expect_refused_again || return 1
     expect_raw_events "$recent" "after the first run" || return 1
-    older="--raw-events older --raw-events-before ${middle/ /T}"
+    # It takes the date from the table that the first run left in the target
+    older="--raw-events older"
     # A purgeDelay of an hour: the portal is about to delete the older events
     raw_events_status "$TARGET" PURGING "$purged" || return 1
     migrate "-PdbMigrateArgs=$older" || return 1
@@ -184,6 +186,22 @@ migrate_raw_events_apart() {
     raw_events_status "$TARGET" PURGING "$long_ago" || return 1
     migrate "-PdbMigrateArgs=$older" || return 1
     expect_raw_events "$all" "after the second run"
+}
+
+# The tool notes in the target that the copy has finished (UP_DB_MIGRATE). It must not copy over what
+# people may have changed there since, unless --discard-target-changes says so
+expect_refused_again() {
+    local output
+    if output=$(migrate -PdbMigrateClearTarget 2>&1); then
+        echo "$output"
+        echo "dbMigrate copied over a target whose copy had finished" >&2
+        return 1
+    fi
+    echo "$output" | grep 'The copy into this target has finished' || { echo "$output"; return 1; }
+}
+
+migrate_and_try_again() {
+    migrate -PdbMigrateClearTarget '-PdbMigrateArgs=--discard-target-changes' && expect_refused_again
 }
 
 copy_summary() {  # the copy tool's own summary of this pair (build/db-migrate/<pair>.txt), if any
@@ -216,8 +234,7 @@ step "source: deploy, dataInit" source-init.log deploy_and_init "$SOURCE" &&
     if [ "$RAW_EVENTS" = true ]; then
         step "dbMigrate (raw events in two runs)" db-migrate.log migrate_raw_events_apart
     else
-        step "dbMigrate (copy, generators, verify)" db-migrate.log \
-            migrate -PdbMigrateClearTarget '-PdbMigrateArgs=--discard-target-changes'
+        step "dbMigrate (copy, generators, verify)" db-migrate.log migrate_and_try_again
     fi &&
     if [ "$PLAYWRIGHT" = true ]; then
         step "target: whole Playwright suite" target-playwright.log \

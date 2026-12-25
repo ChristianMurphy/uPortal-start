@@ -47,6 +47,8 @@ dependencies {
     testRuntimeOnly servletApiDependency
     testRuntimeOnly "javax.servlet.jsp:javax.servlet.jsp-api:${jspApiVersion}"
     testRuntimeOnly "javax.el:javax.el-api:${elApiVersion}"
+    // A database for SchemaSnapshotTest
+    testRuntimeOnly "org.hsqldb:hsqldb:${hsqldbVersion}"
 }
 
 /*

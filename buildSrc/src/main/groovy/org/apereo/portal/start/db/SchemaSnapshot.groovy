@@ -129,6 +129,7 @@ class SchemaSnapshot {
                 String name = rs.getString('TABLE_NAME')
                 if (!inScope(rs.getString('TABLE_CAT'), rs.getString('TABLE_SCHEM'))) continue
                 if (name.startsWith('BIN$')) continue  // Oracle recycle bin
+                if (name.equalsIgnoreCase('UP_DB_MIGRATE')) continue  // the copy tool's own, see dbMigrate
                 if (sequenceNames.contains(name.toUpperCase(Locale.ROOT))) continue  // MariaDB sequences
                 tableNames << name
             }
