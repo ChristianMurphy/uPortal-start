@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluate, headingsOf, loadRegistry } from './evaluate.mjs';
-import { normaliseBody, normaliseResponse, outcome } from './lib.mjs';
+import { normaliseBody, normaliseCookie, normaliseResponse, outcome } from './lib.mjs';
 
 const response = (status, location, body = { kind: 'empty' }) => ({ status, ...(location ? { location } : {}), headers: {}, body });
 const exchange = (role, path, status, location) => ({ set: 'crawl', role, method: 'GET', path, response: response(status, location) });
@@ -253,4 +253,79 @@ test('the CSRF token in an action URL may have the form of 5.17 or of 6, and not
     assert.equal(now('Ab-_'.repeat(24)), false);
     assert.equal(now('Ab-_'.repeat(23)), true, 'a shorter text');
     assert.equal(now(''), true, 'no token');
+});
+
+// A cookie as the fixtures of 5.17 on Tomcat 8.5 have it, and headers as Tomcat 11 writes them
+const COUNTER = { name: 'COUNT', path: '/uPortal', secure: true, httponly: true };
+const RECORDED_SET = { ...COUNTER, value: 'set', 'max-age': '30', expires: 'set' };
+const RECORDED_DELETED = { ...COUNTER, value: 'empty', 'max-age': '0', expires: 'set' };
+const inAMinute = () => new Date(Date.now() + 60_000).toUTCString();
+
+function replayCookie(recordedCookie, header) {
+    const withCookie = (cookie) => [{ ...exchange('guest', '/uPortal/', 200), response: { ...response(200), cookies: [cookie] } }];
+    const actual = normaliseCookie(header);
+    const inTheCrawl = run(withCookie(recordedCookie), withCookie(actual), []);
+    const page = (cookie) => ({ ...security, headers: { 'guest /uPortal/': { status: 200, cookies: [cookie] } } });
+    const inTheSnapshot = run([], [], [], { recordedSecurity: page(recordedCookie), security: page(actual) });
+    const atTheLogin = run([], [], [], { recordedSecurity: { ...security, loginCookies: [recordedCookie] }, security: { ...security, loginCookies: [actual] } });
+    assert.equal(inTheSnapshot.failed, inTheCrawl.failed, 'the header snapshot agrees');
+    assert.equal(atTheLogin.failed, inTheCrawl.failed, 'the login agrees');
+    return inTheCrawl.failed ? 'fails' : 'passes';
+}
+
+test('the order of the attributes of a cookie does not count', () => {
+    assert.equal(replayCookie(RECORDED_SET, `COUNT=1; Expires=${inAMinute()}; Max-Age=30; Path=/uPortal; Secure; HttpOnly`), 'passes');
+});
+
+test('a changed or missing attribute of a cookie fails', () => {
+    for (const header of [
+        `COUNT=1; Expires=${inAMinute()}; Max-Age=60; Path=/uPortal; Secure; HttpOnly`,
+        `COUNT=1; Expires=${inAMinute()}; Path=/uPortal; Secure; HttpOnly`,
+        'COUNT=1; Max-Age=30; Path=/uPortal; Secure; HttpOnly',
+        `COUNT=1; Expires=${inAMinute()}; Max-Age=30; Path=/uPortal; HttpOnly`,
+        `COUNT=1; Expires=${inAMinute()}; Max-Age=30; Path=/uPortal; Secure`,
+        `COUNT=1; Expires=${inAMinute()}; Max-Age=30; Path=/; Secure; HttpOnly`,
+    ]) {
+        assert.equal(replayCookie(RECORDED_SET, header), 'fails', header);
+    }
+});
+
+test('a cookie can be deleted by Max-Age or by an Expires in the past', () => {
+    const over = 'Thu, 01 Jan 1970 00:00:10 GMT';
+    for (const header of [
+        `COUNT=; Max-Age=0; Expires=${over}; Path=/uPortal; Secure; HttpOnly`,
+        `COUNT=; Expires=${over}; Path=/uPortal; Secure; HttpOnly`,
+        'COUNT=; Max-Age=0; Path=/uPortal; Secure; HttpOnly',
+    ]) {
+        assert.equal(replayCookie(RECORDED_DELETED, header), 'passes', header);
+    }
+});
+
+test('a cookie that should be deleted and is not fails', () => {
+    for (const header of [
+        // Empty, but the browser keeps it
+        'COUNT=; Path=/uPortal; Secure; HttpOnly',
+        `COUNT=; Expires=${inAMinute()}; Path=/uPortal; Secure; HttpOnly`,
+        'COUNT=; Expires=soon; Path=/uPortal; Secure; HttpOnly',
+        // Max-Age counts, and not Expires (RFC 6265, 5.3)
+        'COUNT=; Max-Age=30; Expires=Thu, 01 Jan 1970 00:00:10 GMT; Path=/uPortal; Secure; HttpOnly',
+        `COUNT=1; Expires=${inAMinute()}; Max-Age=30; Path=/uPortal; Secure; HttpOnly`,
+        // Another cookie of the same name
+        'COUNT=; Expires=Thu, 01 Jan 1970 00:00:10 GMT; Path=/; Secure; HttpOnly',
+    ]) {
+        assert.equal(replayCookie(RECORDED_DELETED, header), 'fails', header);
+    }
+});
+
+test('a cookie that is deleted now and was set before fails', () => {
+    assert.equal(replayCookie(RECORDED_SET, 'COUNT=; Expires=Thu, 01 Jan 1970 00:00:10 GMT; Path=/uPortal; Secure; HttpOnly'), 'fails');
+});
+
+test('a registry entry may name the attributes of a cookie in any order', () => {
+    const cookie = { name: 'JSESSIONID', value: 'set', path: '/', httponly: true };
+    const recorded = [{ ...exchange('guest', '/uPortal/health-check', 200), response: { ...response(200), cookies: [cookie] } }];
+    const actual = [exchange('guest', '/uPortal/health-check', 200)];
+    const explains = (from) => !run(recorded, actual, [entry({ id: 'e', path: '/uPortal/health-check', field: 'cookie:JSESSIONID', from, to: null })]).failed;
+    assert.equal(explains(cookie), true);
+    assert.equal(explains({ ...cookie, secure: true }), false);
 });

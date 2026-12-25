@@ -282,6 +282,23 @@ function normaliseHeaderValue(name, value) {
     return maskString(value);
 }
 
+/**
+ * One form for cookies that a browser treats the same, for the recording and the run:
+ *
+ *   - a cookie that the browser drops at once is "deleted": Max-Age of 0 or less, or, without a
+ *     Max-Age, an Expires in the past ("past"). 5.17 on Tomcat 8.5 sent both, and Tomcat 11 sends
+ *     only Expires. A cookie with neither, or with a date to come, isn't deleted, also if its
+ *     value is empty.
+ *   - the attributes are sorted, because their order has no meaning (RFC 6265, 5.2). Tomcat 11
+ *     writes Expires before Max-Age.
+ */
+export function canonicalCookie(cookie) {
+    const { 'max-age': maxAge, expires, ...rest } = cookie;
+    const deleted = maxAge === undefined ? expires === 'past' : Number(maxAge) <= 0;
+    const canonical = deleted ? { ...rest, deleted: true } : cookie;
+    return Object.fromEntries(Object.entries(canonical).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
 /** Set-Cookie: the name, the attributes, and whether the value is empty; never the value. */
 export function normaliseCookie(header) {
     const [pair, ...attributes] = header.split(';');
@@ -291,12 +308,12 @@ export function normaliseCookie(header) {
         const [key, value] = attribute.split('=');
         const lower = key.trim().toLowerCase();
         if (!lower) continue;
-        // Expires is a time; keep only its presence. Max-Age and Path are configuration.
-        if (lower === 'expires') cookie.expires = 'set';
+        // Expires is a time; keep only whether it is over. Max-Age and Path are configuration.
+        if (lower === 'expires') cookie.expires = Date.parse(value) < Date.now() ? 'past' : 'set';
         else if (value === undefined) cookie[lower] = true;
         else cookie[lower] = lower === 'domain' ? '{host}' : value.trim();
     }
-    return cookie;
+    return canonicalCookie(cookie);
 }
 
 const sortCookies = (cookies) => cookies.sort((a, b) => `${a.name}|${a.path}`.localeCompare(`${b.name}|${b.path}`));
@@ -771,6 +788,7 @@ export function renormalise(response, path) {
     if (result.headers) {
         result.headers = Object.fromEntries(Object.entries(result.headers).map(([k, v]) => [k, normaliseHeaderValue(k, v)]));
     }
+    if (result.cookies) result.cookies = result.cookies.map((c) => canonicalCookie(c));
     const body = result.body;
     if (body?.kind === 'json') result.body = { ...body, value: unorder(maskJson(structuredClone(body.value)), path) };
     else if (body?.kind === 'html') result.body = { ...body, outline: body.outline.map((line) => maskString(line)) };

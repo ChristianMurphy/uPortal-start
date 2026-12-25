@@ -239,6 +239,8 @@ is random or the time by design. The replay does not report a change in:
   beyond their number, and the calendar demo's answers for one day;
 * the names of aggregated skin resources, which follow the build (their pages are compared);
 * session ids, CAS tickets, UUIDs and cookie values;
+* the order of a cookie's attributes, and how a cookie is deleted: with `Max-Age=0`, or with an
+  `Expires` in the past. A cookie that should be deleted and isn't still fails;
 * requests that are not replayed (see "What is requested").
 
 ## Running it

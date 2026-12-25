@@ -10,7 +10,7 @@
 //   4. A registry entry that matches nothing fails the run, unless it says where it applies
 //      ("where", with a reason): an entry for one machine's tools does not apply in CI.
 //   5. Every difference the registry does not list fails.
-import { compare, outcome, renormalise } from './lib.mjs';
+import { canonicalCookie, compare, outcome, renormalise } from './lib.mjs';
 
 // Auth outcomes (lib.mjs outcome()) in which the portal did not serve the request
 export const NOT_SERVED = new Set(['unauthorized', 'forbidden', 'not-found', 'method-not-allowed', 'redirect-to-login']);
@@ -32,8 +32,13 @@ export function loadRegistry(document, upgradingHeadings = null) {
             problems.push(`${id}: UPGRADING-6.0.md has no section "${entry.upgrading}"`);
         }
         if (entry.where && !entry.whereReason) problems.push(`${id}: "where" needs a "whereReason"`);
+        // A cookie in an entry is compared in the same form as the cookies of the run
+        const cookie = String(entry.field).startsWith('cookie:');
+        const value = (v) => (cookie && v ? canonicalCookie(v) : v);
         return {
             ...entry,
+            ...('from' in entry ? { from: value(entry.from) } : {}),
+            ...('to' in entry ? { to: value(entry.to) } : {}),
             used: 0,
             // With a line, only that changed line of a JSON or HTML body has to match "detail"
             matches(exchange, difference, line) {
@@ -46,8 +51,8 @@ export function loadRegistry(document, upgradingHeadings = null) {
                 if (entry.set && entry.set !== exchange.set) return false;
                 if (!globToRegExp(entry.path).test(exchange.path)) return false;
                 if (entry.field !== '*' && !globToRegExp(entry.field).test(difference.field)) return false;
-                if ('from' in entry && JSON.stringify(entry.from) !== JSON.stringify(difference.from)) return false;
-                if ('to' in entry && JSON.stringify(entry.to) !== JSON.stringify(difference.to)) return false;
+                if ('from' in entry && JSON.stringify(this.from) !== JSON.stringify(difference.from)) return false;
+                if ('to' in entry && JSON.stringify(this.to) !== JSON.stringify(difference.to)) return false;
                 if (entry.fromMatch && !new RegExp(entry.fromMatch).test(String(difference.from))) return false;
                 if (entry.toMatch && !new RegExp(entry.toMatch).test(String(difference.to))) return false;
                 // 'detail': a regular expression every changed line of a JSON or HTML body must match
@@ -77,6 +82,15 @@ function walkChanges(a, b, path, out) {
     } else {
         out.push({ path, from: a, to: b });
     }
+}
+
+/** The cookies of the header snapshot and the login in the form that a run has them in. */
+function canonicalSecurity({ loginCookies, headers, ...rest }) {
+    const pages = Object.entries(headers).map(([page, { cookies, ...values }]) => [
+        page,
+        { ...values, ...(cookies ? { cookies: cookies.map((c) => canonicalCookie(c)) } : {}) },
+    ]);
+    return { ...rest, loginCookies: loginCookies.map((c) => canonicalCookie(c)), headers: Object.fromEntries(pages) };
 }
 
 function csrfByProbe(probes = []) {
@@ -169,7 +183,8 @@ export function evaluate({ recorded, actual, keyOf, recordedMatrix, actualMatrix
     // Logins, CSRF and the header snapshot. A CSRF change needs an entry that names its
     // UPGRADING-6.0.md section, like any other change in what clients may do.
     const securityChanges = [];
-    for (const part of ['logins', 'loginCookies', 'headers']) walkChanges(recordedSecurity[part], security[part], part, securityChanges);
+    const recordedChecks = canonicalSecurity(recordedSecurity);
+    for (const part of ['logins', 'loginCookies', 'headers']) walkChanges(recordedChecks[part], security[part], part, securityChanges);
     // One change per CSRF probe, named "csrf.<role> <method> <path>[ with _csrf]"
     walkChanges(csrfByProbe(recordedSecurity.csrf), csrfByProbe(security.csrf), 'csrf', securityChanges);
     const securityFailures = securityChanges.filter((change) => {
