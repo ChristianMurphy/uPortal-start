@@ -337,8 +337,8 @@ the credentials to the tool in files under `build/db-migrate/`, never on the com
 | `-PdbMigrateVerifyOnly` | `--verify-only` | Compare a copied target with its source again |
 | `-PdbMigrateTargetProfile=6.0` | `--target-profile` | The target's schema version: `6.0` (the tool's default) or `5.17` |
 | `-PdbMigrateSourceZone=<zone>` | `--source-zone` | The IANA zone of the 5.17 portal's JVM, which a copy into 6.0 converts timestamps from (MOD-I141) |
-| `-PdbMigrateArgs='--resume'` | `--resume` | Go on with a copy that stopped. It keeps the tables and parts that are finished and copies the others. Everything is verified. Leave out `-PdbMigrateClearTarget` |
-| `-PdbMigrateArgs='--raw-events recent'` | `--raw-events` | With everything else, copy only the raw events that the portal still has to count. `--raw-events older` copies the others afterwards, while 6.0 may run on the target |
+| `-PdbMigrateArgs='--resume'` | `--resume` | Go on with a copy that stopped. It keeps the tables and parts that are finished and copies the others. Everything is verified. Leave out `-PdbMigrateClearTarget`. It deletes what differs from the source, so it refuses a target that a portal has used |
+| `-PdbMigrateArgs='--raw-events recent'` | `--raw-events` | With everything else, copy only the raw events that the portal still has to count. `--raw-events older` with `--raw-events-before <the date that run printed>` copies the others afterwards, while 6.0 may run on the target |
 | `-PdbMigrateArgs='...'` | anything | e.g. `--include`, `--exclude`, `--batch-size`, `--threads`, `--part-rows`, `--missing-lob skip-row` |
 | `-PdbMigrateHeap`, `-PdbMigrateVersion` | | JVM heap (default `512m`); tool version (default `uPortalVersion`) |
 
