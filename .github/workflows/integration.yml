@@ -10,9 +10,10 @@ name: Integration
 #   2. runs the full Playwright suite on HSQLDB against that build, with local login and the
 #      portlet of tests/failing-portlet, and the auth and proxy ticket specs with CAS
 #      (-PauthMode=cas, docs/authentication.md), also while CAS can't check tickets
-#      (tests/cas-away), and with sessions in Valkey (tests/redis), and nightly the specs with CAS
-#      and an LDAP directory (tests/directory), the spec with a stand-in for Grouper
-#      (tests/grouper), and all specs of sessions in Valkey and in Redis;
+#      (tests/cas-away), with sessions in Valkey (tests/redis), and the main specs with
+#      Shibboleth (tests/shibboleth). Nightly it also runs the specs with CAS and an LDAP
+#      directory (tests/directory), the spec with a stand-in for Grouper (tests/grouper), all
+#      specs of sessions in Valkey and in Redis, and all specs with Shibboleth;
 #   3. runs the database upgrade harness (tests/db/harness.sh --portal) on every 6.0 runtime
 #      database (MOD-D25), comparing with the baseline for the built version:
 #      tests/db/snapshots/5.17 (recorded from 5.17.10-SNAPSHOT) unless one for its
@@ -58,7 +59,7 @@ on:
         required: false
         default: false
       nightly:
-        description: 'Run the nightly sets: G-migrate on every pair of vendors, the Playwright suite on MySQL 9.7, and the directory specs'
+        description: 'Run the nightly sets: G-migrate on every pair of vendors, the Playwright suite on MySQL 9.7, and the directory, Grouper and Shibboleth specs'
         type: boolean
         required: false
         default: false
@@ -829,6 +830,12 @@ jobs:
           echo "org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64" >> "$gradle_user_home/gradle.properties"
       - name: Start CAS
         run: ./gradlew -i casStart
+      # For the Shibboleth specs below, while the portal is built
+      - name: Start to pull the Shibboleth images
+        run: |
+          mkdir -p "$RUNNER_TEMP/shibboleth"
+          nohup env SHIBBOLETH_OUT=/unused docker compose --file tests/shibboleth/compose.yaml pull --quiet \
+            > "$RUNNER_TEMP/shibboleth/pull.log" 2>&1 &
       - name: Initialize portal
         run: ./gradlew -i portalInit
       - name: Start Tomcat
@@ -909,6 +916,44 @@ jobs:
           python3 .github/scripts/check-expected-failure.py "$report" ux/auth/ \
             "Sign In opens the login form of the portal's authMode" 'chrome-error://chromewebdata'
           echo "The auth spec failed at CAS's login form with CAS stopped, as it should" >> "$GITHUB_STEP_SUMMARY"
+      # Docker Hub sometimes refuses a pull, so there is one more try. Most of the time the images are
+      # here already
+      - name: Pull the Shibboleth images
+        env:
+          SHIBBOLETH_OUT: /unused
+        run: |
+          pull() { docker compose --file tests/shibboleth/compose.yaml pull --quiet; }
+          pull || {
+            cat "$RUNNER_TEMP/shibboleth/pull.log"
+            sleep 20
+            pull
+          }
+      # The other single sign-on, on the portal of this job, because a portal of its own would take
+      # several minutes. The job "Shibboleth: hsqldb" runs all of its specs, nightly.
+      - name: Connect the portal to Shibboleth
+        run: |
+          ./gradlew -i tomcatStop
+          tests/shibboleth/start.sh
+          tests/shibboleth/configure.sh .gradle/tomcat
+          # The log has the portlets of the earlier starts too
+          offset=$(wc -c < .gradle/tomcat/logs/portal/portal.log 2>/dev/null || echo 0)
+          ./gradlew -i tomcatStart
+          for _ in $(seq 1 60); do
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/uPortal/ | grep -qE "200|302"; then
+              exec .github/scripts/wait-for-portlets.sh .gradle/tomcat "$offset"
+            fi
+            sleep 2
+          done
+          echo "Portal did not become ready after 120s"
+          exit 1
+      - name: Run the main specs with Shibboleth
+        run: npx playwright test --config=tests/shibboleth-pw.config.ts --grep @core
+        env:
+          SHIBBOLETH_OUT: ${{ github.workspace }}/build/shibboleth
+          PORTAL_BASE_URL: https://localhost:8443/uPortal/
+      - name: Logs of Shibboleth
+        if: always()
+        run: SHIBBOLETH_OUT=/unused docker compose --file tests/shibboleth/compose.yaml logs --no-color --tail 200 || true
       - name: Show Tomcat startup errors
         if: failure()
         run: .github/scripts/tomcat-log-summary.sh
@@ -922,11 +967,12 @@ jobs:
             playwright-report/
             test-results/
             .gradle/tomcat/logs/
-      - name: Stop Tomcat and CAS
+      - name: Stop Tomcat, CAS and Shibboleth
         if: always()
         run: |
           ./gradlew -i tomcatStop
           ./gradlew -i casStop
+          tests/shibboleth/stop.sh
 
   # Attributes from CAS and from an LDAP directory, and a sign-in while the directory is away
   # (tests/directory), nightly
@@ -1251,6 +1297,119 @@ jobs:
       - name: Stop Tomcat
         if: always()
         run: ./gradlew -i tomcatStop
+
+  # Sign-in with real Shibboleth: a service provider (Apache httpd with mod_shib) in front of Tomcat,
+  # and an identity provider with made-up people (tests/shibboleth, docs/shibboleth-tests.md). Nightly.
+  # The specs tagged @core also run on every push, in the CAS job.
+  shibboleth:
+    name: "Shibboleth: hsqldb"
+    needs: uportal
+    if: ${{ needs.uportal.outputs.set == 'nightly' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the uPortal build
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ${{ needs.uportal.outputs.artifact }}
+          path: ~/.m2/repository/org/jasig/portal
+      - name: Bootstrap gradle.properties for the uPortal build
+        env:
+          UPORTAL_VERSION: ${{ needs.uportal.outputs.version }}
+        run: |
+          cp gradle.properties.example gradle.properties
+          sed -i "s/^uPortalVersion=.*/uPortalVersion=$UPORTAL_VERSION/" gradle.properties
+          grep -E '^uPortalVersion=' gradle.properties
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          # Runs the portal (JAVA_HOME) and the Gradle daemon
+          java-version: 21
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      - name: Seed the Gradle home
+        uses: ./.github/actions/gradle-seed # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - name: Point Gradle at the JDK 21 for its daemon
+        run: |
+          gradle_user_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$gradle_user_home"
+          echo "org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64" >> "$gradle_user_home/gradle.properties"
+      - name: Initialize portal
+        run: ./gradlew -i portalInit
+      # Docker Hub sometimes refuses a pull, so there is one more try
+      - name: Pull the Shibboleth images
+        env:
+          SHIBBOLETH_OUT: /unused
+        run: |
+          pull() { docker compose --file tests/shibboleth/compose.yaml pull --quiet; }
+          pull || { sleep 20; pull; }
+      # After portalInit, which deletes build/. Fails the job when one of the two doesn't answer.
+      - name: Start Shibboleth and connect the portal to it
+        run: |
+          tests/shibboleth/start.sh
+          tests/shibboleth/configure.sh .gradle/tomcat
+      - name: Start Tomcat
+        run: ./gradlew -i tomcatStart
+      - name: Wait for portal
+        run: |
+          for i in $(seq 1 60); do
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/uPortal/ | grep -qE "200|302"; then
+              echo "Portal is up; waiting for its portlets to register"
+              exec .github/scripts/wait-for-portlets.sh
+            fi
+            echo "Attempt $i/60 - waiting 2s..."
+            sleep 2
+          done
+          echo "Portal did not become ready after 120s"
+          exit 1
+      - name: Install npm dependencies
+        run: npm ci
+      # Cached by Playwright version; each install has a time limit and one more try
+      - name: Install Playwright browsers
+        uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - name: Run the Shibboleth specs
+        run: npx playwright test --config=tests/shibboleth-pw.config.ts
+        env:
+          SHIBBOLETH_OUT: ${{ github.workspace }}/build/shibboleth
+          PORTAL_BASE_URL: https://localhost:8443/uPortal/
+      - name: Logs of Shibboleth
+        if: always()
+        run: SHIBBOLETH_OUT=/unused docker compose --file tests/shibboleth/compose.yaml logs --no-color --tail 200 || true
+      - name: Show Tomcat startup errors
+        if: failure()
+        run: .github/scripts/tomcat-log-summary.sh
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-shibboleth
+          path: |
+            playwright-report/
+            test-results/
+            .gradle/tomcat/logs/
+      - name: Stop Tomcat and Shibboleth
+        if: always()
+        run: |
+          ./gradlew -i tomcatStop
+          tests/shibboleth/stop.sh
 
   # The in-place upgrade harness (G-db) on every 6.0 runtime database (MOD-D25). The scripts
   # start each database themselves (MySQL and MariaDB need server options that a service container
