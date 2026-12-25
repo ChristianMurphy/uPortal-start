@@ -207,6 +207,32 @@ test("a deep link leads through CAS to the portlet, with its parameters", async 
   await expectPortlet();
 });
 
+test("a link to a tab leads through CAS to that tab", async ({ page }) => {
+  const user = config.users.student;
+  // Not the tab that a sign-in opens, and one that a guest doesn't have
+  const link = `${config.url}f/lms/normal/render.uP`;
+  const expectTab = async (): Promise<void> => {
+    await expectSignedIn(page, user.displayName);
+    await expect(
+      page.locator(".portal-navigation.active .portal-navigation-label"),
+    ).toHaveText("LMS");
+    await expect(
+      page.locator(".up-portlet-wrapper.basiclti-portlet"),
+    ).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(new URL(link).pathname);
+  };
+
+  await page.goto(link);
+  await expectLoginForm(page);
+  await submitLoginForm(page, user.username, user.password);
+  await expectTab();
+
+  // The portal session is over, and CAS doesn't ask for the password again
+  await losePortalSession(page);
+  await page.goto(link);
+  await expectTab();
+});
+
 test("Sign In doesn't ask a user of CAS for the password again", async ({
   page,
 }) => {
