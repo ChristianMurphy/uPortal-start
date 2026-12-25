@@ -47,5 +47,9 @@ add_region() {
 add_region "org.apereo.portal.layout.dlm.LAYOUT_CACHE" "ttl=30"
 add_region "org.apereo.portal.groups.GroupMemberImpl.parentGroups" "ttl=30"
 add_region "org.apereo.portal.groups.IEntityGroup" "size=5000, ttl=30"
+# The portal also keeps its answers to "may this person open this portlet" (180 and 300 seconds).
+add_region "org.apereo.portal.security.provider.AuthorizationImpl.PRINCIPAL_HAS_PERMISSION" "ttl=30"
+add_region "org.apereo.portal.security.provider.AuthorizationImpl.ENTITY_PARENTS_CACHE" "ttl=30"
+add_region "org.apereo.portal.security.provider.AnyUnblockedGrantPermissionPolicy.HAS_UNBLOCKED_GRANT" "ttl=30"
 
 echo "configured Grouper against 127.0.0.1:18643, 3s read timeout, 10s pause, 30s caches; restart Tomcat"

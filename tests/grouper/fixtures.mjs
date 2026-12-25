@@ -6,7 +6,12 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 /** In the order in which the portal has to import them */
-const DATA_TYPES = ["user", "fragment-definition", "fragment-layout"];
+const DATA_TYPES = [
+  "user",
+  "portlet-definition",
+  "fragment-definition",
+  "fragment-layout",
+];
 
 /** The data/ files as { name, xml }, in import order. */
 export async function readFixtures() {

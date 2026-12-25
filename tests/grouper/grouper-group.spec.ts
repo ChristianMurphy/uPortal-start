@@ -184,6 +184,45 @@ test("a removed member loses the tab from an open session once the caches lapse"
   await setMember(MEMBER.username, true);
 });
 
+/** Opens the address of the portlet that only the Grouper group may use. */
+async function opensNotes(request: APIRequestContext): Promise<boolean> {
+  const response = await request.get<unknown>(
+    `${config.url}p/test-grouper-notes/max/render.uP`,
+  );
+  expect(response.status()).toBe(200);
+  const body = await response.text();
+  // Refused or not, the person is still signed in
+  expect(body).toContain('class="user-name');
+  return body.includes("Notes for the lab only");
+}
+
+test("a removed member can't open the group's portlet by its address any more", async ({
+  request,
+}) => {
+  test.setTimeout(150_000);
+  await setMember(OUTSIDER.username, false);
+  const outsider = await newContext();
+  await loginViaApi(outsider, OUTSIDER);
+  expect(await opensNotes(outsider), "never a member").toBe(false);
+  await outsider.dispose();
+
+  await setMember(MEMBER.username, true);
+  await loginViaApi(request, MEMBER);
+  expect(await opensNotes(request)).toBe(true);
+
+  // No new sign-in of the member from here on: that would empty the caches
+  await setMember(MEMBER.username, false);
+  await expect
+    .poll(async () => opensNotes(request), {
+      message: "the open session is refused once the caches lapse",
+      timeout: 120_000,
+      intervals: [2000],
+    })
+    .toBe(false);
+
+  await setMember(MEMBER.username, true);
+});
+
 test("sign-in stays quick while Grouper hangs, and the pause spares the next sign-in", async () => {
   test.setTimeout(120_000);
   await setMember(MEMBER.username, true);
@@ -193,10 +232,9 @@ test("sign-in stays quick while Grouper hangs, and the pause spares the next sig
 
   await setHanging(true);
   try {
-    // The first sign-in pays one read timeout (configure.sh sets 3s) and then the store holds
-    // Grouper out. The portal still signs the person in and renders a layout; the group cannot be
-    // resolved, so the lab tab is absent. The limit here only says that the sign-in ends; the
-    // second sign-in below shows that the pause works.
+    // The first sign-in waits for one read timeout (configure.sh sets 3s), and then the store stops
+    // asking Grouper. The person still gets in, without the lab tab. The limit on the second
+    // sign-in is the one that fails without the pause.
     const first = await timeSignIn(MEMBER);
     try {
       const firstTabs = await tabNames(first.request);
