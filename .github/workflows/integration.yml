@@ -10,8 +10,9 @@ name: Integration
 #   2. runs the full Playwright suite on HSQLDB against that build, with local login and the
 #      portlet of tests/failing-portlet, and the auth and proxy ticket specs with CAS
 #      (-PauthMode=cas, docs/authentication.md), also while CAS can't check tickets
-#      (tests/cas-away), and nightly the specs with CAS and an LDAP directory (tests/directory)
-#      and the spec with a stand-in for Grouper (tests/grouper);
+#      (tests/cas-away), and with sessions in Valkey (tests/redis), and nightly the specs with CAS
+#      and an LDAP directory (tests/directory), the spec with a stand-in for Grouper
+#      (tests/grouper), and all specs of sessions in Valkey and in Redis;
 #   3. runs the database upgrade harness (tests/db/harness.sh --portal) on every 6.0 runtime
 #      database (MOD-D25), comparing with the baseline for the built version:
 #      tests/db/snapshots/5.17 (recorded from 5.17.10-SNAPSHOT) unless one for its
@@ -833,6 +834,11 @@ jobs:
         uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Run the auth and proxy ticket specs against CAS
         run: npx playwright test --config=tests/uportal-pw.config.ts tests/ux/auth tests/ux/portlets/cas-proxy-test.spec.ts
+      # In this job because it has both ways to sign in. The job redis has the rest, nightly
+      - name: Run the core specs with sessions in Valkey
+        run: |
+          ./gradlew -i tomcatStop
+          tests/redis/run.sh valkey core
       # The portal checks tickets through cas-validation.mjs from here on. Without that server the job
       # fails here, and the spec doesn't skip.
       - name: Send the ticket checks through cas-validation.mjs
@@ -894,6 +900,7 @@ jobs:
         with:
           name: integration-playwright-hsqldb-cas
           path: |
+            build/redis/
             playwright-report/
             test-results/
             .gradle/tomcat/logs/
@@ -1029,6 +1036,90 @@ jobs:
       - name: Stop Tomcat
         if: always()
         run: ./gradlew -i tomcatStop
+
+  # Sessions in Valkey and in Redis (tests/redis, docs/redis-sessions.md), nightly: sign-in, what
+  # the session keeps, its end, a restart of the portal, a server that goes away, a second portal
+  # with the same sessions, and attributes from CAS. run.sh starts the server, CAS and Tomcat.
+  redis:
+    name: "Sessions in ${{ matrix.server }}: hsqldb"
+    needs: uportal
+    if: ${{ needs.uportal.outputs.set == 'nightly' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [valkey, redis]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the uPortal build
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ${{ needs.uportal.outputs.artifact }}
+          path: ~/.m2/repository/org/jasig/portal
+      - name: Bootstrap gradle.properties for the uPortal build
+        env:
+          UPORTAL_VERSION: ${{ needs.uportal.outputs.version }}
+        run: |
+          cp gradle.properties.example gradle.properties
+          sed -i "s/^uPortalVersion=.*/uPortalVersion=$UPORTAL_VERSION/" gradle.properties
+          grep -E '^uPortalVersion=' gradle.properties
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          # Runs the portal (JAVA_HOME) and the Gradle daemon
+          java-version: 21
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      - name: Seed the Gradle home
+        uses: ./.github/actions/gradle-seed # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - name: Point Gradle at the JDK 21 for its daemon
+        run: |
+          gradle_user_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$gradle_user_home"
+          echo "org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64" >> "$gradle_user_home/gradle.properties"
+      - name: Initialize portal
+        run: ./gradlew -i portalInit
+      - name: Install npm dependencies
+        run: npm ci
+      # Cached by Playwright version; each install has a time limit and one more try
+      - name: Install Playwright browsers
+        uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - name: Run the specs
+        env:
+          SERVER: ${{ matrix.server }}
+        run: tests/redis/run.sh "$SERVER"
+      - name: Show Tomcat startup errors
+        if: failure()
+        run: .github/scripts/tomcat-log-summary.sh
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-sessions-${{ matrix.server }}
+          path: |
+            build/redis/
+            playwright-report/
+            test-results/
+            .gradle/tomcat/logs/
+            .gradle/tomcat-b/logs/
 
   # A Grouper group drives a DLM fragment's tab, with grouper-ws.mjs standing in for Grouper and no
   # network (tests/grouper). The stand-in has no CAS and no LDAP, so this is its own small job. The

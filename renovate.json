@@ -31,15 +31,21 @@
     },
     {
       "customType": "regex",
-      "description": "Database images of the harness and copy-migration vendors (tests/db/vendors), pinned as name:tag@digest. ignorePaths repeats the preset's list without **/tests/**, so these files are read; no other package file lives under tests/.",
-      "managerFilePatterns": ["/^tests/db/vendors/[^/]+\\.properties$/"],
+      "description": "Database images of the harness and copy-migration vendors (tests/db/vendors), and the session stores of tests/redis, pinned as name:tag@digest. ignorePaths repeats the preset's list without **/tests/**, so these files are read; no other package file lives under tests/.",
+      "managerFilePatterns": ["/^tests/db/vendors/[^/]+\\.properties$/", "/^tests/redis/servers\\.properties$/"],
       "matchStrings": [
-        "container\\.image=(?<depName>[a-z0-9][a-z0-9./_-]*):(?<currentValue>[A-Za-z0-9][A-Za-z0-9._-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+        "\\w+\\.image=(?<depName>[a-z0-9][a-z0-9./_-]*):(?<currentValue>[A-Za-z0-9][A-Za-z0-9._-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
+    {
+      "description": "Redis has the BSD license up to 7.2 only (tests/redis/servers.properties)",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["redis"],
+      "allowedVersions": "<7.3"
+    },
     {
       "groupName": "uPortal",
       "packagePatterns": [
