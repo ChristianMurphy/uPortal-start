@@ -362,6 +362,12 @@ workload() {
         step "workload: the whole Playwright suite"
         PORTAL_BASE_URL="$URL" npx playwright test --config=tests/uportal-pw.config.ts --reporter=list \
             --output="$OUT/playwright" > "$OUT/playwright.log" 2>&1
+        # A few failing specs don't matter here, but without the suite its statements are missing
+        if ! grep -E '^ +[0-9]+ passed' "$OUT/playwright.log" > /dev/null; then
+            cat "$OUT/playwright.log" >&2
+            github_annotation error "G-index $VENDOR" "The workload is incomplete: the Playwright suite did not run"
+            status=1
+        fi
         echo "Playwright suite: $(grep -E '^ +[0-9]+ (passed|failed|flaky|skipped)' "$OUT/playwright.log" | tr -s ' ' | tr '\n' ',')"
     fi
     step "workload: the driver and the analytics jobs"

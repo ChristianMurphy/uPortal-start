@@ -8,7 +8,7 @@
 //
 // Users are the generator's (tests/db/gindex/generate.py): <prefix><6-digit number> with the
 // quickstart student's password. A fraction of the sessions stay anonymous (guest).
-// Prints one JSON line of totals at the end; exits with 1 when more than --max-error-rate of the
+// Prints one JSON line of totals at the end; exits with 1 when more than --max-error-rate of any step's
 // requests failed (a broken portal must not pass as a quiet workload).
 
 const options = {
@@ -163,8 +163,10 @@ console.log(JSON.stringify({
     seconds: Math.round(seconds),
     requestsPerSecond: Math.round(totals.requests / seconds),
 }));
-const rate = totals.errors / Math.max(1, totals.requests);
-if (totals.requests === 0 || rate > options.maxErrorRate) {
-    console.error(`G-index driver: ${totals.errors} of ${totals.requests} requests failed`);
-    process.exit(1);
+// Each step by itself: when every fourth sign-in fails, that is only 3 % of all requests
+const failing = [['all requests', totals], ...Object.entries(totals.byStep)]
+    .filter(([, s]) => s.requests === 0 || s.errors / s.requests > options.maxErrorRate);
+for (const [step, s] of failing) {
+    console.error(`G-index driver: ${s.errors} of ${s.requests} failed (${step})`);
 }
+if (failing.length > 0) process.exit(1);
