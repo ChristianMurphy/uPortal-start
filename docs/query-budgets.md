@@ -69,8 +69,9 @@ prints the observed counts as JSON, in the format of `budgets.json`.
 The budgets are for a portal with little data. A request that runs a few statements for each
 portlet, person or group passes there and is slow on a large site. `tests/query-budget/growth.sh`
 looks for those. It measures some requests with 10 generated portlets, a group of 10 people and 10
-other groups. The group has a permission on each of those, and each has one on it. Then it imports more until there are 310 of each,
-and measures again. Tomcat is started before each of the two, so both begin with empty caches.
+other groups. The group has a permission on each of those, and each has one on it. Then it imports
+more until there are 310 of each, and measures again. Tomcat is started before each of the two, so
+both begin with empty caches.
 
 What counts is the difference between the two, not the counts themselves and no times. For each
 request it compares the statements of the first call, those of the third call (warm) and the bytes
@@ -90,7 +91,9 @@ with a statement of its own, and the list of who has permissions on a group read
 each of them; both are known and allowed.
 
 The registry, the large group and both lists of permissions have to grow by at least 100 bytes for
-each portlet, person or group. If they don't, the import didn't work, and the check fails.
+each portlet, person or group. If they don't, the import didn't work, and the check fails. The search
+and the portlet manager show one page, so their answers have to list a portlet. The check also fails
+if no request counts a statement.
 
 Each generated portlet has 8 preferences, more than most have. That way 310 portlets need as many
 entries in the caches of the preferences as a site with many more portlets. When a cache is too
@@ -103,5 +106,5 @@ tests/query-budget/growth.sh         # leaves the generated data; ./gradlew data
 
 The result is in `build/query-budget/growth.txt`, the statements of the two runs in
 `growth-small.log` and `growth-large.log` next to it. The job `query-budgets` runs it after the
-budgets. A change that is meant to add statements for each portlet, person or group changes the limits in
-`tests/query-budget/growth.mjs`, with the reason in the commit message.
+budgets. A change that is meant to add statements for each portlet, person or group changes the
+limits in `tests/query-budget/growth.mjs`, with the reason in the commit message.

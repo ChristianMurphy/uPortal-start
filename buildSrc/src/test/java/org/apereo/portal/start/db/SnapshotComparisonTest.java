@@ -121,7 +121,7 @@ class SnapshotComparisonTest {
                 compareIndexes(
                         Arrays.asList("UP_MEMBER PK unique (ID)"),
                         Arrays.asList("UP_MEMBER PK unique (ID)", "UP_MEMBER IDX_KEY (KEY_ID, KIND)"),
-                        KEY_INDEX);
+                        "postgres-18");
         assertTrue(result.isZeroDrift(), String.join("\n", result.report("test")));
         assertTrue(result.getIndexChanges().get(0).isFound());
     }
@@ -133,7 +133,7 @@ class SnapshotComparisonTest {
                 compareIndexes(
                         Collections.emptyList(),
                         Arrays.asList("up_member idx_key (key_id, kind)"),
-                        KEY_INDEX);
+                        "postgres-18");
         assertTrue(result.isZeroDrift(), String.join("\n", result.report("test")));
     }
 
@@ -144,7 +144,7 @@ class SnapshotComparisonTest {
                 compareIndexes(
                         Arrays.asList("up_member FK_1a2b (KEY_ID, KIND)"),
                         Arrays.asList("up_member IDX_KEY (KEY_ID, KIND)"),
-                        KEY_INDEX);
+                        "mariadb-12.3");
         assertTrue(result.isZeroDrift(), String.join("\n", result.report("test")));
         assertEquals("FK_1a2b", result.getIndexChanges().get(0).getReplaced());
     }
@@ -156,14 +156,35 @@ class SnapshotComparisonTest {
                 compareIndexes(
                         Arrays.asList("UP_MEMBER FK_1A2B (KEY_ID, KIND)"),
                         Arrays.asList("UP_MEMBER FK_1A2B (KEY_ID, KIND)", "UP_MEMBER IDX_KEY (KEY_ID, KIND)"),
-                        KEY_INDEX);
+                        "hsqldb");
         assertTrue(result.isZeroDrift(), String.join("\n", result.report("test")));
+    }
+
+    /** The others don't drop an index on their own. */
+    @Test
+    void anIndexThatIsGoneFromAnotherDatabaseIsDrift() throws IOException {
+        SnapshotComparison result =
+                compareIndexes(
+                        Arrays.asList("UP_MEMBER FK_1A2B (KEY_ID, KIND)"),
+                        Arrays.asList("UP_MEMBER IDX_KEY (KEY_ID, KIND)"),
+                        "hsqldb");
+        assertTrue(result.isStructureDrift());
+        assertFalse(result.isZeroDrift());
+    }
+
+    /** A new baseline has the index, and the line for it has to go. */
+    @Test
+    void aListedIndexThatTheBaselineHasIsNotFound() throws IOException {
+        List<String> same = Arrays.asList("UP_MEMBER IDX_KEY (KEY_ID, KIND)");
+        SnapshotComparison result = compareIndexes(same, same, "postgres-18");
+        assertFalse(result.getIndexChanges().get(0).isFound());
+        assertFalse(result.isZeroDrift());
     }
 
     @Test
     void aListedIndexThatIsMissingIsDrift() throws IOException {
         List<String> same = Arrays.asList("UP_MEMBER PK unique (ID)");
-        SnapshotComparison result = compareIndexes(same, same, KEY_INDEX);
+        SnapshotComparison result = compareIndexes(same, same, "postgres-18");
         assertFalse(result.getIndexChanges().get(0).isFound());
         assertFalse(result.isZeroDrift());
     }
@@ -174,7 +195,7 @@ class SnapshotComparisonTest {
                 compareIndexes(
                         Collections.emptyList(),
                         Arrays.asList("UP_MEMBER IDX_KEY (KIND, KEY_ID)"),
-                        KEY_INDEX);
+                        "postgres-18");
         assertFalse(result.isZeroDrift());
     }
 
@@ -184,20 +205,20 @@ class SnapshotComparisonTest {
                 compareIndexes(
                         Collections.emptyList(),
                         Arrays.asList("UP_MEMBER IDX_KEY (KEY_ID, KIND)", "UP_MEMBER IDX_KIND (KIND)"),
-                        KEY_INDEX);
+                        "postgres-18");
         assertTrue(result.isStructureDrift());
         assertFalse(result.isZeroDrift());
     }
 
     private SnapshotComparison compareIndexes(
-            List<String> baselineIndexes, List<String> currentIndexes, String listed)
+            List<String> baselineIndexes, List<String> currentIndexes, String vendor)
             throws IOException {
         File baseline = snapshot("baseline", WITHOUT_TABLE);
         File current = snapshot("current", WITHOUT_TABLE);
         writeIndexes(baseline, baselineIndexes);
         writeIndexes(current, currentIndexes);
         File intended = dir.resolve("intended-changes.txt").toFile();
-        Files.write(intended.toPath(), Arrays.asList(listed), StandardCharsets.UTF_8);
+        Files.write(intended.toPath(), Arrays.asList(KEY_INDEX), StandardCharsets.UTF_8);
         assertTrue(SnapshotComparison.readIntendedChanges(intended).isEmpty());
         return SnapshotComparison.compare(
                 baseline,
@@ -205,7 +226,7 @@ class SnapshotComparisonTest {
                 SnapshotComparison.SequenceValues.EXACT,
                 Collections.emptyList(),
                 Collections.emptyList(),
-                SnapshotComparison.readIndexChanges(intended));
+                SnapshotComparison.readIndexChanges(intended, vendor));
     }
 
     private static void writeIndexes(File snapshot, List<String> indexes) throws IOException {

@@ -140,21 +140,27 @@ class SnapshotComparison {
         String table
         List<String> columns
         String reference
+        /** MySQL and MariaDB: the database drops its index for a foreign key on the same columns. */
+        boolean replacesForeignKeyIndex
         boolean found
+        boolean inBaseline
         /** The baseline's index on the same columns that this run no longer has. */
         String replaced
 
         String describe() {
             String what = "index ${name} on ${table}(${columns.join(',')}) (${reference})"
+            if (inBaseline) return "${what}: the baseline has it, so remove this line: NOT FOUND"
             return "${what}: ${replaced ? "replaces ${replaced}, " : ''}${found ? 'found' : 'NOT FOUND'}"
         }
 
         /** Takes the index out of the [indexes] lines of schema.txt. */
         void applyToNamed(List<String> baseline, List<String> current) {
-            String line = current.find { it.equalsIgnoreCase("${table} ${name} ${definition}") }
-            found = line != null
+            String line = current.find { isThisIndex(it) }
+            inBaseline = baseline.any { isThisIndex(it) }
+            found = line != null && !inBaseline
             if (!found) return
             current.remove(line)
+            if (!replacesForeignKeyIndex) return
             String old = baseline.find { onSameColumns(it) && !current.contains(it) }
             if (old != null) {
                 baseline.remove(old)
@@ -172,6 +178,8 @@ class SnapshotComparison {
 
         private String getDefinition() { return "(${columns.join(', ')})" }
 
+        private boolean isThisIndex(String line) { return line.equalsIgnoreCase("${table} ${name} ${definition}") }
+
         private boolean onSameColumns(String line) {
             String[] parts = line.split(' ', 3)
             return parts.length == 3 && parts[0].equalsIgnoreCase(table) && parts[2].equalsIgnoreCase(definition)
@@ -179,14 +187,15 @@ class SnapshotComparison {
     }
 
     /** Reads the "index <NAME> on <TABLE>(<COLUMN>,...) <MOD reference>" lines of {@value #INTENDED_CHANGES}. */
-    static List<IndexChange> readIndexChanges(File file) {
+    static List<IndexChange> readIndexChanges(File file, String vendor) {
         if (!file.file) return []
+        boolean replaces = vendor ==~ /(mysql|mariadb)-.*/
         List<IndexChange> out = []
         file.readLines('UTF-8').each { String raw ->
             def m = raw.replaceFirst(/#.*$/, '').trim() =~ INDEX_LINE
             if (m.matches()) {
                 out << new IndexChange(name: m.group(1), table: m.group(2), columns: m.group(3).split(',') as List,
-                        reference: m.group(4))
+                        reference: m.group(4), replacesForeignKeyIndex: replaces)
             }
         }
         return out

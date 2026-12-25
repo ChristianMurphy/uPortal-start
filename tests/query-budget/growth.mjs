@@ -24,7 +24,8 @@ const CATEGORIES = ["Library", "News", "Research", "Services"];
 // The registry reads the categories of each portlet on its own, and the list of who has permissions
 // on a group reads the permissions of each of them, which is known.
 // An answer that lists the data has to grow by atLeast bytes for each. If it doesn't, the data
-// isn't in the portal and the other numbers mean nothing.
+// isn't in the portal and the other numbers mean nothing. An answer that lists no more than one
+// page has to have the text in lists.
 const REQUESTS = [
   { name: "student-login", user: "student", login: true, per: "portlets" },
   {
@@ -42,6 +43,7 @@ const REQUESTS = [
     path: "api/v5-0/portal/search?q=growth",
     per: "portlets",
     bytes: 50,
+    lists: "growth-",
   },
   { name: "admin-login", user: "admin", login: true, per: "portlets" },
   {
@@ -50,6 +52,7 @@ const REQUESTS = [
     path: "p/portlet-admin/max/render.uP",
     per: "portlets",
     bytes: 50,
+    lists: "/admin/portlet-admin/portlet/edit?id=",
   },
   {
     name: "admin-large-group",
@@ -212,6 +215,8 @@ async function measure(logFile) {
       );
       if (calls[i].status !== 200)
         throw new Error(`${request.name}: HTTP ${calls[i].status}`);
+      if (request.lists && !calls[i].body.includes(request.lists))
+        throw new Error(`${request.name}: no ${request.lists} in the answer`);
     }
     results[request.name] = {
       first: calls[0].count,
@@ -223,6 +228,15 @@ async function measure(logFile) {
 }
 
 function compare(small, large, more) {
+  // As in query-budget.mjs
+  for (const results of [small, large]) {
+    if (Object.values(results).every((r) => r.first === 0 && r.warm === 0)) {
+      console.log(
+        "FAILED: no request counted a statement; p6spy did not log uPortal's SQL",
+      );
+      process.exit(1);
+    }
+  }
   const failures = [];
   for (const { name, per, statements = 0, bytes = 0, atLeast } of REQUESTS) {
     const [a, b] = [small[name], large[name]];

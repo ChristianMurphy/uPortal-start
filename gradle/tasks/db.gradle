@@ -264,7 +264,7 @@ task dbVerify {
             throw new GradleException(e.message)
         }
         List<SnapshotComparison.DeclarationChange> declarations = SnapshotComparison.readDeclarationChanges(intendedFile)
-        List<SnapshotComparison.IndexChange> indexes = SnapshotComparison.readIndexChanges(intendedFile)
+        List<SnapshotComparison.IndexChange> indexes = SnapshotComparison.readIndexChanges(intendedFile, h.vendor)
         SnapshotComparison result = SnapshotComparison.compare(baseline, current, h.sequenceValues, intended, declarations, indexes)
         List<String> report = result.report("Database harness: ${h.vendor} (${current}) compared with ${baseline}")
         File reportFile = new File(current, 'drift-report.txt')

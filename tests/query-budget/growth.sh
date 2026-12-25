@@ -19,7 +19,7 @@ ROOT=$(pwd)
 GRADLE_EXTRA=()
 case "${1:-}" in
     --) shift; GRADLE_EXTRA=("$@") ;;
-    -h|--help) sed -n '3,14p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,12p' "$0"; exit 0 ;;
     '') ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
 esac
@@ -57,8 +57,13 @@ measure() {  # measure <name> <how many>
 }
 
 use_vendor ''
-measure small $SMALL || exit 1
-measure large $LARGE || exit 1
+for size in "small $SMALL" "large $LARGE"; do
+    # shellcheck disable=SC2086
+    if ! measure $size; then
+        github_annotation error "query growth" "The measurement with ${size#* } portlets, people and groups failed; see the log of this step"
+        exit 1
+    fi
+done
 node tests/query-budget/growth.mjs compare "$OUT/growth-small.json" "$OUT/growth-large.json" \
     $((LARGE - SMALL)) $((LARGE - SMALL)) $((LARGE - SMALL)) | tee "$OUT/growth.txt"
 status=${PIPESTATUS[0]}

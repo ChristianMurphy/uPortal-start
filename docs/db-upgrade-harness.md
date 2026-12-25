@@ -249,8 +249,9 @@ index IDX_UP_LAYOUT_STRUCT__USER on UP_LAYOUT_STRUCT(USER_ID) MOD-D12
 ```
 
 `dbVerify` takes the index out of the run's snapshot and compares the rest as before. A listed index
-that the run doesn't have, or has on other columns, reads `NOT FOUND` and fails the run. An index
-that isn't listed is still drift.
+that the run doesn't have, or has on other columns, reads `NOT FOUND` and fails the run. So does one
+that the baseline already has, so remove the line when a new baseline is recorded. An index that
+isn't listed is still drift.
 
 MySQL and MariaDB create an index for each foreign key, and drop it when a declared index has the
 same columns. The report then says which index of the baseline the new one replaces. HSQLDB keeps both.
