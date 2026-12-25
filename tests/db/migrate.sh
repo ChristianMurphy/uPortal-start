@@ -157,13 +157,15 @@ expect_raw_events() {  # expect_raw_events <count> <when>: how many the target h
 migrate_raw_events_apart() {
     # The aggregator's position in the middle of the events that the API specs left, so that both
     # runs have some, whatever the portal had counted when it stopped
-    local all recent middle purged long_ago
+    local all recent middle purged long_ago older
     all=$(dbsql "$SOURCE" "SELECT COUNT(*) FROM up_raw_events") || return 1
     middle=$(dbsql "$SOURCE" "SELECT timestamp FROM up_raw_events ORDER BY timestamp LIMIT 1 OFFSET $((all / 2))") || return 1
     middle=${middle:0:19}
     purged=$(date -u -d "$middle UTC - 1 hour" '+%Y-%m-%d %H:%M:%S') || return 1
-    long_ago=$(date -u -d "$middle UTC - 10 days" '+%Y-%m-%d %H:%M:%S') || return 1
+    long_ago=$(date -u -d "$middle UTC - 30 days" '+%Y-%m-%d %H:%M:%S') || return 1
     raw_events_status "$SOURCE" AGGREGATION "$middle" || return 1
+    # The copy takes the source's purgeDelay from these two dates
+    raw_events_status "$SOURCE" PURGING "$long_ago" || return 1
     recent=$(dbsql "$SOURCE" "SELECT COUNT(*) FROM up_raw_events WHERE timestamp >= '$middle'") || return 1
     echo "$all raw events in the source, $recent of them from $middle on"
     if [ "$recent" -eq 0 ] || [ "$recent" -ge "$all" ]; then
@@ -172,12 +174,13 @@ migrate_raw_events_apart() {
     fi
     migrate -PdbMigrateClearTarget '-PdbMigrateArgs=--raw-events recent' || return 1
     expect_raw_events "$recent" "after the first run" || return 1
+    older="--raw-events older --raw-events-before ${middle/ /T}"
     # A purgeDelay of an hour: the portal is about to delete the older events
     raw_events_status "$TARGET" PURGING "$purged" || return 1
-    migrate '-PdbMigrateArgs=--raw-events older' || return 1
+    migrate "-PdbMigrateArgs=$older" || return 1
     expect_raw_events "$recent" "after the second run with a short purgeDelay" || return 1
     raw_events_status "$TARGET" PURGING "$long_ago" || return 1
-    migrate '-PdbMigrateArgs=--raw-events older' || return 1
+    migrate "-PdbMigrateArgs=$older" || return 1
     expect_raw_events "$all" "after the second run"
 }
 
