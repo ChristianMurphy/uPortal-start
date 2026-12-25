@@ -61,11 +61,13 @@ PY
 
     # An open page shows a change only when these caches have expired. The .incomplete ones hold the
     # answers from the time when the directory was away.
-    for cache in groups.GroupMemberImpl.parentGroups groups.EntityGroupImpl.children \
-        layout.dlm.LAYOUT_CACHE; do
-        for region in "org.apereo.portal.$cache" "org.apereo.portal.$cache.incomplete"; do
-            sed -i "/^org.apereo.portal.cache.region.$region=/d" "$properties"
-            echo "org.apereo.portal.cache.region.$region=ttl=$refresh" >> "$properties"
+    for region in org.apereo.portal.groups.GroupMemberImpl.parentGroups \
+        org.apereo.portal.groups.EntityGroupImpl.children \
+        org.apereo.portal.layout.dlm.LAYOUT_CACHE \
+        org.apereo.services.persondir.USER_INFO.merged; do
+        for name in "$region" "$region.incomplete"; do
+            sed -i "/^org.apereo.portal.cache.region.$name=/d" "$properties"
+            echo "org.apereo.portal.cache.region.$name=ttl=$refresh" >> "$properties"
         done
     done
 

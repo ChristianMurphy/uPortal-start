@@ -183,13 +183,14 @@ fault turn the first test red, take the person out of the group: delete the memb
 with `personGroupsFrom=memberOf` both the direct and the group-in-group tab go together.
 
 The tests under "the directory changes while the portal runs" run nightly, in the job "SmartLDAP groups,
-live changes: hsqldb". A person joins and leaves a group, and slapd stops and starts.
-`tests/directory/openldap/control.mjs` runs slapd and changes it when the spec asks. `LDAP_REFRESH`
-makes the portal forget the groups after 5 seconds. To run these tests yourself:
+live changes: hsqldb". A person joins and leaves a group, slapd stops and starts, and its answers hang,
+are slow or are cut. `tests/directory/openldap/control.mjs` runs slapd and a proxy to it, and changes
+them when the spec asks. `LDAP_REFRESH` makes the portal forget the groups after 5 seconds. To run these
+tests yourself:
 
 ```console
     $ node tests/directory/openldap/control.mjs /tmp/slapd 1390 1392 portal &
-    $ LDAP_USER="cn=portal,dc=example,dc=edu" LDAP_REFRESH=5 \
+    $ LDAP_URL=ldap://localhost:1391 LDAP_USER="cn=portal,dc=example,dc=edu" LDAP_REFRESH=5 \
           tests/directory/configure.sh .gradle/tomcat members
     $ ./gradlew tomcatStop tomcatStart
     $ SMARTLDAP_DIRECTORY=1 SLAPD_CONTROL_URL=http://localhost:1392/ \
