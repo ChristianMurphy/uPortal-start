@@ -17,7 +17,7 @@
   <dlm:fragment name="Test grouper lab" ownerID="test-grouper-lo" precedence="35">
     <dlm:audience evaluatorFactory="org.apereo.portal.layout.dlm.providers.GroupMembershipEvaluatorFactory">
       <paren mode="OR">
-        <attribute mode="deepMemberOf" name="Test Grouper Lab"/>
+        <attribute mode="deepMemberOf" name="test:lab"/>
       </paren>
     </dlm:audience>
   </dlm:fragment>
