@@ -18,7 +18,7 @@ the others. The nightly run is the schedule or a manual run with
 | Workflow | Push to a workstream branch | Manual run on a workstream branch | Integration branch, staging branch | Nightly |
 | --- | --- | --- | --- | --- |
 | `CI` | Linux with Temurin, one cell | Linux and Windows with Temurin | Linux and Windows with Temurin | Those, plus Linux with Zulu and Corretto, and macOS with Temurin |
-| `Integration` | Doesn't run | The uPortal build, Playwright on HSQLDB (local login, and the auth specs with CAS), the harness and Playwright on PostgreSQL 18, the two-node cluster, the query budgets, one G-migrate pair | Everything on the left, the harness on every 6.0 database, Playwright on MariaDB 12.3, the small G-migrate set | Also MySQL 9.7 and the wide G-migrate set, at most 6 pairs at once |
+| `Integration` | Doesn't run | The uPortal build, Playwright on HSQLDB (local login, and the auth specs with CAS and with sessions in Valkey), the harness and Playwright on PostgreSQL 18, the two-node cluster, the query budgets, one G-migrate pair | Everything on the left, the harness on every 6.0 database, Playwright on MariaDB 12.3, the small G-migrate set | Also MySQL 9.7, the specs of sessions in Valkey and in Redis (`redis-sessions.md`), and the wide G-migrate set, at most 6 pairs at once |
 | `G-index` | Doesn't run | PostgreSQL 18 at scale 0.01, then the seeded faults | The same | PostgreSQL 18 and MariaDB 12.3 at scale 0.05 |
 | `Migration equivalence` | Doesn't run | PostgreSQL 18 in place and one copy | HSQLDB, PostgreSQL 18 and MariaDB 12.3 in place, two copies | Every runtime server in place, a copy from and into every vendor |
 | `HTTP replay` | Doesn't run | The replay against 5.17 | Every push | Not scheduled |
