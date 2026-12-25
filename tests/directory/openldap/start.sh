@@ -17,6 +17,7 @@ schemadir=$(for d in /etc/ldap/schema /etc/openldap/schema; do [ -d "$d" ] && ec
 : "${modulepath:?slapd modules not found}" "${schemadir:?slapd schema not found}"
 
 rm -rf "$work"; mkdir -p "$work/data"
+touch "$work/tls.conf" # control.mjs fills it for secure-ldap.spec.ts
 cat > "$work/slapd.conf" <<CONF
 include $schemadir/core.schema
 include $schemadir/cosine.schema
@@ -24,6 +25,7 @@ include $schemadir/inetorgperson.schema
 include $schemadir/nis.schema
 pidfile $work/slapd.pid
 argsfile $work/slapd.args
+include $work/tls.conf
 modulepath $modulepath
 moduleload back_mdb
 moduleload memberof

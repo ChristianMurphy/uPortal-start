@@ -564,13 +564,14 @@ jobs:
 
   # The tests of smartldap-groups.spec.ts that change the directory while the portal runs, nightly:
   # a person joins and leaves a group, slapd stops and starts, and its answers hang, are slow or are
-  # cut. openldap/control.mjs runs slapd and a proxy to it.
+  # cut. openldap/control.mjs runs slapd and a proxy to it. Then secure-ldap.spec.ts, with ldaps and
+  # with StartTLS.
   smartldap-dynamic:
     name: "SmartLDAP groups, live changes: hsqldb"
     needs: uportal
     if: ${{ needs.uportal.outputs.set == 'nightly' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       SMARTLDAP_DIRECTORY: "1"
       SLAPD_CONTROL_URL: http://localhost:1392/
@@ -663,6 +664,28 @@ jobs:
           npx playwright test --config=tests/uportal-pw.config.ts --workers=1 \
             -g "directory changes while the portal runs" \
             tests/directory/smartldap-groups.spec.ts
+      # slapd makes the certificates before Tomcat starts, because Java reads trust.p12 only once
+      - name: Run the specs with ldaps and with StartTLS
+        env:
+          SECURE_LDAP: "1"
+          LDAP_TRUST: ${{ runner.temp }}/slapd/tls/trust.p12
+        run: |
+          set -euo pipefail
+          curl -sf -X POST "${SLAPD_CONTROL_URL}certificate/good"
+          for kind in ldaps starttls; do
+            ./gradlew -i tomcatStop
+            case "$kind" in
+              ldaps) export LDAP_URL=ldaps://localhost:1636 LDAP_STARTTLS= ;;
+              starttls) export LDAP_URL=ldap://localhost:1390 LDAP_STARTTLS=1 ;;
+            esac
+            tests/directory/configure.sh .gradle/tomcat members
+            ./gradlew -i tomcatStart
+            .github/scripts/wait-for-portlets.sh
+            echo "== $kind"
+            PLAYWRIGHT_HTML_OUTPUT_DIR="$PWD/playwright-report/$kind" npx playwright test \
+              --config=tests/uportal-pw.config.ts --workers=1 --output="$PWD/test-results/$kind" \
+              tests/directory/secure-ldap.spec.ts
+          done
       - name: Logs of the control process
         if: always()
         run: cat build/control.log || true

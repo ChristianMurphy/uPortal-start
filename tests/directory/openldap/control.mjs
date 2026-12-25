@@ -1,4 +1,4 @@
-// Runs slapd for the nightly tests of smartldap-groups.spec.ts:
+// Runs slapd for the nightly tests of smartldap-groups.spec.ts and secure-ldap.spec.ts:
 //
 //   node tests/directory/openldap/control.mjs <work directory> [ldap port] [control port] [password] [proxy port]
 //
@@ -13,12 +13,16 @@
 //   POST /answers/hang   it accepts connections and keeps the answers back
 //   POST /answers/slow   each answer takes half a second longer
 //   POST /answers/cut    it closes the connection in the middle of an answer
+//   POST /certificate/<name>  starts slapd again with that certificate of certificates.sh: good,
+//                        unknown, wrong-host or expired. slapd then also listens for ldaps on port
+//                        1636, and refuses a password on a connection that isn't encrypted
 //
 // A spec reads the control address from SLAPD_CONTROL_URL. Stop it with Ctrl-C.
 
 /* global console, process, setTimeout */
 
 import { execFile, spawn } from "node:child_process";
+import { writeFile } from "node:fs/promises";
 import http from "node:http";
 import net from "node:net";
 import path from "node:path";
@@ -106,11 +110,37 @@ async function startSlapd() {
   if (slapdPid !== null) return; // already running
   spawn(
     "/usr/sbin/slapd",
-    ["-f", path.join(work, "slapd.conf"), "-h", `ldap://${host}:${ldapPort}/`],
+    ["-f", path.join(work, "slapd.conf"), "-h", listeners.join(" ")],
     { stdio: ["ignore", "ignore", "inherit"] },
   );
   await ldapReady();
   slapdPid = await readPid();
+}
+
+const listeners = [`ldap://${host}:${ldapPort}/`];
+let certificatesMade = false;
+
+async function useCertificate(name) {
+  const directory = path.join(work, "tls");
+  if (!certificatesMade) {
+    await run("bash", [
+      path.join(import.meta.dirname, "certificates.sh"),
+      directory,
+    ]);
+    listeners.push(`ldaps://${host}:1636/`);
+    certificatesMade = true;
+  }
+  await stopSlapd();
+  await writeFile(
+    path.join(work, "tls.conf"),
+    [
+      `TLSCertificateFile ${path.join(directory, `${name}.crt`)}`,
+      `TLSCertificateKeyFile ${path.join(directory, `${name}.key`)}`,
+      "security simple_bind=128",
+      "",
+    ].join("\n"),
+  );
+  await startSlapd();
 }
 
 async function stopSlapd() {
@@ -211,6 +241,10 @@ const actions = {
   "/answers/hang": () => answer("hang"),
   "/answers/slow": () => answer("slow"),
   "/answers/cut": () => answer("cut"),
+  "/certificate/good": () => useCertificate("good"),
+  "/certificate/unknown": () => useCertificate("unknown"),
+  "/certificate/wrong-host": () => useCertificate("wrong-host"),
+  "/certificate/expired": () => useCertificate("expired"),
   "/member/add": () => member("add"),
   "/member/remove": () => member("delete"),
   "/stop": () => stopSlapd(),

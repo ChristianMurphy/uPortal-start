@@ -22,10 +22,20 @@ refresh="${LDAP_REFRESH:-30}"
 
 cp "$here/directoryContext.xml" "$webapp/properties/contextOverrides/"
 
-grep -q '^ldap.defaultLdapContext.url=' "$properties" ||
+# For secure-ldap.spec.ts. LDAP_TRUST is a PKCS12 file with the CAs that Tomcat's Java trusts, in place
+# of its own. LDAP_STARTTLS=1 encrypts an ldap:// address with StartTLS.
+rm -f "$webapp/properties/contextOverrides/startTlsContext.xml"
+[ -z "${LDAP_STARTTLS:-}" ] || cp "$here/startTlsContext.xml" "$webapp/properties/contextOverrides/"
+sed -i '/javax.net.ssl.trustStore/d' "$tomcat/bin/setenv.sh"
+[ -z "${LDAP_TRUST:-}" ] ||
+    echo "CATALINA_OPTS=\"\$CATALINA_OPTS -Djavax.net.ssl.trustStore=$LDAP_TRUST -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=changeit\"" \
+        >> "$tomcat/bin/setenv.sh"
+
+sed -i '/^ldap.defaultLdapContext.url=/d' "$properties"
+echo "ldap.defaultLdapContext.url=$ldapUrl" >> "$properties"
+grep -q '^ldap.defaultLdapContext.baseDn=' "$properties" ||
     cat >> "$properties" <<P
 
-ldap.defaultLdapContext.url=$ldapUrl
 ldap.defaultLdapContext.baseDn=dc=example,dc=edu
 ldap.defaultLdapContext.user=$ldapUser
 ldap.defaultLdapContext.password=$ldapPassword

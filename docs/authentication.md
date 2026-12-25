@@ -212,6 +212,25 @@ for them. A sign-in empties the caches of that person, for their open sessions t
 attributes are cached for 15 minutes, the groups of a person for 5 minutes and the layout for 2 hours,
 or until nobody has read it for 15 minutes.
 
+The same job checks encrypted connections with `tests/directory/secure-ldap.spec.ts`, once with an
+`ldaps://` address and once with StartTLS. slapd refuses each password on a connection that isn't encrypted.
+With a certificate that the portal trusts, a person signs in. If the certificate is from an unknown CA, for
+another host or expired, the portal refuses the connection and `portal.log` has the reason. To run it
+yourself, with `control.mjs` running as above:
+
+```console
+    $ curl -X POST http://localhost:1392/certificate/good
+    $ LDAP_URL=ldaps://localhost:1636 LDAP_USER="cn=portal,dc=example,dc=edu" LDAP_REFRESH=5 \
+          LDAP_TRUST=/tmp/slapd/tls/trust.p12 tests/directory/configure.sh .gradle/tomcat members
+    $ ./gradlew tomcatStop tomcatStart
+    $ SECURE_LDAP=1 SLAPD_CONTROL_URL=http://localhost:1392/ \
+          npx playwright test --config=tests/uportal-pw.config.ts tests/directory/secure-ldap.spec.ts
+```
+
+For StartTLS, use `LDAP_URL=ldap://localhost:1390 LDAP_STARTTLS=1`. uPortal has no setting for StartTLS.
+`tests/directory/startTlsContext.xml` shows the beans that a site needs for it. `ldaps://` needs only the
+address and a CA that Java trusts.
+
 `tests/grouper` checks that a Grouper group gives its members a tab, that people who are removed lose
 it, and that people can still sign in while Grouper hangs. The portal talks to
 `tests/grouper/grouper-ws.mjs`, a small program that answers like Grouper's web services, so this
