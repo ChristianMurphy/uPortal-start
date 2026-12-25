@@ -58,6 +58,10 @@ async function requestReset(page: Page, username: string): Promise<void> {
     .getByRole("textbox", { name: "Username", exact: true })
     .fill(username);
   await page.getByRole("button", { name: "Reset", exact: true }).click();
+  // The click can return before the portal has the request. This page comes after it.
+  await expect(
+    page.getByRole("heading", { name: "Check your email" }),
+  ).toBeVisible();
   await waitForPortalRequestsToSettle(page);
 }
 

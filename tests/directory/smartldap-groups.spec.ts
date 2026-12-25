@@ -152,6 +152,25 @@ async function tabNames(request: APIRequestContext): Promise<string[]> {
   return tabs.map((tab) => tab.name);
 }
 
+/** The names of all tabs that the pages of the next milliseconds have, asked each second. */
+async function tabNamesFor(
+  request: APIRequestContext,
+  milliseconds: number,
+): Promise<string[]> {
+  const names: string[] = [];
+  const end = Date.now() + milliseconds;
+  await expect
+    .poll(
+      async () => {
+        names.push(...(await tabNames(request)));
+        return Date.now();
+      },
+      { timeout: 3 * milliseconds, intervals: [1000] },
+    )
+    .toBeGreaterThan(end);
+  return names;
+}
+
 /*
  * These change the directory while the portal runs. They need openldap/control.mjs, and a portal
  * that configure.sh set up with a short LDAP_REFRESH. They run nightly.
@@ -174,6 +193,8 @@ test.describe("the directory changes while the portal runs", () => {
 
   /** For a change to show, with LDAP_REFRESH=5. About 11 s was seen. */
   const WITHIN = 30_000;
+  /** For the caches of a page to expire one after the other, with LDAP_REFRESH=5. */
+  const ALL_EXPIRED = 12_000;
   /** For one page while the directory is away. The portal gives a directory up after 10 s. */
   const NO_HANG = 15_000;
 
@@ -215,6 +236,8 @@ test.describe("the directory changes while the portal runs", () => {
         await joined.dispose();
       }
     } finally {
+      // The other tests expect ldapstaff in no group
+      await control(open, "member/remove");
       await open.dispose();
     }
   });
@@ -250,7 +273,8 @@ test.describe("the directory changes while the portal runs", () => {
         )
         .not.toContain("SmartChem");
       expect(slowest, "no page waits for the directory").toBeLessThan(NO_HANG);
-      const without = await tabNames(other);
+      // The first pages can still be from the caches, so ask until the portal has made new ones
+      const without = await tabNamesFor(other, ALL_EXPIRED);
       expect(without, "the page still works").toContain("Welcome");
       expect(without, "no tab for a non-member").not.toContain("SmartChem");
 
@@ -269,4 +293,71 @@ test.describe("the directory changes while the portal runs", () => {
       await other.dispose();
     }
   });
+
+  // The LDAP timeouts can add up in one sign-in. About 16 s was seen.
+  const GIVEN_UP = 30_000;
+
+  /** Tries to sign in, and returns the user of the session. */
+  async function userAfterSignIn(
+    request: APIRequestContext,
+    username: string,
+    password: string,
+  ): Promise<string> {
+    const response = await request.get<unknown>(
+      `${config.url}Login?userName=${username}&password=${password}`,
+      { timeout: GIVEN_UP },
+    );
+    expect(response.status()).toBe(200);
+    const layout = await request.get<{ user: string }>(LAYOUT_JSON);
+    const { user } = await layout.json();
+    return user;
+  }
+
+  // Not here: guests. While the directory hangs, they wait for each other.
+  for (const { answers, user, takes } of [
+    { answers: "hang", user: "guest", takes: 3000 },
+    { answers: "cut", user: "guest", takes: 0 },
+    { answers: "slow", user: faculty.username, takes: 2000 },
+  ]) {
+    test(`a sign-in and an open page get through answers that ${answers}`, async ({
+      playwright,
+    }) => {
+      const open = await playwright.request.newContext();
+      const fresh = await playwright.request.newContext();
+      try {
+        await ldapSignIn(open, faculty);
+        expect(await tabNames(open)).toContain("SmartChem");
+
+        await control(fresh, `answers/${answers}`);
+        expect(
+          await userAfterSignIn(fresh, faculty.username, "wrong"),
+          "a wrong password",
+        ).toBe("guest");
+        const start = Date.now();
+        expect(
+          await userAfterSignIn(fresh, faculty.username, faculty.password),
+          "the right password",
+        ).toBe(user);
+        expect(
+          Date.now() - start,
+          "the directory held the sign-in up",
+        ).toBeGreaterThanOrEqual(takes);
+        const page = await open.get<unknown>(config.url, { timeout: GIVEN_UP });
+        expect(page.status(), "the open page").toBe(200);
+        expect(await tabNames(open)).toContain("Welcome");
+
+        // No restart of the portal
+        await control(fresh, "answers/pass");
+        await expect
+          .poll(async () => tabNames(open), { timeout: WITHIN })
+          .toContain("SmartChem");
+        await ldapSignIn(fresh, faculty);
+        expect(await tabNames(fresh)).toContain("SmartChem");
+      } finally {
+        await control(open, "answers/pass");
+        await open.dispose();
+        await fresh.dispose();
+      }
+    });
+  }
 });

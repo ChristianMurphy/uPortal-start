@@ -17,7 +17,7 @@
     <title>Grouper Lab notes</title>
     <name>Grouper Lab notes</name>
     <fname>test-grouper-notes</fname>
-    <desc>Only for the Grouper group Test Grouper Lab.</desc>
+    <desc>Only for the Grouper group test:lab.</desc>
     <type>CMS</type>
     <timeout>10000</timeout>
     <portlet-descriptor>
@@ -25,10 +25,10 @@
         <ns2:portletName>cms</ns2:portletName>
     </portlet-descriptor>
     <category>Demonstration</category>
-    <group>Test Grouper Lab</group>
+    <group>test:lab</group>
     <permissions>
         <permission system="UP_PORTLET_SUBSCRIBE" activity="BROWSE">
-            <group>Test Grouper Lab</group>
+            <group>test:lab</group>
         </permission>
     </permissions>
     <portlet-preference>

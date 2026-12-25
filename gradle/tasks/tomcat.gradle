@@ -54,14 +54,18 @@ dependencies {
  * Used by tasks in this file to avoid trying to start the Tomcat service twice, etc.
  */
 private boolean verifyTomcatState(Project project, boolean verifyRunning) {
-    project.ant {
-        condition(property: 'tomcatIsRunning', value: true, else: false) {
-            socket(server: 'localhost', port: project.tomcatHttpPort)
-        }
-        if (Boolean.valueOf(tomcatIsRunning) != verifyRunning) {
-            logger.lifecycle("The embedded Tomcat servlet container ${verifyRunning ? 'is not currently' : 'is already'} running; nothing to do")
-            throw new StopExecutionException()
-        }
+    // Not in an Ant property: that keeps its first value for the whole build, so tomcatStart after
+    // tomcatStop took the Tomcat that had just stopped for running and started nothing
+    boolean running
+    try {
+        new Socket('localhost', project.tomcatHttpPort as int).close()
+        running = true
+    } catch (IOException ignored) {
+        running = false
+    }
+    if (running != verifyRunning) {
+        logger.lifecycle("The embedded Tomcat servlet container ${verifyRunning ? 'is not currently' : 'is already'} running; nothing to do")
+        throw new StopExecutionException()
     }
 }
 

@@ -183,13 +183,14 @@ fault turn the first test red, take the person out of the group: delete the memb
 with `personGroupsFrom=memberOf` both the direct and the group-in-group tab go together.
 
 The tests under "the directory changes while the portal runs" run nightly, in the job "SmartLDAP groups,
-live changes: hsqldb". A person joins and leaves a group, and slapd stops and starts.
-`tests/directory/openldap/control.mjs` runs slapd and changes it when the spec asks. `LDAP_REFRESH`
-makes the portal forget the groups after 5 seconds. To run these tests yourself:
+live changes: hsqldb". A person joins and leaves a group, slapd stops and starts, and its answers hang,
+are slow or are cut. `tests/directory/openldap/control.mjs` runs slapd and a proxy to it, and changes
+them when the spec asks. `LDAP_REFRESH` makes the portal forget the groups after 5 seconds. To run these
+tests yourself:
 
 ```console
     $ node tests/directory/openldap/control.mjs /tmp/slapd 1390 1392 portal &
-    $ LDAP_USER="cn=portal,dc=example,dc=edu" LDAP_REFRESH=5 \
+    $ LDAP_URL=ldap://localhost:1391 LDAP_USER="cn=portal,dc=example,dc=edu" LDAP_REFRESH=5 \
           tests/directory/configure.sh .gradle/tomcat members
     $ ./gradlew tomcatStop tomcatStart
     $ SMARTLDAP_DIRECTORY=1 SLAPD_CONTROL_URL=http://localhost:1392/ \
@@ -198,18 +199,68 @@ makes the portal forget the groups after 5 seconds. To run these tests yourself:
           tests/directory/smartldap-groups.spec.ts
 ```
 
+With `memberOf` in place of `members`, the same tests check the other way. On Ubuntu, AppArmor lets slapd
+use only the system's directories. If it can't start, run
+`sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.slapd` first, as the job does.
+
+With the same setup, `tests/directory/smartldap-admin.spec.ts` uses a SmartLDAP group in the admin pages. An
+administrator finds it by its `cn` or DN, can't change it, and gives it a portlet and a permission. The
+group page says "No Members" unless `ldap.smartLdap.displayPersonMembers` is `true`.
+
+A portal that starts while the directory is away doesn't know the SmartLDAP groups yet.
+`tests/directory/smartldap-restart.spec.ts` checks that an administrator can save a portlet then, and that
+the group still has it afterwards. Run it with `SMARTLDAP_RESTART=before`, stop Tomcat and slapd
+(`curl -X POST http://localhost:1392/stop`), start Tomcat, and run it with `SMARTLDAP_RESTART=after`.
+
+`tests/directory/large-directory.spec.ts` runs at night with 50,000 people, a group of 40,000 of them and
+2,000 courses in 100 departments. It needs `personGroupsFrom=members`, because slapd fills no `memberOf`
+when it loads so many people at once. To run it yourself:
+
+```console
+    $ node tests/directory/openldap/large-ldif.mjs > /tmp/large.ldif
+    $ LDAP_LDIF=/tmp/large.ldif tests/directory/openldap/start.sh /tmp/slapd-large 1490
+    $ LDAP_URL=ldap://localhost:1490 LDAP_USER="cn=reader,dc=example,dc=edu" LDAP_REFRESH=900 \
+          tests/directory/configure.sh .gradle/tomcat members
+    $ ./gradlew tomcatStop tomcatStart
+    $ LARGE_DIRECTORY=1 npx playwright test --config=tests/uportal-pw.config.ts \
+          tests/directory/large-directory.spec.ts
+```
+
 A site has longer times. With the default settings, a person gains or loses a tab after a change in the
-directory as follows (worked out from the settings, not measured):
+directory as follows (the first row's new sign-in is measured, the rest is worked out from the settings):
 
 | `personGroupsFrom` | At a new sign-in       | In an open session                 |
 | ------------------ | ---------------------- | ---------------------------------- |
 | `memberOf`         | at once                | after up to 2 hours and 20 minutes |
 | `members`          | after about 15 minutes | after up to 2 hours and 20 minutes |
 
-SmartLDAP reads the groups every 15 minutes (`groupsTreeRefreshIntervalSeconds`), when somebody next asks
-for them. A sign-in empties the caches of that person, for their open sessions too. Without one, the
-attributes are cached for 15 minutes, the groups of a person for 5 minutes and the layout for 2 hours,
-or until nobody has read it for 15 minutes.
+SmartLDAP reads the groups again when somebody asks for them after 15 minutes
+(`groupsTreeRefreshIntervalSeconds`). It does so in the background, so that first request still gets the
+old groups. If it is a sign-in, that session can keep them for as long as an open one. A group that is new
+in the directory needs this too, also with `memberOf`.
+
+A sign-in empties the caches of that person, for their open sessions too. Without one, the attributes are
+cached for 15 minutes, the groups of a person for 5 minutes and the layout for 2 hours, or until nobody
+has read it for 15 minutes.
+
+The same job checks encrypted connections with `tests/directory/secure-ldap.spec.ts`, once with an
+`ldaps://` address and once with StartTLS. slapd refuses each password on a connection that isn't encrypted.
+With a certificate that the portal trusts, a person signs in. If the certificate is from an unknown CA, for
+another host or expired, the portal refuses the connection and `portal.log` has the reason. To run it
+yourself, with `control.mjs` running as above:
+
+```console
+    $ curl -X POST http://localhost:1392/certificate/good
+    $ LDAP_URL=ldaps://localhost:1636 LDAP_USER="cn=portal,dc=example,dc=edu" LDAP_REFRESH=5 \
+          LDAP_TRUST=/tmp/slapd/tls/trust.p12 tests/directory/configure.sh .gradle/tomcat members
+    $ ./gradlew tomcatStop tomcatStart
+    $ SECURE_LDAP=1 SLAPD_CONTROL_URL=http://localhost:1392/ \
+          npx playwright test --config=tests/uportal-pw.config.ts tests/directory/secure-ldap.spec.ts
+```
+
+For StartTLS, use `LDAP_URL=ldap://localhost:1390 LDAP_STARTTLS=1`. uPortal has no setting for StartTLS.
+`tests/directory/startTlsContext.xml` shows the beans that a site needs for it. `ldaps://` needs only the
+address and a CA that Java trusts.
 
 `tests/grouper` checks that a Grouper group gives its members a tab, that people who are removed lose
 it, and that people can still sign in while Grouper hangs. The portal talks to

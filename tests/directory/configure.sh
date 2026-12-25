@@ -22,13 +22,25 @@ refresh="${LDAP_REFRESH:-30}"
 
 cp "$here/directoryContext.xml" "$webapp/properties/contextOverrides/"
 
-grep -q '^ldap.defaultLdapContext.url=' "$properties" ||
-    cat >> "$properties" <<P
+# For secure-ldap.spec.ts. LDAP_TRUST is a PKCS12 file with the CAs that Tomcat's Java trusts, in place
+# of its own. LDAP_STARTTLS=1 encrypts an ldap:// address with StartTLS.
+rm -f "$webapp/properties/contextOverrides/startTlsContext.xml"
+[ -z "${LDAP_STARTTLS:-}" ] || cp "$here/startTlsContext.xml" "$webapp/properties/contextOverrides/"
+sed -i '/javax.net.ssl.trustStore/d' "$tomcat/bin/setenv.sh"
+[ -z "${LDAP_TRUST:-}" ] ||
+    echo "CATALINA_OPTS=\"\$CATALINA_OPTS -Djavax.net.ssl.trustStore=$LDAP_TRUST -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=changeit\"" \
+        >> "$tomcat/bin/setenv.sh"
 
+sed -i '/^ldap.defaultLdapContext.\(url\|user\|password\)=/d' "$properties"
+cat >> "$properties" <<P
 ldap.defaultLdapContext.url=$ldapUrl
-ldap.defaultLdapContext.baseDn=dc=example,dc=edu
 ldap.defaultLdapContext.user=$ldapUser
 ldap.defaultLdapContext.password=$ldapPassword
+P
+grep -q '^ldap.defaultLdapContext.baseDn=' "$properties" ||
+    cat >> "$properties" <<P
+
+ldap.defaultLdapContext.baseDn=dc=example,dc=edu
 
 # changed-attribute.spec.ts waits for this. The default is 900.
 org.apereo.portal.cache.region.org.apereo.services.persondir.USER_INFO.merged=ttl=30
@@ -60,13 +72,14 @@ PY
     echo "ldap.smartLdap.groupsTreeRefreshIntervalSeconds=$refresh" >> "$properties"
 
     # An open page shows a change only when these caches have expired. The .incomplete ones hold the
-    # answers from the time when the directory was away.
-    for cache in groups.GroupMemberImpl.parentGroups groups.EntityGroupImpl.children \
-        layout.dlm.LAYOUT_CACHE; do
-        for region in "org.apereo.portal.$cache" "org.apereo.portal.$cache.incomplete"; do
-            sed -i "/^org.apereo.portal.cache.region.$region=/d" "$properties"
-            echo "org.apereo.portal.cache.region.$region=ttl=$refresh" >> "$properties"
-        done
+    # answers from the time when the directory was away, and are short in each test.
+    for region in org.apereo.portal.groups.GroupMemberImpl.parentGroups \
+        org.apereo.portal.groups.EntityGroupImpl.children \
+        org.apereo.portal.layout.dlm.LAYOUT_CACHE \
+        org.apereo.services.persondir.USER_INFO.merged; do
+        sed -i "/^org.apereo.portal.cache.region.$region\(.incomplete\)\?=/d" "$properties"
+        echo "org.apereo.portal.cache.region.$region=ttl=$refresh" >> "$properties"
+        echo "org.apereo.portal.cache.region.$region.incomplete=ttl=5" >> "$properties"
     done
 
     grep -q '^ldap.smartLdap.baseGroupDn=' "$properties" ||

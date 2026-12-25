@@ -3,7 +3,7 @@
 //   node tests/grouper/grouper-ws.mjs
 //
 // It answers the Grouper web services REST calls uPortal's GrouperEntityGroupStore makes, from an
-// in-memory picture of one group, "test:lab" (display name "Test Grouper Lab"), and whose members
+// in-memory picture of one group, "test:lab" (display name "test:Test Grouper Lab"), and whose members
 // it has. grouper-group.spec.ts changes that picture, or takes the server away, through a control
 // port:
 //
@@ -25,7 +25,7 @@ const CONTROL_PORT = 18644;
 const HOST = "127.0.0.1";
 
 const GROUP_NAME = "test:lab";
-const GROUP_DISPLAY = "Test Grouper Lab";
+const GROUP_DISPLAY = "test:Test Grouper Lab"; // with the folder, as Grouper has it
 
 const state = { members: new Set(["student"]), hanging: false };
 
@@ -33,7 +33,7 @@ function groupJson() {
   return {
     name: GROUP_NAME,
     displayName: GROUP_DISPLAY,
-    displayExtension: GROUP_DISPLAY,
+    displayExtension: "Test Grouper Lab",
     description: "a test lab",
     uuid: "lab-uuid",
     idIndex: "1",
@@ -75,11 +75,10 @@ const ws = http.createServer(async (req, res) => {
     return; // accept the connection and never answer
   }
   if (body.includes("WsRestFindGroupsRequest")) {
-    // Resolve the lab group only when the request names it, by key or display
-    // name. A lookup of any other name (a member subject, when the store asks
-    // whether a member is itself a group) must find nothing, or the group
+    // Grouper finds a group by its name only, not by its display name. A lookup of any other name (a
+    // member, when the store asks whether it is itself a group) must find nothing, or the group
     // would look like a member of itself.
-    const named = body.includes(GROUP_NAME) || body.includes(GROUP_DISPLAY);
+    const named = body.includes(GROUP_NAME);
     send(res, {
       WsFindGroupsResults: {
         resultMetadata: meta,

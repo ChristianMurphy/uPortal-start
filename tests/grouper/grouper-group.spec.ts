@@ -23,7 +23,7 @@ import { readFixtures } from "./fixtures.mjs";
  * A Grouper group decides who sees a DLM fragment's tab.
  *
  * The fragment "Test grouper lab" shows a tab named "Grouper Lab" to the deep members of the Grouper
- * group "Test Grouper Lab". grouper-ws.mjs stands in for Grouper with no Grouper and no network: it
+ * group "test:lab". grouper-ws.mjs stands in for Grouper with no Grouper and no network: it
  * answers the web services calls GrouperEntityGroupStore makes, says who the group's members are,
  * and lets this spec change the membership or make the server hang, through a control port.
  * configure.sh points a deployed portal at it, turns the service's own cache off, shortens the
@@ -221,6 +221,29 @@ test("a removed member can't open the group's portlet by its address any more", 
     .toBe(false);
 
   await setMember(MEMBER.username, true);
+});
+
+test("the export of the group's portlet can be imported again", async ({
+  request,
+}) => {
+  const response = await admin.get<unknown>(
+    `${config.url}api/entity/portlet-definition/test-grouper-notes`,
+  );
+  expect(response.status()).toBe(200);
+  const xml = await response.text();
+  // The portal shows the display name of the group, by which Grouper doesn't find it
+  expect(xml).toContain("<group>grouper.test:lab</group>");
+  expect(xml).not.toContain("Test Grouper Lab");
+
+  await importXml(admin, "exported.portlet-definition.xml", xml);
+
+  await setMember(MEMBER.username, true);
+  await loginViaApi(request, MEMBER);
+  expect(await opensNotes(request)).toBe(true);
+  const outsider = await newContext();
+  await loginViaApi(outsider, OUTSIDER);
+  expect(await opensNotes(outsider)).toBe(false);
+  await outsider.dispose();
 });
 
 test("sign-in stays quick while Grouper hangs, and the pause spares the next sign-in", async () => {
