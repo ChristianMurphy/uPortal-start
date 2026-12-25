@@ -199,18 +199,26 @@ tests yourself:
           tests/directory/smartldap-groups.spec.ts
 ```
 
+With `memberOf` in place of `members`, the same tests check the other way. On Ubuntu, AppArmor lets slapd
+use only the system's directories. If it can't start, run
+`sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.slapd` first, as the job does.
+
 A site has longer times. With the default settings, a person gains or loses a tab after a change in the
-directory as follows (worked out from the settings, not measured):
+directory as follows (the first row's new sign-in is measured, the rest is worked out from the settings):
 
 | `personGroupsFrom` | At a new sign-in       | In an open session                 |
 | ------------------ | ---------------------- | ---------------------------------- |
 | `memberOf`         | at once                | after up to 2 hours and 20 minutes |
 | `members`          | after about 15 minutes | after up to 2 hours and 20 minutes |
 
-SmartLDAP reads the groups every 15 minutes (`groupsTreeRefreshIntervalSeconds`), when somebody next asks
-for them. A sign-in empties the caches of that person, for their open sessions too. Without one, the
-attributes are cached for 15 minutes, the groups of a person for 5 minutes and the layout for 2 hours,
-or until nobody has read it for 15 minutes.
+SmartLDAP reads the groups again when somebody asks for them after 15 minutes
+(`groupsTreeRefreshIntervalSeconds`). It does so in the background, so that first request still gets the
+old groups. If it is a sign-in, that session can keep them for as long as an open one. A group that is new
+in the directory needs this too, also with `memberOf`.
+
+A sign-in empties the caches of that person, for their open sessions too. Without one, the attributes are
+cached for 15 minutes, the groups of a person for 5 minutes and the layout for 2 hours, or until nobody
+has read it for 15 minutes.
 
 The same job checks encrypted connections with `tests/directory/secure-ldap.spec.ts`, once with an
 `ldaps://` address and once with StartTLS. slapd refuses each password on a connection that isn't encrypted.
