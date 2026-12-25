@@ -33,6 +33,11 @@ import java.util.regex.Pattern
  * generators.txt (the backing object, increment, value, rows and max(id)) exactly. The entry is
  * found only when the baseline declares such definitions and this run declares none, and it is
  * drift if the baseline backs any ID with that table, because then IDs were allocated from it.
+ *
+ * It can also list an index that uPortal added, as "index <NAME> on <TABLE>(<COLUMN>,...) <MOD
+ * reference>". The comparison takes that index out of this run's snapshot. MySQL and MariaDB drop
+ * the index they made for a foreign key when a declared one has the same columns, so the
+ * baseline's index on those columns goes too when this run doesn't have it.
  */
 class SnapshotComparison {
 
@@ -127,6 +132,66 @@ class SnapshotComparison {
         }
     }
 
+    private static final Pattern INDEX_LINE = ~/^index\s+(\S+)\s+on\s+(\S+?)\(([^()\s]+)\)\s+(MOD-[A-Z]+\d+)$/
+
+    /** One "index <NAME> on <TABLE>(<COLUMN>,...) <MOD reference>" line of {@value #INTENDED_CHANGES}. */
+    static class IndexChange {
+        String name
+        String table
+        List<String> columns
+        String reference
+        boolean found
+        /** The baseline's index on the same columns that this run no longer has. */
+        String replaced
+
+        String describe() {
+            String what = "index ${name} on ${table}(${columns.join(',')}) (${reference})"
+            return "${what}: ${replaced ? "replaces ${replaced}, " : ''}${found ? 'found' : 'NOT FOUND'}"
+        }
+
+        /** Takes the index out of the [indexes] lines of schema.txt. */
+        void applyToNamed(List<String> baseline, List<String> current) {
+            String line = current.find { it.equalsIgnoreCase("${table} ${name} ${definition}") }
+            found = line != null
+            if (!found) return
+            current.remove(line)
+            String old = baseline.find { onSameColumns(it) && !current.contains(it) }
+            if (old != null) {
+                baseline.remove(old)
+                replaced = old.split(' ')[1]
+            }
+        }
+
+        /** The same for schema-normalized.txt, which has no names. Call it after applyToNamed. */
+        void applyToNormalized(List<String> baseline, List<String> current) {
+            if (!found) return
+            String line = "${table} ${definition}".toUpperCase(Locale.ROOT)
+            current.remove(line)
+            if (replaced) baseline.remove(line)
+        }
+
+        private String getDefinition() { return "(${columns.join(', ')})" }
+
+        private boolean onSameColumns(String line) {
+            String[] parts = line.split(' ', 3)
+            return parts.length == 3 && parts[0].equalsIgnoreCase(table) && parts[2].equalsIgnoreCase(definition)
+        }
+    }
+
+    /** Reads the "index <NAME> on <TABLE>(<COLUMN>,...) <MOD reference>" lines of {@value #INTENDED_CHANGES}. */
+    static List<IndexChange> readIndexChanges(File file) {
+        if (!file.file) return []
+        List<IndexChange> out = []
+        file.readLines('UTF-8').each { String raw ->
+            def m = raw.replaceFirst(/#.*$/, '').trim() =~ INDEX_LINE
+            if (m.matches()) {
+                out << new IndexChange(name: m.group(1), table: m.group(2), columns: m.group(3).split(',') as List,
+                        reference: m.group(4))
+            }
+        }
+        return out
+    }
+
     /**
      * Reads the "generators declared -table(<TABLE>) <MOD reference>" lines of
      * {@value #INTENDED_CHANGES}. A missing file means none.
@@ -150,12 +215,13 @@ class SnapshotComparison {
         List<IntendedChange> out = []
         file.readLines('UTF-8').eachWithIndex { String raw, int i ->
             String l = raw.replaceFirst(/#.*$/, '').trim()
-            if (!l || l ==~ DECLARATION_LINE) return
+            if (!l || l ==~ DECLARATION_LINE || l ==~ INDEX_LINE) return
             def m = l =~ INTENDED_LINE
             if (!m.matches() || (m.group(2) as long) == 0) {
                 throw new IllegalArgumentException("${file}:${i + 1}: expected '<TABLE> rows <+n|-n> <MOD-ID>' " +
-                        "with n other than 0, e.g. 'UP_PORTLET_TYPE rows +1 MOD-I134', or " +
-                        "'generators declared -table(<TABLE>) <MOD-ID>'; found '${raw}'")
+                        "with n other than 0, e.g. 'UP_PORTLET_TYPE rows +1 MOD-I134', " +
+                        "'generators declared -table(<TABLE>) <MOD-ID>' or " +
+                        "'index <NAME> on <TABLE>(<COLUMN>,...) <MOD-ID>'; found '${raw}'")
             }
             if (out.any { it.table.equalsIgnoreCase(m.group(1)) }) {
                 throw new IllegalArgumentException("${file}:${i + 1}: ${m.group(1)} is listed twice")
@@ -174,11 +240,13 @@ class SnapshotComparison {
     SequenceValues sequenceValues = SequenceValues.EXACT
     List<IntendedChange> intendedChanges = []
     List<DeclarationChange> declarationChanges = []
+    List<IndexChange> indexChanges = []
 
     static SnapshotComparison compare(File baselineDir, File currentDir, SequenceValues sequenceValues = SequenceValues.EXACT,
-                                      List<IntendedChange> intendedChanges = [], List<DeclarationChange> declarationChanges = []) {
+                                      List<IntendedChange> intendedChanges = [], List<DeclarationChange> declarationChanges = [],
+                                      List<IndexChange> indexChanges = []) {
         SnapshotComparison r = new SnapshotComparison(sequenceValues: sequenceValues, intendedChanges: intendedChanges,
-                declarationChanges: declarationChanges)
+                declarationChanges: declarationChanges, indexChanges: indexChanges)
         Released released = intendedChanges ? Released.of(new File(baselineDir, GENERATORS), intendedChanges) : new Released()
         FILES.each { String name ->
             File b = new File(baselineDir, name)
@@ -193,6 +261,12 @@ class SnapshotComparison {
             Map<String, List<String>> cs = sections(c.readLines('UTF-8'))
             if (name == GENERATORS && declarationChanges) {
                 bs = r.applyDeclarationChanges(bs, cs)
+            }
+            indexChanges.each { IndexChange change ->
+                List<String> baselineIndexes = bs.computeIfAbsent('[indexes]') { [] }
+                List<String> currentIndexes = cs.computeIfAbsent('[indexes]') { [] }
+                if (name == SCHEMA) change.applyToNamed(baselineIndexes, currentIndexes)
+                if (name == NORMALIZED) change.applyToNormalized(baselineIndexes, currentIndexes)
             }
             if (sequenceValues == SequenceValues.INVARIANT) {
                 if (name == GENERATORS) {
@@ -250,7 +324,8 @@ class SnapshotComparison {
 
     boolean isZeroDrift() {
         return missing.isEmpty() && FILES.every { removed[it].isEmpty() && added[it].isEmpty() } && renames.isEmpty() &&
-                invariantViolations.isEmpty() && intendedChanges.every { it.found } && declarationChanges.every { it.found }
+                invariantViolations.isEmpty() && intendedChanges.every { it.found } && declarationChanges.every { it.found } &&
+                indexChanges.every { it.found }
     }
 
     /** Counts each declaration change in both snapshots and removes it from the baseline's [entities] lines. */
@@ -305,6 +380,12 @@ class SnapshotComparison {
             out << "REMOVED GENERATOR DEFINITIONS (${INTENDED_CHANGES}, removed from the baseline before comparing): ".toString() +
                     (notFound ? "${notFound} of ${declarationChanges.size()} NOT FOUND" : "${declarationChanges.size()} found")
             declarationChanges.each { out << "~ ${it.describe()}".toString() }
+        }
+        if (indexChanges) {
+            int notFound = indexChanges.count { !it.found } as int
+            out << "ADDED INDEXES (${INTENDED_CHANGES}, left out before comparing): ".toString() +
+                    (notFound ? "${notFound} of ${indexChanges.size()} NOT FOUND" : "${indexChanges.size()} found")
+            indexChanges.each { out << "~ ${it.describe()}".toString() }
         }
         out << "RESULT: ${zeroDrift ? 'ZERO DRIFT' : 'DRIFT'}".toString()
         if (invariantViolations) {

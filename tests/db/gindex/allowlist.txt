@@ -13,13 +13,6 @@
 
 # --- Sequential scans ---------------------------------------------------------------------
 
-# Login and person lookups join UP_PERSON_ATTR on USER_DIR_ID, which has no index (R1)
-seq-scan up_person_attr@c9496142 vendor=postgres -- 6.0: R1 adds an index on UP_PERSON_ATTR (USER_DIR_ID); login loads the local account with its attributes
-seq-scan up_person_attr@ad4df2a9 vendor=postgres -- 6.0: R1 adds an index on UP_PERSON_ATTR (USER_DIR_ID); local account lookup by user name
-seq-scan up_person_dir@c9496142 vendor=postgres -- 6.0: R1; with tens of thousands of accounts and no index on UP_PERSON_ATTR (USER_DIR_ID) the planner hashes both tables for the login lookup
-seq-scan up_person_attr@42a6cbcc vendor=postgres -- 6.0: R1 adds an index on UP_PERSON_ATTR (USER_DIR_ID); lazy load of a local account's attributes
-seq-scan up_person_attr@4cacea15 vendor=postgres -- 6.0: R1 adds an index on UP_PERSON_ATTR (USER_DIR_ID); a local account loaded by id with its attributes (first seen in run 38183012200)
-seq-scan up_person_attr@ab76da34 vendor=postgres -- 6.0: R1 adds an index on UP_PERSON_ATTR (USER_DIR_ID); another form of the login query of c9496142
 # People search (search portlet, /api/v5-0/portal/search?type=people) matches lower(value) LIKE '%term%'
 seq-scan up_person_attr@5762a361 vendor=postgres -- 6.0: R6, the same people search; with hundreds of thousands of attribute rows the planner scans UP_PERSON_ATTR for the ATTR_NAME condition as well
 seq-scan up_person_attr_values@5762a361 vendor=postgres -- 6.0: R6, a leading-wildcard LIKE cannot use a btree; PostgreSQL gets a pg_trgm GIN index on lower(ATTR_VALUE), the other vendors keep the scan (search over local accounts only)
@@ -36,8 +29,6 @@ seq-scan up_event_session@da46a7a6 vendor=mariadb -- the event-session purge rea
 seq-scan up_event_session@7724b7fc vendor=postgres -- as up_event_session@da46a7a6 on MariaDB: the event-session purge reads sessions by LAST_ACCESSED; idx_up_event_session_date exists and the planner prefers a scan of the 1/20 table (run 38136856147); re-check at scale
 
 # Found by the nightly set (MariaDB 12.3 at 1/20 with the whole Playwright suite)
-seq-scan up_group@caba2338 vendor=mariadb -- 6.0: R12, the groups of a member: UP_GROUP_MEMBERSHIP has no index on MEMBER_KEY, so MariaDB reads all of UP_GROUP and probes the primary key
-seq-scan up_group@d4dc897a vendor=mariadb -- 6.0: R12, as up_group@caba2338 (with MEMBER_SERVICE)
 seq-scan up_group@ad0b3bcf vendor=mariadb -- 6.0: R13, group search by UPPER(GROUP_NAME) = UPPER(?) (groups manager); MariaDB's case-insensitive collation makes UPPER unnecessary there, a code change
 seq-scan up_group@8d7abba3 vendor=mariadb -- 6.0: R13, group search by UPPER(GROUP_NAME) LIKE UPPER(?) (groups manager)
 seq-scan up_user_layout@3c7b211d vendor=mariadb -- 6.0: R14, a user's layouts by USER_ID; the primary key is (LAYOUT_ID, USER_ID)
@@ -50,9 +41,6 @@ seq-scan up_portal_cookies@138a92be vendor=mariadb -- the expired-cookie purge w
 # Found by the first PostgreSQL CI runs with executed plans and the whole Playwright suite
 # (run 38100597244, PostgreSQL 18 at 1/100 and 1/20)
 seq-scan up_person_*@4712cf2b vendor=postgres -- a people-search variant (several attribute conditions), leading-wildcard LIKE (R6)
-seq-scan up_person_attr@291d7321 vendor=postgres -- 6.0: R1, the foreign-key check when an account is deleted (user administration)
-seq-scan up_group_membership@172462ac vendor=postgres -- 6.0: R12, the groups of a member; PostgreSQL 18 prefers a scan to skip-scanning the (GROUP_ID, ...) primary key
-seq-scan up_group_membership@19a1b6c3 vendor=postgres -- 6.0: R12, as up_group_membership@172462ac (with MEMBER_SERVICE)
 seq-scan up_group@708395f6 vendor=postgres -- 6.0: R13, group search by UPPER(GROUP_NAME) = UPPER(?) (groups manager)
 seq-scan up_group@23b1b30c vendor=postgres -- 6.0: R13, group search by UPPER(GROUP_NAME) LIKE UPPER(?) (groups manager)
 seq-scan up_user@c5a1238d vendor=postgres -- SELECT COUNT(USER_ID) FROM UP_USER counts every user by design (portal statistics); rare
@@ -70,7 +58,6 @@ seq-scan up_concurrent_user_aggr@65e78d0a vendor=postgres required -- 6.0: R4, a
 # The specs of the old admin pages run these for the first time (run 51270974039). The portal's
 # code for them hasn't changed.
 seq-scan up_person_attr_values@c0367b2f vendor=postgres -- 6.0: R6, the user search of User Administration with one condition, leading-wildcard LIKE
-seq-scan up_person_attr@b4c1b906 vendor=postgres -- 6.0: R1, the attributes of up to four accounts from one search, loaded together
 seq-scan up_portlet_layout_aggr@849a4829 vendor=postgres -- 6.0: R7, the groups that the Statistics portlet offers for its report on added portlets, read from the whole aggregation table
 
 # User Administration as an admin page (run 51293408287)
@@ -80,7 +67,6 @@ seq-scan up_person_dir@dfe68b9e vendor=mariadb -- as up_person_dir@d9d98f59 on P
 # --- Foreign keys without an index --------------------------------------------------------
 
 # 6.0 adds these: the parent rows are deleted in normal operation, or the column is a join key
-fk-no-index up_person_attr.* vendor=postgres -- 6.0: R1, UP_PERSON_ATTR (USER_DIR_ID) is the join key of every local-account lookup
 fk-no-index up_portlet_ent.* vendor=postgres -- 6.0: R2, deleting a portlet definition or a portlet entity's preferences checks UP_PORTLET_ENT (user-scale) on PORTLET_DEF_ID and PORTLET_PREFS_ID
 fk-no-index up_portlet_cookies.* vendor=postgres -- 6.0: R3, the hourly expired-cookie purge deletes portal cookies, and each delete checks UP_PORTLET_COOKIES on the portal cookie id
 fk-no-index up_login_event_aggr.fk_a0ytd5or6pogsgpiw2dwrekar vendor=postgres -- 6.0: R4, closing an interval deletes its UP_UNIQUE_STR row, which checks UNIQUE_STRINGS_ID here

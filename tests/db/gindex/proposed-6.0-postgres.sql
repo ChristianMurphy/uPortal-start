@@ -3,9 +3,7 @@
 --   tests/db/gindex/gindex.sh --reuse --ddl tests/db/gindex/proposed-6.0-postgres.sql postgres-18
 -- The R numbers are those of docs/developer/modernization/notes/g-index.md. In 6.0 these become
 -- @Index declarations (MOD-D11) with clean names; the names here are placeholders.
-
--- R1: every local-account lookup (login) joins UP_PERSON_ATTR on USER_DIR_ID
-CREATE INDEX up_person_attr_user_dir_idx ON up_person_attr (user_dir_id);
+-- R1 and R12 are missing here because 6.0 has them.
 
 -- R2: deleting a portlet definition or an entity's preferences checks UP_PORTLET_ENT
 CREATE INDEX up_portlet_ent_def_idx ON up_portlet_ent (portlet_def_id);
@@ -41,11 +39,6 @@ DROP INDEX idx_up_raw_events_server_id;
 DROP INDEX idx_up_raw_events_user_name;
 DROP INDEX idx_up_raw_events_err_aggr;
 DROP INDEX idx_up_raw_events_aggregated;
-
--- R12: "the groups of this member" (every login, every permission check) filters
--- UP_GROUP_MEMBERSHIP by MEMBER_KEY; its primary key leads with GROUP_ID, so MariaDB scans
--- UP_GROUP and PostgreSQL scans the membership table (or skip-scans the key)
-CREATE INDEX up_group_membership_member_idx ON up_group_membership (member_key, member_service, member_is_group);
 
 -- R13: the groups manager searches group names with UPPER(GROUP_NAME) = / LIKE UPPER(?)
 CREATE INDEX up_group_upper_name_idx ON up_group (upper(group_name) text_pattern_ops);
