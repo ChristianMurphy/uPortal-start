@@ -68,10 +68,10 @@
          APR (HTTP/AJP) Connector: /docs/apr.html
          Define a non-SSL/TLS HTTP/1.1 Connector on port 8080
     -->
-    <!-- uPortal sets maxParameterCount and maxPartCount explicitly.  Tomcat's own server.xml
-         lowers maxParameterCount to 1000, which large portal admin forms (e.g. the Permissions
-         Manager) can exceed;  10000 is Tomcat's built-in default and the value uPortal-start ran
-         with on Tomcat 8.5.  maxPartCount limits the parts of a multipart/form-data request (such
+    <!-- uPortal sets maxParameterCount and maxPartCount explicitly.  Tomcat 11's default for
+         maxParameterCount is 1000, which large portal admin forms (e.g. the permissions of a
+         portlet with hundreds of groups) can exceed;  10000 is the default of Tomcat 8.5 and 9.
+         Tomcat 11 answers 400 to a form over the limit.  maxPartCount limits the parts of a multipart/form-data request (such
          as an Import/Export upload);  Tomcat 8.5 had no such limit, and 50 is Tomcat 9's default. -->
     <Connector port="@tomcatHttpPort@" protocol="HTTP/1.1"
                connectionTimeout="20000"
