@@ -332,14 +332,14 @@ the credentials to the tool in files under `build/db-migrate/`, never on the com
 | Property | Tool option | Effect |
 | --- | --- | --- |
 | `-PdbMigrateClearTarget` | `--clear-target` | Delete the rows of every target table the copy loads (needed after `dataInit`) |
-| `-PdbMigrateArgs='--discard-target-changes'` | `--discard-target-changes` | With `-PdbMigrateClearTarget`, also delete the rows of a target whose portal has run after the source's. Only for a target with nothing to keep, such as in a rehearsal |
+| `-PdbMigrateArgs='--discard-target-changes'` | `--discard-target-changes` | With `-PdbMigrateClearTarget`, also delete the rows of a target whose copy has finished, or whose portal has run after the source's. Only for a target with nothing to keep, such as in a rehearsal |
 | `-PskipRawEvents` | `--skip-raw-events` | Do not copy `UP_RAW_EVENTS` (raw event history) |
 | `-PdbMigrateDryRun` | `--dry-run` | Plan, check and count rows only; don't write anything |
 | `-PdbMigrateVerifyOnly` | `--verify-only` | Compare a copied target with its source again |
 | `-PdbMigrateTargetProfile=6.0` | `--target-profile` | The target's schema version: `6.0` (the tool's default) or `5.17` |
 | `-PdbMigrateSourceZone=<zone>` | `--source-zone` | The IANA zone of the 5.17 portal's JVM, which a copy into 6.0 converts timestamps from (MOD-I141) |
-| `-PdbMigrateArgs='--resume'` | `--resume` | Go on with a copy that stopped. It keeps the tables and parts that are finished and copies the others. Everything is verified. Leave out `-PdbMigrateClearTarget`. It deletes what differs from the source, so it refuses a target that a portal has used |
-| `-PdbMigrateArgs='--raw-events recent'` | `--raw-events` | With everything else, copy only the raw events that the portal still has to count. `--raw-events older` with `--raw-events-before <the date that run printed>` copies the others afterwards, while 6.0 may run on the target |
+| `-PdbMigrateArgs='--resume'` | `--resume` | Go on with a copy that stopped. It keeps the tables and parts that are finished and copies the others. Everything is verified. Leave out `-PdbMigrateClearTarget`. It deletes what differs from the source, so it refuses a target whose copy has finished or that a portal has used |
+| `-PdbMigrateArgs='--raw-events recent'` | `--raw-events` | With everything else, copy only the raw events that the portal still has to count. `--raw-events older` copies the others afterwards, while 6.0 may run on the target |
 | `-PdbMigrateArgs='...'` | anything | e.g. `--include`, `--exclude`, `--batch-size`, `--threads`, `--part-rows`, `--missing-lob skip-row` |
 | `-PdbMigrateHeap`, `-PdbMigrateVersion` | | JVM heap (default `512m`); tool version (default `uPortalVersion`) |
 
@@ -383,6 +383,11 @@ portal start, then copied with `-PdbMigrateClearTarget`; every table and generat
 | The same campus | MariaDB 12.3 | 113 / 16,870,724 | 163 s + 74 s | not run |
 | PostgreSQL 16, 1,000,000 synthetic raw events (one step per table) | MariaDB 12.3 | 1 / 1,000,000 | 148.5 s + 108.6 s, at most 94 MiB heap | not run |
 
+The tool adds a small table of its own to the target, `UP_DB_MIGRATE`. It says whether the first
+copy has finished, after which the tool refuses to copy over the target, and where that copy split
+the raw events. `dbSnapshot` and `dbVerify` leave the table out, so a migrated database is compared
+like a fresh one.
+
 uPortal's `docs/UPGRADING-6.0.md` has the plan for a large site ("Plan the copy of a large
 database"), with a practice run and times by size.
 
@@ -400,7 +405,8 @@ upgrades:
 4. `./gradlew dbMigrate -PsourceDbVendor=<source> -PtargetDbVendor=<target> -PdbMigrateClearTarget
    -PdbMigrateTargetProfile=6.0 -PdbMigrateSourceZone=UTC` must exit with 0: every table copied
    and verified, every generator positioned. The zone is UTC because the build under test filled
-   the source, and it stores the converted timestamps in UTC already (MOD-I141).
+   the source, and it stores the converted timestamps in UTC already (MOD-I141). The same command
+   without `--discard-target-changes` must then be refused, because the copy has finished.
    With `--raw-events` this takes three runs, as on a large site: `--raw-events recent`, then
    `older` with a target that has just purged (nothing is left to copy), and `older` again with one
    that keeps its events for longer. The script counts the raw events after each.
