@@ -442,6 +442,20 @@ tests/failing-portlet/deploy.sh .gradle/tomcat
 FAILING_PORTLET=required npx playwright test --config=tests/uportal-pw.config.ts tests/failing-portlet
 ```
 
+The specs in `tests/mail` follow the links in the portal's mails: the one for a forgotten password and the
+one to the contact of a new tenant. They need [GreenMail][], a mail server for tests, and are skipped without
+it. `start.sh` gets it from Maven Central and runs it on ports 3025 (SMTP) and 3080 (its API). The new tenant
+leaves fragments and groups in the database. Use a portal of your own, and run `./gradlew dataInit`
+afterwards, as above. GreenMail is under Apache 2.0, and its jar also has libraries under EPL 2.0 in it
+(Jersey, HK2 and Angus Mail). It is only downloaded for tests and isn't part of any build:
+
+```console
+tests/mail/configure.sh .gradle/tomcat                  # then start Tomcat again
+tests/mail/start.sh build/mail
+MAIL_API=http://127.0.0.1:3080 npx playwright test --config=tests/uportal-pw.config.ts tests/mail
+kill "$(cat build/mail/greenmail.pid)"
+```
+
 [Apereo uPortal]: https://www.apereo.org/projects/uportal
 [uPortal 5.0 Manual]: https://uPortal-Project.github.io/uPortal
 [Oracle JDK 21]: https://www.oracle.com/java/technologies/downloads/#java21
@@ -453,3 +467,4 @@ FAILING_PORTLET=required npx playwright test --config=tests/uportal-pw.config.ts
 [Maven Central]: https://search.maven.org/
 [HSQLDB]: http://hsqldb.org/
 [Playwright]: https://playwright.dev/
+[GreenMail]: https://greenmail-mail-test.github.io/greenmail/

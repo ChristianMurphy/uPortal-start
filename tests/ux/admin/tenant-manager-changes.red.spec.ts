@@ -33,8 +33,7 @@ import { TenantManagerPage } from "./pages/tenant-manager.page";
  * Known defect: removing a tenant can't delete its fragments and groups, because
  * the portal has no code that deletes those types. The report says so.
  *
- * Not covered: the mail with the administrator's first password, which needs
- * a mail server.
+ * tests/mail/mail.spec.ts covers the mail to the new administrator.
  */
 const REQUIRED_ORG =
   "Required; must match tenantOrg attribute of users in the tenancy";
