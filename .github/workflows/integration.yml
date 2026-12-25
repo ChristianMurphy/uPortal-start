@@ -1690,7 +1690,7 @@ jobs:
   # it needs passed.
   staged-mark:
     name: Record the pass for this tree
-    needs: [staged, uportal, playwright, playwright-cas, harness, playwright-database, migrate, cluster, query-budgets]
+    needs: [staged, uportal, playwright, smartldap, playwright-cas, harness, playwright-database, migrate, cluster, query-budgets]
     # The default condition, so without !cancelled(): it also refuses a job that got no runner,
     # whose result is neither 'failure' nor 'cancelled'
     if: ${{ needs.staged.outputs.mark == 'true' }}
