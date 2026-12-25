@@ -587,7 +587,7 @@ def visit_events(s, seed, day, v, start, user, server):
         e.update({"fname": r.choice(s.ref.popular), "windowState": "normal", "portletMode": "view",
                   "executionTimeNano": int(r.lognormvariate(16, 1)), "parameters": {}})
         if kind == "PortletResourceExecutionEvent":
-            e.update({"resourceId": "data", "usedBrowserCache": False, "usedPortalCache": False, "responseStatus": 200})
+            e.update({"resourceId": "data", "usedBrowserCache": False, "usedPortalCache": False})
         events.append((t, "org.apereo.portal.events." + kind, e))
     if r.random() < 0.3:
         t += dt.timedelta(seconds=r.uniform(1, 20))
