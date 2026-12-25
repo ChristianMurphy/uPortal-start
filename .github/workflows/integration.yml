@@ -424,6 +424,11 @@ jobs:
         env:
           FAILING_PORTLET: required
         run: npx playwright test --config=tests/uportal-pw.config.ts
+      # Last, because a removed tenant leaves its fragments and groups in the database
+      - name: Add, change and remove a tenant
+        env:
+          RUN_RED_SPECS: 1
+        run: npx playwright test --config=tests/uportal-pw.config.ts tenant-manager-changes
       - name: Show Tomcat startup errors
         if: failure()
         run: .github/scripts/tomcat-log-summary.sh

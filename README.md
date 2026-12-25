@@ -425,9 +425,9 @@ The intent is for Playwright installation and execution to be controlled by the 
 
 These tasks leave out the files called `*.red.spec.ts`. Most of them reproduce an open bug and fail until
 it is fixed. `tenant-manager-changes.red.spec.ts` passes, but a removed tenant leaves fragments and groups
-in the database. Run it after a change to Tenant Manager, to its templates or to the import and deletion of
-entities. Use a portal of your own, and run `./gradlew dataInit` afterwards, which replaces all of the
-portal's data:
+in the database. The integration workflow runs it last. Run it after a change to Tenant Manager, to its
+templates or to the import and deletion of entities. Use a portal of your own, and run `./gradlew dataInit`
+afterwards, which replaces all of the portal's data:
 
 ```console
 RUN_RED_SPECS=1 npx playwright test --config=tests/uportal-pw.config.ts tenant-manager-changes

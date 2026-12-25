@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { config } from "../../general-config";
 import {
@@ -6,7 +7,7 @@ import {
   sessionCsrfHeaders,
 } from "../utils/ux-general-utils";
 import { defect } from "../utils/known-defect";
-import { exportedAccount, importXml } from "../utils/local-account-utils";
+import { exportedAccount } from "../utils/local-account-utils";
 import { TenantManagerPage } from "./pages/tenant-manager.page";
 
 /*
@@ -25,45 +26,18 @@ import { TenantManagerPage } from "./pages/tenant-manager.page";
  * groups, users, fragments, portlets and permissions. Each change ends on a
  * report with the result of each step.
  *
- * Known defects:
- * - The templates name the group "Respondr Theme Users" and the portlet with
- *   the fname weather, and the quickstart has neither. Without them, adding a
- *   tenant aborts after most entities were imported. The tenant isn't listed
- *   then, so nobody can remove them. The spec imports an empty group and a
- *   portlet for administrators first.
- * - Removing a tenant can't delete its fragments and groups, because the
- *   portal has no code that deletes those types. The report says so.
+ * The templates may only name portlets that are in data/base, because a portal
+ * can go without the quickstart data. A missing one stops the import, and the
+ * tenant isn't created.
+ *
+ * Known defect: removing a tenant can't delete its fragments and groups, because
+ * the portal has no code that deletes those types. The report says so.
  *
  * Not covered: the mail with the administrator's first password, which needs
  * a mail server.
  */
 const REQUIRED_ORG =
   "Required; must match tenantOrg attribute of users in the tenancy";
-
-const THEME_GROUP = `<?xml version="1.0" encoding="UTF-8"?>
-<group script="classpath://org/jasig/portal/io/import-group_membership_v3-2.crn">
-  <name>Respondr Theme Users</name>
-  <entity-type>org.apereo.portal.security.IPerson</entity-type>
-  <creator>system</creator>
-  <description>Named by the tenant templates</description>
-  <children/>
-</group>`;
-const WEATHER = "weather";
-const WEATHER_PORTLET = `<?xml version="1.0" encoding="UTF-8"?>
-<portlet-definition xmlns="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:up="https://source.jasig.org/schemas/uportal" version="4.0">
-    <title>Weather</title>
-    <name>Weather</name>
-    <fname>${WEATHER}</fname>
-    <desc>Named by the tenant templates</desc>
-    <type>Portlet</type>
-    <timeout>5000</timeout>
-    <portlet-descriptor>
-        <up:webAppName>/SimpleContentPortlet</up:webAppName>
-        <up:portletName>cms</up:portletName>
-    </portlet-descriptor>
-    <category>Development</category>
-    <group>Portal Administrators</group>
-</portlet-definition>`;
 
 test.describe("Tenant Manager changes", () => {
   test.describe.configure({ timeout: 120_000 });
@@ -86,6 +60,18 @@ test.describe("Tenant Manager changes", () => {
     return response.text();
   }
 
+  /** The fnames of the portlets on the layout of one of the tenant's fragments. */
+  async function portletsOf(owner: string): Promise<string[]> {
+    const response = await admin.get<unknown>(
+      `${config.url}api/entity/fragment-layout/${owner}`,
+    );
+    expect(response.status()).toBe(200);
+    const layout = await response.text();
+    return [...layout.matchAll(/<channel [^>]*fname="([^"]+)"/g)].map(
+      ([, fname]) => fname ?? "",
+    );
+  }
+
   test.beforeEach(async ({ page, playwright }) => {
     admin = await playwright.request.newContext();
     await loginViaApi(admin, config.users.admin);
@@ -104,23 +90,13 @@ test.describe("Tenant Manager changes", () => {
   });
 
   test("adds, changes and removes a tenant", async ({ page }) => {
-    await importXml(
-      admin,
-      "Respondr_Theme_Users.group-membership.xml",
-      THEME_GROUP,
-    );
-    await importXml(
-      admin,
-      `${WEATHER}.portlet-definition.xml`,
-      WEATHER_PORTLET,
-    );
     const stamp = `${Date.now()}`.slice(-9);
     const name = `E2E Tenant ${stamp}`;
     // Made from the name, because the test leaves the field empty
     const fname = `e2e_tenant_${stamp}`;
     const contact = `e2e-tenant-admin-${stamp}`;
     const logo = `${fname}-logo`;
-    published.push(WEATHER, logo, `${fname}-skin`);
+    published.push(logo, `${fname}-skin`);
 
     const tenants = await TenantManagerPage.open(page);
     await tenants.add();
@@ -144,6 +120,19 @@ test.describe("Tenant Manager changes", () => {
     expect(await exportedAccount(admin, contact)).toContain(
       `<value>${contact}@example.org</value>`,
     );
+
+    // The group is imported before the account
+    expect(await exportedGroup(`${name} Administrators`)).toContain(
+      `<literal>${contact}</literal>`,
+    );
+    for (const owner of [`${fname}-lo`, `${fname}-respondr-lo`]) {
+      const portlets = await portletsOf(owner);
+      expect(portlets).toContain(logo);
+      for (const portlet of portlets.filter((p) => !p.startsWith(fname))) {
+        const file = `data/base/portlet-definition/${portlet}.portlet-definition.xml`;
+        expect(existsSync(file), file).toBe(true);
+      }
+    }
 
     await tenants.done();
     const row = tenants.tenant(name);
