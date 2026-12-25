@@ -7,9 +7,10 @@ name: Integration
 #      integration branch feat/uportal-6, else master; the job summary says which, MOD-I307)
 #      with the JDK its .sdkmanrc names and its own Gradle wrapper, and installs it into
 #      ~/.m2, which is uploaded as an artifact;
-#   2. runs the full Playwright suite on HSQLDB against that build, with local login, and the auth
-#      and proxy ticket specs with CAS (-PauthMode=cas, docs/authentication.md), and nightly the
-#      specs with CAS and an LDAP directory (tests/directory);
+#   2. runs the full Playwright suite on HSQLDB against that build, with local login and the
+#      portlet of tests/failing-portlet, and the auth and proxy ticket specs with CAS
+#      (-PauthMode=cas, docs/authentication.md), and nightly the specs with CAS and an LDAP
+#      directory (tests/directory);
 #   3. runs the database upgrade harness (tests/db/harness.sh --portal) on every 6.0 runtime
 #      database (MOD-D25), comparing with the baseline for the built version:
 #      tests/db/snapshots/5.17 (recorded from 5.17.10-SNAPSHOT) unless one for its
@@ -396,6 +397,9 @@ jobs:
         env:
           UPORTAL_VERSION: ${{ needs.uportal.outputs.version }}
         run: ls -l ".gradle/tomcat/webapps/uPortal/WEB-INF/lib/uPortal-core-$UPORTAL_VERSION.jar"
+      # For tests/failing-portlet. No other job has it. "Wait for portal" waits for it too
+      - name: Deploy the failing portlet
+        run: tests/failing-portlet/deploy.sh .gradle/tomcat
       - name: Start Tomcat
         run: ./gradlew -i tomcatStart
       - name: Wait for portal
@@ -416,6 +420,8 @@ jobs:
       - name: Install Playwright browsers
         uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Run Playwright tests
+        env:
+          FAILING_PORTLET: required
         run: npx playwright test --config=tests/uportal-pw.config.ts
       - name: Show Tomcat startup errors
         if: failure()

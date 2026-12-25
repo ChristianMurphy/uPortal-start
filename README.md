@@ -439,7 +439,7 @@ others use, because anybody can make it fail:
 
 ```console
 tests/failing-portlet/deploy.sh .gradle/tomcat
-npx playwright test --config=tests/uportal-pw.config.ts tests/failing-portlet
+FAILING_PORTLET=required npx playwright test --config=tests/uportal-pw.config.ts tests/failing-portlet
 ```
 
 [Apereo uPortal]: https://www.apereo.org/projects/uportal

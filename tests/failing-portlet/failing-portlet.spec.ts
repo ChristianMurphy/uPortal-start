@@ -25,12 +25,17 @@ import {
   waitForPortalRequestsToSettle,
 } from "../ux/utils/ux-general-utils";
 
+// Provided by Node at run time; declared here so tsc does not need @types/node.
+declare const process: { env: Record<string, string | undefined> };
+
 /*
  * What a page does with portlets that are slow, fail or get stuck: only their
  * own place shows it. Needs the portlet that deploy.sh next to this file puts
- * into Tomcat. No other task deploys it, so these specs are skipped without it.
+ * into Tomcat. No other task deploys it, so these specs are skipped without it,
+ * and fail without it when FAILING_PORTLET=required, as on CI.
  */
 const CONTROL = new URL("../failing-portlet/control.jsp", config.url).href;
+const REQUIRED = process.env.FAILING_PORTLET === "required";
 
 /** Milliseconds the portal waits for the portlets of these specs. */
 const TIMEOUT = 1000;
@@ -75,8 +80,14 @@ async function publish(prefix: string): Promise<string> {
 
 test.beforeEach(async ({ playwright, page }) => {
   admin = await playwright.request.newContext();
-  const deployed = await admin.get<unknown>(CONTROL);
-  test.skip(deployed.status() === 404, "needs tests/failing-portlet/deploy.sh");
+  const deployed = await admin.get<unknown>(CONTROL, {
+    params: { key: "deployed" },
+  });
+  test.skip(
+    deployed.status() === 404 && !REQUIRED,
+    "needs tests/failing-portlet/deploy.sh",
+  );
+  expect(deployed.status(), "run tests/failing-portlet/deploy.sh").toBe(200);
   await loginViaApi(admin, config.users.admin);
   user = await importLocalAccount(admin, "e2e-failing", "Fern");
   failing = await publish("failing");
