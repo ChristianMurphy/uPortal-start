@@ -182,6 +182,35 @@ fault turn the first test red, take the person out of the group: delete the memb
 `directoryContext.xml`, or in the directory delete the person's `member` line from `cn=chemists`;
 with `personGroupsFrom=memberOf` both the direct and the group-in-group tab go together.
 
+The tests under "the directory changes while the portal runs" run nightly, in the job "SmartLDAP groups,
+live changes: hsqldb". A person joins and leaves a group, and slapd stops and starts.
+`tests/directory/openldap/control.mjs` runs slapd and changes it when the spec asks. `LDAP_REFRESH`
+makes the portal forget the groups after 5 seconds. To run these tests yourself:
+
+```console
+    $ node tests/directory/openldap/control.mjs /tmp/slapd 1390 1392 portal &
+    $ LDAP_USER="cn=portal,dc=example,dc=edu" LDAP_REFRESH=5 \
+          tests/directory/configure.sh .gradle/tomcat members
+    $ ./gradlew tomcatStop tomcatStart
+    $ SMARTLDAP_DIRECTORY=1 SLAPD_CONTROL_URL=http://localhost:1392/ \
+          npx playwright test --config=tests/uportal-pw.config.ts \
+          -g "directory changes while the portal runs" \
+          tests/directory/smartldap-groups.spec.ts
+```
+
+A site has longer times. With the default settings, a person gains or loses a tab after a change in the
+directory as follows (worked out from the settings, not measured):
+
+| `personGroupsFrom` | At a new sign-in       | In an open session                 |
+| ------------------ | ---------------------- | ---------------------------------- |
+| `memberOf`         | at once                | after up to 2 hours and 20 minutes |
+| `members`          | after about 15 minutes | after up to 2 hours and 20 minutes |
+
+SmartLDAP reads the groups every 15 minutes (`groupsTreeRefreshIntervalSeconds`), when somebody next asks
+for them. A sign-in empties the caches of that person, for their open sessions too. Without one, the
+attributes are cached for 15 minutes, the groups of a person for 5 minutes and the layout for 2 hours,
+or until nobody has read it for 15 minutes.
+
 `tests/grouper` checks that a Grouper group gives its members a tab, that people who are removed lose
 it, and that people can still sign in while Grouper hangs. The portal talks to
 `tests/grouper/grouper-ws.mjs`, a small program that answers like Grouper's web services, so this

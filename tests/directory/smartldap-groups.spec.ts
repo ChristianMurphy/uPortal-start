@@ -34,6 +34,10 @@ import { readFixtures } from "./openldap/fixtures.mjs";
 declare const process: { env: Record<string, string | undefined> };
 
 const READY = process.env.SMARTLDAP_DIRECTORY ?? "";
+/** openldap/control.mjs, for the tests that change the directory while the portal runs. */
+const CONTROL = process.env.SLAPD_CONTROL_URL ?? "";
+/** The nightly job sets this. Without the control URL, the tests then fail and don't skip. */
+const CONTROL_REQUIRED = (process.env.SMARTLDAP_CONTROL_REQUIRED ?? "") !== "";
 
 test.skip(READY === "", "needs the SmartLDAP directory (SMARTLDAP_DIRECTORY)");
 test.skip(
@@ -133,4 +137,136 @@ test("the portal's own LDAP sign-in refuses a wrong password", async ({
   expect(json.user, "a wrong password leaves the user a guest").not.toBe(
     faculty.username,
   );
+});
+
+async function control(
+  request: APIRequestContext,
+  action: string,
+): Promise<void> {
+  const response = await request.post<unknown>(`${CONTROL}${action}`);
+  expect(response.status(), action).toBe(204);
+}
+
+async function tabNames(request: APIRequestContext): Promise<string[]> {
+  const tabs = await layoutTabs(request);
+  return tabs.map((tab) => tab.name);
+}
+
+/*
+ * These change the directory while the portal runs. They need openldap/control.mjs, and a portal
+ * that configure.sh set up with a short LDAP_REFRESH. They run nightly.
+ */
+test.describe("the directory changes while the portal runs", () => {
+  test.skip(
+    CONTROL === "" && !CONTROL_REQUIRED,
+    "needs openldap/control.mjs (SLAPD_CONTROL_URL)",
+  );
+
+  test.beforeAll(() => {
+    expect(
+      CONTROL,
+      "SMARTLDAP_CONTROL_REQUIRED is set, so SLAPD_CONTROL_URL must be too",
+    ).not.toBe("");
+  });
+
+  // Each test waits for several refreshes
+  test.describe.configure({ timeout: 120_000 });
+
+  /** For a change to show, with LDAP_REFRESH=5. About 11 s was seen. */
+  const WITHIN = 30_000;
+  /** For one page while the directory is away. The portal gives a directory up after 10 s. */
+  const NO_HANG = 15_000;
+
+  test("a group a person joins and leaves reaches the open session and a new sign-in", async ({
+    playwright,
+  }) => {
+    const open = await playwright.request.newContext();
+    try {
+      await control(open, "member/remove"); // start outside cn=chemists
+      await ldapSignIn(open, staff);
+      await expect
+        .poll(async () => tabNames(open), { timeout: WITHIN })
+        .not.toContain("SmartChem");
+
+      // The layout is cached for each user, and a sign-in empties that cache for all their sessions.
+      // So both checks of the open session come before the second sign-in.
+      await control(open, "member/add");
+      await expect
+        .poll(async () => tabNames(open), { timeout: WITHIN })
+        .toContain("SmartChem");
+
+      await control(open, "member/remove");
+      await expect
+        .poll(async () => tabNames(open), { timeout: WITHIN })
+        .not.toContain("SmartChem");
+
+      await control(open, "member/add");
+      await expect
+        .poll(async () => tabNames(open), { timeout: WITHIN })
+        .toContain("SmartChem");
+      const joined = await playwright.request.newContext();
+      try {
+        await ldapSignIn(joined, staff);
+        expect(
+          await tabNames(joined),
+          "a new sign-in sees the joined group",
+        ).toContain("SmartChem");
+      } finally {
+        await joined.dispose();
+      }
+    } finally {
+      await open.dispose();
+    }
+  });
+
+  test("nobody gets a wrong tab while the directory is away, and the groups come back", async ({
+    playwright,
+  }) => {
+    const chemist = await playwright.request.newContext();
+    const other = await playwright.request.newContext();
+    try {
+      await control(chemist, "member/remove");
+      await ldapSignIn(chemist, faculty);
+      await ldapSignIn(other, staff);
+      expect(await tabNames(chemist)).toContain("SmartChem");
+      // The test before this one can have left ldapstaff in the group
+      await expect
+        .poll(async () => tabNames(other), { timeout: WITHIN })
+        .not.toContain("SmartChem");
+
+      // The page has the tab until the caches expire, and then goes on without the directory's
+      // groups. That it goes shows that the portal has asked the directory that is away.
+      await control(chemist, "stop");
+      let slowest = 0;
+      await expect
+        .poll(
+          async () => {
+            const start = Date.now();
+            const names = await tabNames(chemist);
+            slowest = Math.max(slowest, Date.now() - start);
+            return names;
+          },
+          { timeout: WITHIN },
+        )
+        .not.toContain("SmartChem");
+      expect(slowest, "no page waits for the directory").toBeLessThan(NO_HANG);
+      const without = await tabNames(other);
+      expect(without, "the page still works").toContain("Welcome");
+      expect(without, "no tab for a non-member").not.toContain("SmartChem");
+
+      // No restart of the portal, and no new sign-in
+      await control(chemist, "start");
+      await expect
+        .poll(async () => tabNames(chemist), { timeout: WITHIN })
+        .toContain("SmartChem");
+      expect(
+        await tabNames(other),
+        "still no tab for a non-member",
+      ).not.toContain("SmartChem");
+    } finally {
+      await control(chemist, "start");
+      await chemist.dispose();
+      await other.dispose();
+    }
+  });
 });

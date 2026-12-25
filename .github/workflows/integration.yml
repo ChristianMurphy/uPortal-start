@@ -562,6 +562,123 @@ jobs:
         if: always()
         run: ./gradlew -i tomcatStop
 
+  # The tests of smartldap-groups.spec.ts that change the directory while the portal runs, nightly:
+  # a person joins and leaves a group, and slapd stops and starts. openldap/control.mjs runs slapd.
+  smartldap-dynamic:
+    name: "SmartLDAP groups, live changes: hsqldb"
+    needs: uportal
+    if: ${{ needs.uportal.outputs.set == 'nightly' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SMARTLDAP_DIRECTORY: "1"
+      SLAPD_CONTROL_URL: http://localhost:1392/
+      # Without the URL above, the tests fail and don't skip
+      SMARTLDAP_CONTROL_REQUIRED: "1"
+      LDAP_USER: cn=portal,dc=example,dc=edu
+      LDAP_REFRESH: "5"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the uPortal build
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ${{ needs.uportal.outputs.artifact }}
+          path: ~/.m2/repository/org/jasig/portal
+      - name: Bootstrap gradle.properties for the uPortal build
+        env:
+          UPORTAL_VERSION: ${{ needs.uportal.outputs.version }}
+        run: |
+          cp gradle.properties.example gradle.properties
+          sed -i "s/^uPortalVersion=.*/uPortalVersion=$UPORTAL_VERSION/" gradle.properties
+          grep -E '^uPortalVersion=' gradle.properties
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          # Runs the portal (JAVA_HOME) and the Gradle daemon
+          java-version: 21
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      - name: Seed the Gradle home
+        uses: ./.github/actions/gradle-seed # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - name: Point Gradle at the JDK 21 for its daemon
+        run: |
+          gradle_user_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$gradle_user_home"
+          echo "org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64" >> "$gradle_user_home/gradle.properties"
+      - name: Install OpenLDAP
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y slapd ldap-utils
+          sudo systemctl stop slapd
+          sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.slapd
+      - name: Start OpenLDAP under its control process
+        run: |
+          mkdir -p build
+          nohup node tests/directory/openldap/control.mjs "$RUNNER_TEMP/slapd" 1390 1392 portal \
+            > build/control.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf -o /dev/null -X POST "${SLAPD_CONTROL_URL}member/remove" && exit 0
+            sleep 1
+          done
+          cat build/control.log
+          exit 1
+      - name: Initialize portal
+        run: ./gradlew -i portalInit
+      - name: Install npm dependencies
+        run: npm ci
+      # Cached by Playwright version; each install has a time limit and one more try
+      - name: Install Playwright browsers
+        uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - name: Run the live-change specs
+        run: |
+          set -euo pipefail
+          tests/directory/configure.sh .gradle/tomcat members
+          ./gradlew -i tomcatStart
+          for _ in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/uPortal/ || true)
+            case "$code" in 200 | 302) break ;; esac
+            sleep 2
+          done
+          .github/scripts/wait-for-portlets.sh
+          npx playwright test --config=tests/uportal-pw.config.ts --workers=1 \
+            -g "directory changes while the portal runs" \
+            tests/directory/smartldap-groups.spec.ts
+      - name: Logs of the control process
+        if: always()
+        run: cat build/control.log || true
+      - name: Show Tomcat startup errors
+        if: failure()
+        run: .github/scripts/tomcat-log-summary.sh
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-smartldap-dynamic
+          path: |
+            playwright-report/
+            test-results/
+            .gradle/tomcat/logs/
+      - name: Stop Tomcat
+        if: always()
+        run: ./gradlew -i tomcatStop
+
   # The opt-in CAS mode (-PauthMode=cas, docs/authentication.md, MOD-Q3) on the uPortal build: the
   # auth and proxy ticket specs against the development CAS 8 container, then once more with CAS
   # stopped, which must fail. Prototype only (MOD-D30): this is the one workflow that runs the CAS

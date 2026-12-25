@@ -15,6 +15,10 @@ properties="$tomcat/portal/uPortal.properties"
 ldapUrl="${LDAP_URL:-ldap://localhost:1390}"
 ldapUser="${LDAP_USER:-cn=portal}"
 ldapPassword="${LDAP_PASSWORD:-portal}"
+# Seconds until SmartLDAP reads the groups again, and until the caches below forget them. This is for
+# tests only. Sites run with longer times: by default 900 for the groups, 300 for the groups of a
+# person and 7200 for the layout.
+refresh="${LDAP_REFRESH:-30}"
 
 cp "$here/directoryContext.xml" "$webapp/properties/contextOverrides/"
 
@@ -52,13 +56,25 @@ PY
     sed -i '/^ldap.smartLdap.personGroupsFrom=/d' "$properties"
     echo "ldap.smartLdap.personGroupsFrom=$groupsFrom" >> "$properties"
 
+    sed -i '/^ldap.smartLdap.groupsTreeRefreshIntervalSeconds=/d' "$properties"
+    echo "ldap.smartLdap.groupsTreeRefreshIntervalSeconds=$refresh" >> "$properties"
+
+    # An open page shows a change only when these caches have expired. The .incomplete ones hold the
+    # answers from the time when the directory was away.
+    for cache in groups.GroupMemberImpl.parentGroups groups.EntityGroupImpl.children \
+        layout.dlm.LAYOUT_CACHE; do
+        for region in "org.apereo.portal.$cache" "org.apereo.portal.$cache.incomplete"; do
+            sed -i "/^org.apereo.portal.cache.region.$region=/d" "$properties"
+            echo "org.apereo.portal.cache.region.$region=ttl=$refresh" >> "$properties"
+        done
+    done
+
     grep -q '^ldap.smartLdap.baseGroupDn=' "$properties" ||
         cat >> "$properties" <<'P'
 
 # SmartLDAP groups come from the test directory's ou=groups (groupOfNames entries).
 ldap.smartLdap.baseGroupDn=ou=groups
 ldap.smartLdap.filter=(objectClass=groupOfNames)
-ldap.smartLdap.groupsTreeRefreshIntervalSeconds=30
 # personGroupsFrom=members finds a person by this filter and base, then the groups whose member
 # is that person. (memberOf mode reads the person's memberOf attribute instead and ignores these.)
 ldap.smartLdap.personFilter=(uid={0})
