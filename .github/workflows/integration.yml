@@ -564,8 +564,8 @@ jobs:
 
   # The tests of smartldap-groups.spec.ts that change the directory while the portal runs, nightly:
   # a person joins and leaves a group, slapd stops and starts, and its answers hang, are slow or are
-  # cut. openldap/control.mjs runs slapd and a proxy to it. Then secure-ldap.spec.ts, with ldaps and
-  # with StartTLS.
+  # cut. openldap/control.mjs runs slapd and a proxy to it. smartldap-admin.spec.ts uses the groups in
+  # the admin pages. Then secure-ldap.spec.ts, with ldaps and with StartTLS.
   smartldap-dynamic:
     name: "SmartLDAP groups, live changes: hsqldb"
     needs: uportal
@@ -662,8 +662,7 @@ jobs:
           done
           .github/scripts/wait-for-portlets.sh
           npx playwright test --config=tests/uportal-pw.config.ts --workers=1 \
-            -g "directory changes while the portal runs" \
-            tests/directory/smartldap-groups.spec.ts
+            tests/directory/smartldap-groups.spec.ts tests/directory/smartldap-admin.spec.ts
       # slapd makes the certificates before Tomcat starts, because Java reads trust.p12 only once
       - name: Run the specs with ldaps and with StartTLS
         env:

@@ -203,6 +203,10 @@ With `memberOf` in place of `members`, the same tests check the other way. On Ub
 use only the system's directories. If it can't start, run
 `sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.slapd` first, as the job does.
 
+With the same setup, `tests/directory/smartldap-admin.spec.ts` uses a SmartLDAP group in the admin pages. An
+administrator finds it by its `cn` or DN, can't change it, and gives it a portlet and a permission. The
+group page says "No Members" unless `ldap.smartLdap.displayPersonMembers` is `true`.
+
 A site has longer times. With the default settings, a person gains or loses a tab after a change in the
 directory as follows (the first row's new sign-in is measured, the rest is worked out from the settings):
 
