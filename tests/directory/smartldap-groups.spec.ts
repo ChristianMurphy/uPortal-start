@@ -41,12 +41,22 @@ test.skip(
   "needs the portal's own LDAP sign-in, not CAS",
 );
 
+type Person = { username: string; password: string; displayName: string };
+
 /** A person in the directory only, a member of cn=chemists (and so of cn=scientists above it). */
-const faculty = {
+const faculty: Person = {
   username: "ldapfaculty",
   // eslint-disable-next-line sonarjs/no-hardcoded-credentials
   password: "ldapfaculty",
   displayName: "Fran Faculty",
+};
+
+/** A person in the directory only, in no group. */
+const staff: Person = {
+  username: "ldapstaff",
+  // eslint-disable-next-line sonarjs/no-hardcoded-credentials
+  password: "ldapstaff",
+  displayName: "Sam Staff",
 };
 
 test.beforeAll(async ({ playwright }) => {
@@ -66,9 +76,12 @@ test.beforeAll(async ({ playwright }) => {
  * used because it asserts the display name, and that comes from a person-attribute source rather
  * than the sign-in itself.
  */
-async function ldapSignIn(request: APIRequestContext): Promise<void> {
+async function ldapSignIn(
+  request: APIRequestContext,
+  person: Person,
+): Promise<void> {
   const response = await request.get<unknown>(
-    `${config.url}Login?userName=${faculty.username}&password=${faculty.password}`,
+    `${config.url}Login?userName=${person.username}&password=${person.password}`,
   );
   expect(response.status()).toBe(200);
   const layout = await request.get<{ user: string; authenticated: string }>(
@@ -76,13 +89,13 @@ async function ldapSignIn(request: APIRequestContext): Promise<void> {
   );
   const json = await layout.json();
   expect(json.authenticated, "signed in through LDAP").toBe("true");
-  expect(json.user).toBe(faculty.username);
+  expect(json.user).toBe(person.username);
 }
 
 test("a person gets a tab and a portlet from a SmartLDAP group, directly and through a group in a group", async ({
   request,
 }) => {
-  await ldapSignIn(request);
+  await ldapSignIn(request, faculty);
   const tabs = await layoutTabs(request);
   const chem = tabs.find((tab) => tab.name === "SmartChem");
   const sci = tabs.find((tab) => tab.name === "SmartSci");
@@ -94,6 +107,15 @@ test("a person gets a tab and a portlet from a SmartLDAP group, directly and thr
     sci,
     "SmartSci tab from cn=scientists (group in a group)",
   ).toBeDefined();
+  await logoutViaApi(request);
+});
+
+test("a person in no SmartLDAP group gets neither tab", async ({ request }) => {
+  await ldapSignIn(request, staff);
+  const tabs = await layoutTabs(request);
+  const names = tabs.map((tab) => tab.name);
+  expect(names, "no SmartChem for a non-member").not.toContain("SmartChem");
+  expect(names, "no SmartSci for a non-member").not.toContain("SmartSci");
   await logoutViaApi(request);
 });
 

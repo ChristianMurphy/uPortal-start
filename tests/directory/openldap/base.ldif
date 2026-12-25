@@ -25,3 +25,15 @@ displayName: Fran Faculty
 mail: ldapfaculty@example.edu
 employeeType: faculty
 userPassword: ldapfaculty
+
+# A second person, in no group. smartldap-groups.spec.ts checks that they get neither tab.
+dn: uid=ldapstaff,ou=people,dc=example,dc=edu
+objectClass: inetOrgPerson
+uid: ldapstaff
+cn: Sam Staff
+givenName: Sam
+sn: Staff
+displayName: Sam Staff
+mail: ldapstaff@example.edu
+employeeType: staff
+userPassword: ldapstaff
