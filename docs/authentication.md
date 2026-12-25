@@ -268,6 +268,9 @@ it, and that people can still sign in while Grouper hangs. The portal talks to
 says nothing about a real Grouper server. The job "Grouper: hsqldb" runs it at night. The comment at
 the top of `tests/grouper/grouper-group.spec.ts` says how to run it on your own machine.
 
+`tests/shibboleth` signs people in with a real Shibboleth identity provider and Apache httpd in front
+of the portal. [Tests with Shibboleth](shibboleth-tests.md) says how to run it.
+
 `playwrightRun` passes `authMode` on as `AUTH_MODE`. CI runs the whole suite with local login. The
 Integration workflow also runs the auth and proxy ticket specs against the CAS container, then
 stops CAS and requires the auth spec to fail.
