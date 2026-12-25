@@ -142,6 +142,18 @@ The Playwright specs read `AUTH_MODE` (`local` unless it is `cas`) and `CAS_BASE
           tests/ux/auth tests/ux/portlets/cas-proxy-test.spec.ts                   # against CAS
 ```
 
+`tests/cas-away` signs people in while the portal can't check their tickets at CAS: CAS doesn't
+answer, answers with an error or with something else, or refuses the connection.
+`cas-validation.mjs` stands between the portal and CAS for these checks only, and the browser still
+signs in at CAS itself. The CAS job of the Integration workflow runs the spec after the others.
+
+```console
+    $ node tests/cas-away/cas-validation.mjs &
+    $ tests/cas-away/configure.sh .gradle/tomcat     # then restart Tomcat
+    $ AUTH_MODE=cas CAS_VALIDATION_CONTROL_URL=http://127.0.0.1:8092/ \
+          npx playwright test --config=tests/uportal-pw.config.ts --workers=1 tests/cas-away
+```
+
 The specs in `tests/directory` need an LDAP directory next to CAS, and one worker. The job "Directory
 and CAS: hsqldb" of the Integration workflow sets both up and runs them at night. Its steps work on
 your own machine too.

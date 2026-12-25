@@ -9,8 +9,9 @@ name: Integration
 #      ~/.m2, which is uploaded as an artifact;
 #   2. runs the full Playwright suite on HSQLDB against that build, with local login and the
 #      portlet of tests/failing-portlet, and the auth and proxy ticket specs with CAS
-#      (-PauthMode=cas, docs/authentication.md), and nightly the specs with CAS and an LDAP
-#      directory (tests/directory) and the spec with a stand-in for Grouper (tests/grouper);
+#      (-PauthMode=cas, docs/authentication.md), also while CAS can't check tickets
+#      (tests/cas-away), and nightly the specs with CAS and an LDAP directory (tests/directory)
+#      and the spec with a stand-in for Grouper (tests/grouper);
 #   3. runs the database upgrade harness (tests/db/harness.sh --portal) on every 6.0 runtime
 #      database (MOD-D25), comparing with the baseline for the built version:
 #      tests/db/snapshots/5.17 (recorded from 5.17.10-SNAPSHOT) unless one for its
@@ -646,6 +647,31 @@ jobs:
         uses: ./.github/actions/playwright-browsers # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Run the auth and proxy ticket specs against CAS
         run: npx playwright test --config=tests/uportal-pw.config.ts tests/ux/auth tests/ux/portlets/cas-proxy-test.spec.ts
+      # The portal checks tickets through cas-validation.mjs from here on. Without that server the job
+      # fails here, and the spec doesn't skip.
+      - name: Send the ticket checks through cas-validation.mjs
+        run: |
+          mkdir -p build
+          nohup node tests/cas-away/cas-validation.mjs > build/cas-validation.log 2>&1 &
+          ./gradlew -i tomcatStop
+          tests/cas-away/configure.sh .gradle/tomcat
+          ./gradlew -i tomcatStart
+          for _ in $(seq 1 60); do
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/uPortal/ | grep -qE "200|302" &&
+              curl -sf -o /dev/null -X POST "${CAS_VALIDATION_CONTROL_URL}pass"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat build/cas-validation.log
+          exit 1
+        env:
+          CAS_VALIDATION_CONTROL_URL: http://127.0.0.1:8092/
+      # One worker: the spec takes the ticket checks away from every sign-in
+      - name: Run the spec for a CAS server that can't check tickets
+        run: npx playwright test --config=tests/uportal-pw.config.ts --workers=1 tests/cas-away
+        env:
+          CAS_VALIDATION_CONTROL_URL: http://127.0.0.1:8092/
       - name: CAS log
         if: always()
         run: docker compose --file docker/cas/compose.yaml --project-name uportal-cas-8090 logs --no-color | tail -n 200 || true
