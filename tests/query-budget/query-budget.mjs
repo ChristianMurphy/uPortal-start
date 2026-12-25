@@ -16,15 +16,12 @@
 // above its budget plus the tolerance fails; one far below it is reported, so the budget can be
 // lowered. --record writes the observed counts to budgets.json instead.
 
-/* global fetch */
-
 import console from "node:console";
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { URL } from "node:url";
-import { setTimeout as sleep } from "node:timers/promises";
+import { countStatements, login, Session } from "./statements.mjs";
 
-const BASE = process.env.PORTAL_BASE_URL ?? "http://localhost:8080/uPortal/";
 const BUDGETS = new URL("budgets.json", import.meta.url);
 const [logFile, ...flags] = process.argv.slice(2);
 const RECORD = flags.includes("--record");
@@ -79,74 +76,6 @@ const REQUESTS = [
   },
 ];
 
-// uPortal appends the user (and for portlets the phase and fname) to the thread name, as in
-// http-nio-8080-exec-3-student and uP-PortletExec-12-student-RENDER-[calendar]
-const COUNTED_THREAD = /^(http-nio-\d+-exec-\d+|uP-PortletExec-\d+)(-|$)/;
-
-// The connection pool's validationQuery (run.sh reads it from the portal's configuration)
-const POOL_CHECK = process.env.POOL_CHECK;
-
-class Session {
-  cookies = new Map();
-
-  async get(path) {
-    let url = new URL(path, BASE);
-    for (let hop = 0; hop < 10; hop++) {
-      const response = await fetch(url, {
-        redirect: "manual",
-        headers: {
-          cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "),
-        },
-      });
-      for (const header of response.headers.getSetCookie()) {
-        const [pair] = header.split(";");
-        const eq = pair.indexOf("=");
-        this.cookies.set(pair.slice(0, eq), pair.slice(eq + 1));
-      }
-      const location = response.headers.get("location");
-      await response.arrayBuffer();
-      // Follow redirects within the portal only (logout and CAS go elsewhere)
-      if (response.status >= 300 && response.status < 400 && location) {
-        const next = new URL(location, url);
-        if (!next.href.startsWith(BASE)) return response.status;
-        url = next;
-        continue;
-      }
-      return response.status;
-    }
-    throw new Error(`Too many redirects from ${path}`);
-  }
-}
-
-async function login(session, user) {
-  const status = await session.get(`Login?userName=${user}&password=${user}`);
-  if (status !== 200) throw new Error(`Login of ${user} answered ${status}`);
-}
-
-// The statements the counted threads logged after `offset`, waiting until the log is quiet
-async function statementsSince(offset) {
-  let size = statSync(logFile).size;
-  for (;;) {
-    await sleep(300);
-    const now = statSync(logFile).size;
-    if (now === size) break;
-    size = now;
-  }
-  const text = readFileSync(logFile, "latin1").slice(offset);
-  let count = 0;
-  for (const line of text.split("\n")) {
-    // <timestamp>|<thread>|<category>|<sql>
-    const [, thread, category, sql] = line.trimEnd().split("|");
-    if (
-      category === "statement" &&
-      COUNTED_THREAD.test(thread) &&
-      sql !== POOL_CHECK
-    )
-      count++;
-  }
-  return { count, end: size };
-}
-
 async function measure(request, sessions) {
   const counts = [];
   for (let i = 0; i < 3; i++) {
@@ -164,13 +93,13 @@ async function measure(request, sessions) {
       session = sessions.get("guest") ?? new Session();
       sessions.set("guest", session);
     }
-    await sleep(500);
-    const offset = statSync(logFile).size;
-    const status = request.login
-      ? (await login(session, request.user), 200)
-      : await session.get(request.path);
+    const { count, status } = await countStatements(logFile, async () => {
+      if (!request.login) return session.get(request.path);
+      await login(session, request.user);
+      return { status: 200 };
+    });
     if (status !== 200) throw new Error(`${request.name}: HTTP ${status}`);
-    counts.push((await statementsSince(offset)).count);
+    counts.push(count);
   }
   return { first: counts[0], warm: counts[2] };
 }
