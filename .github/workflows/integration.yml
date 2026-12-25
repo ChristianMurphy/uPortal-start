@@ -1368,8 +1368,10 @@ jobs:
           SOURCE: ${{ matrix.source }}
           TARGET: ${{ matrix.target }}
           PLAYWRIGHT: ${{ matrix.playwright }}
+          RAW_EVENTS: ${{ matrix.rawEvents }}
         run: |
           options=()
+          if [ "$RAW_EVENTS" = true ]; then options+=(--raw-events); fi
           if [ "$PLAYWRIGHT" = true ]; then options+=(--playwright); fi
           tests/db/migrate.sh "${options[@]}" "$SOURCE" "$TARGET" -- -PdbWaitSeconds=600
       - name: Show Tomcat startup errors
