@@ -5,7 +5,8 @@
 # Needs slapd and ldap-utils (apt-get install slapd ldap-utils). Loads base.ldif offline, then
 # groups.ldif online so the overlay fills memberOf. Prints the slapd PID. Fails loudly if it can't
 # start. Stop it with: kill "$(cat <work directory>/slapd.pid)".
-# With LDAP_LDIF it loads that file instead, such as the one from large-ldif.mjs.
+# With LDAP_LDIF it loads that file offline instead, such as the one from large-ldif.mjs. The overlay
+# then fills no memberOf, so the portal needs personGroupsFrom=members.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 work="${1:?usage: start.sh <work directory> [port] [password]}"
@@ -61,4 +62,4 @@ done
 [ -n "${LDAP_LDIF:-}" ] || ldapadd -x -H "ldap://127.0.0.1:$port" -D "$binddn" -w "$password" -f "$here/groups.ldif" >/dev/null 2>"$work/ldapadd.err" || {
     echo "loading groups failed:" >&2; cat "$work/ldapadd.err" >&2; exit 1; }
 
-echo "slapd ready on ldap://127.0.0.1:$port (pid $(cat "$work/slapd.pid")), memberof overlay on"
+echo "slapd ready on ldap://127.0.0.1:$port (pid $(cat "$work/slapd.pid")), $([ -n "${LDAP_LDIF:-}" ] && echo "without memberOf" || echo "memberof overlay on")"

@@ -207,8 +207,14 @@ With the same setup, `tests/directory/smartldap-admin.spec.ts` uses a SmartLDAP 
 administrator finds it by its `cn` or DN, can't change it, and gives it a portlet and a permission. The
 group page says "No Members" unless `ldap.smartLdap.displayPersonMembers` is `true`.
 
+A portal that starts while the directory is away doesn't know the SmartLDAP groups yet.
+`tests/directory/smartldap-restart.spec.ts` checks that an administrator can save a portlet then, and that
+the group still has it afterwards. Run it with `SMARTLDAP_RESTART=before`, stop Tomcat and slapd
+(`curl -X POST http://localhost:1392/stop`), start Tomcat, and run it with `SMARTLDAP_RESTART=after`.
+
 `tests/directory/large-directory.spec.ts` runs at night with 50,000 people, a group of 40,000 of them and
-2,000 courses in 100 departments. To run it yourself:
+2,000 courses in 100 departments. It needs `personGroupsFrom=members`, because slapd fills no `memberOf`
+when it loads so many people at once. To run it yourself:
 
 ```console
     $ node tests/directory/openldap/large-ldif.mjs > /tmp/large.ldif

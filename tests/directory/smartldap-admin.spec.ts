@@ -18,6 +18,7 @@ import { EntityPickerPage } from "../ux/admin/pages/entity-picker.page";
 import { GroupsAdministrationPage } from "../ux/admin/pages/groups-administration.page";
 import { PermissionsManagerPage } from "../ux/admin/pages/permissions-manager.page";
 import { PortletAdministrationPage } from "../ux/admin/pages/portlet-administration.page";
+import { LAYOUT_JSON } from "../ux/utils/layout-api";
 import {
   deletePortlet,
   publishPortlet,
@@ -65,6 +66,7 @@ async function control(action: string): Promise<void> {
 test.beforeEach(async ({ page, playwright }) => {
   admin = await playwright.request.newContext();
   await control("start");
+  await control("answers/pass");
   await control("member/remove");
   await loginViaApi(admin, config.users.admin);
   await loginViaUrl(page, config.users.admin);
@@ -75,20 +77,22 @@ test.afterEach(async () => {
   await admin.dispose();
 });
 
-/** The status of the portlet's content for a person who signs in now. */
+/** Who is signed in, and the status of the portlet's content for them. A guest gets 403 too. */
 async function portletStatus(
   request: APIRequestContext,
   person: string,
   fname: string,
-): Promise<number> {
+): Promise<string> {
   await request.get<unknown>(`${config.url}Logout`);
   await request.get<unknown>(
     `${config.url}Login?userName=${person}&password=${person}`,
   );
+  const layout = await request.get<{ user: string }>(LAYOUT_JSON);
+  const { user } = await layout.json();
   const response = await request.get<unknown>(
     `${config.url}api/v4-3/portlet/${fname}.html`,
   );
-  return response.status();
+  return `${user}: ${response.status()}`;
 }
 
 async function expectOnlyMembersGet(
@@ -100,11 +104,11 @@ async function expectOnlyMembersGet(
       message: "a member gets the portlet",
       timeout: 30_000,
     })
-    .toBe(200);
+    .toBe(`${MEMBER}: 200`);
   expect(
     await portletStatus(request, OTHER, fname),
     "nobody else gets the portlet",
-  ).toBe(403);
+  ).toBe(`${OTHER}: 403`);
 }
 
 /** A portlet for administrators only. */
@@ -164,23 +168,14 @@ test("Groups Administration finds the group and doesn't offer to change it", asy
   }
 });
 
-test("a portlet for the group reaches its members only, and stays theirs after a save without the directory", async ({
+test("a portlet for the group reaches its members only", async ({
   page,
   request,
 }) => {
   const fname = await newPortlet("ldap-group");
   try {
-    expect(await portletStatus(request, MEMBER, fname)).toBe(403);
+    expect(await portletStatus(request, MEMBER, fname)).toBe(`${MEMBER}: 403`);
     await giveTo(page, fname, "chemists", CHEMISTS);
-    await expectOnlyMembersGet(request, fname);
-
-    await control("stop");
-    const portlets = await PortletAdministrationPage.open(page);
-    await portlets.edit(fname);
-    await portlets.field("Portlet Description").fill("Saved meanwhile");
-    await portlets.save();
-    await expect(portlets.success).toBeVisible();
-    await control("start");
     await expectOnlyMembersGet(request, fname);
   } finally {
     await deletePortlet(admin, fname);
@@ -211,10 +206,13 @@ test("a portal group with the LDAP group in it gives a portlet to its members", 
     await giveTo(page, fname, group, group);
     await expectOnlyMembersGet(request, fname);
   } finally {
-    await deletePortlet(admin, fname);
-    const groups = await GroupsAdministrationPage.open(page);
-    await groups.openGroup(group);
-    await groups.deleteGroup();
+    try {
+      const groups = await GroupsAdministrationPage.open(page);
+      await groups.openGroup(group);
+      await groups.deleteGroup();
+    } finally {
+      await deletePortlet(admin, fname);
+    }
   }
 });
 
@@ -247,17 +245,21 @@ test("a permission for the group shows on its page and for its members", async (
   await decide("GRANT");
   try {
     const groups = await onGroupPage();
-    const row = groups.assigned(CHEMISTS);
+    const row = groups
+      .assigned(CHEMISTS)
+      .filter({ hasText: "Impersonate users" });
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("Faculty");
     const permissions = await PermissionsManagerPage.open(page);
     await permissions.lookUp(MEMBER, "Fran Faculty", "Impersonate users");
-    await expect(permissions.assignment("Faculty")).toContainText(
+    await expect(permissions.assignment("Impersonate users")).toContainText(
       "(Inherited)",
     );
   } finally {
     await decide("INHERIT");
   }
   const groups = await onGroupPage();
-  await expect(groups.assigned(CHEMISTS)).toHaveCount(0);
+  await expect(
+    groups.assigned(CHEMISTS).filter({ hasText: "Impersonate users" }),
+  ).toHaveCount(0);
 });
