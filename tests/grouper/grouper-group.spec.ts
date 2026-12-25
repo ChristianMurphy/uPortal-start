@@ -223,6 +223,29 @@ test("a removed member can't open the group's portlet by its address any more", 
   await setMember(MEMBER.username, true);
 });
 
+test("the export of the group's portlet can be imported again", async ({
+  request,
+}) => {
+  const response = await admin.get<unknown>(
+    `${config.url}api/entity/portlet-definition/test-grouper-notes`,
+  );
+  expect(response.status()).toBe(200);
+  const xml = await response.text();
+  // The portal shows the display name of the group, by which Grouper doesn't find it
+  expect(xml).toContain("<group>grouper.test:lab</group>");
+  expect(xml).not.toContain("Test Grouper Lab");
+
+  await importXml(admin, "exported.portlet-definition.xml", xml);
+
+  await setMember(MEMBER.username, true);
+  await loginViaApi(request, MEMBER);
+  expect(await opensNotes(request)).toBe(true);
+  const outsider = await newContext();
+  await loginViaApi(outsider, OUTSIDER);
+  expect(await opensNotes(outsider)).toBe(false);
+  await outsider.dispose();
+});
+
 test("sign-in stays quick while Grouper hangs, and the pause spares the next sign-in", async () => {
   test.setTimeout(120_000);
   await setMember(MEMBER.username, true);
