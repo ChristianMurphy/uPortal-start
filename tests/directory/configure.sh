@@ -1,17 +1,30 @@
 #!/usr/bin/env bash
-# Points a deployed portal at the test directory (directory.mjs):  configure.sh <tomcat directory>
+# Points a deployed portal at the test directory (directory.mjs):
+#   configure.sh <tomcat directory> [memberOf|members]
+# With a second argument it also turns on the SmartLDAP group service and reads a person's groups
+# that way (smartldap-groups.spec.ts); without one it leaves groups alone (the CAS specs).
 # Restart Tomcat afterwards. A new tomcatDeploy and tomcatConfig undo it.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 tomcat="$1"
-cp "$here/directoryContext.xml" "$tomcat/webapps/uPortal/WEB-INF/classes/properties/contextOverrides/"
-grep -q '^ldap.defaultLdapContext.url=' "$tomcat/portal/uPortal.properties" ||
-    cat >> "$tomcat/portal/uPortal.properties" <<'P'
+groupsFrom="${2:-}"
+webapp="$tomcat/webapps/uPortal/WEB-INF/classes"
+properties="$tomcat/portal/uPortal.properties"
+# Where the directory is. The defaults match directory.mjs; the slapd core job overrides LDAP_USER
+# with the full DN its rootdn needs (cn=portal,dc=example,dc=edu).
+ldapUrl="${LDAP_URL:-ldap://localhost:1390}"
+ldapUser="${LDAP_USER:-cn=portal}"
+ldapPassword="${LDAP_PASSWORD:-portal}"
 
-ldap.defaultLdapContext.url=ldap://localhost:1390
+cp "$here/directoryContext.xml" "$webapp/properties/contextOverrides/"
+
+grep -q '^ldap.defaultLdapContext.url=' "$properties" ||
+    cat >> "$properties" <<P
+
+ldap.defaultLdapContext.url=$ldapUrl
 ldap.defaultLdapContext.baseDn=dc=example,dc=edu
-ldap.defaultLdapContext.user=cn=portal
-ldap.defaultLdapContext.password=portal
+ldap.defaultLdapContext.user=$ldapUser
+ldap.defaultLdapContext.password=$ldapPassword
 
 # changed-attribute.spec.ts waits for this. The default is 900.
 org.apereo.portal.cache.region.org.apereo.services.persondir.USER_INFO.merged=ttl=30
@@ -20,3 +33,40 @@ org.apereo.portal.cache.region.org.apereo.services.persondir.USER_INFO.merged=tt
 org.apereo.portal.security.cas.assertion.copyAttributesToUserAttributes=true
 org.apereo.portal.security.oauth.IdTokenFactory.customClaims=badge,eduPersonAffiliation,employeeType
 P
+
+# The SmartLDAP group service, only when a mode is given, so the CAS specs are unaffected.
+if [ -n "$groupsFrom" ]; then
+    # Turn on the SmartLDAP group service, which uPortal ships commented out. Removes the one
+    # comment wrapping the <service> whose name is smartldap, idempotently.
+    python3 - "$webapp/properties/groups/compositeGroupServices.xml" <<'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+pattern = re.compile(r"<!--\s*(\n\s*<service>\s*\n\s*<name>smartldap</name>.*?</service>\s*)\n-->", re.S)
+new, count = pattern.subn(r"\1", text)
+if count:
+    open(path, "w", encoding="utf-8").write(new)
+PY
+
+    # How SmartLDAP reads a person's groups, rewritten on every call so the mode can change.
+    sed -i '/^ldap.smartLdap.personGroupsFrom=/d' "$properties"
+    echo "ldap.smartLdap.personGroupsFrom=$groupsFrom" >> "$properties"
+
+    grep -q '^ldap.smartLdap.baseGroupDn=' "$properties" ||
+        cat >> "$properties" <<'P'
+
+# SmartLDAP groups come from the test directory's ou=groups (groupOfNames entries).
+ldap.smartLdap.baseGroupDn=ou=groups
+ldap.smartLdap.filter=(objectClass=groupOfNames)
+ldap.smartLdap.groupsTreeRefreshIntervalSeconds=30
+# personGroupsFrom=members finds a person by this filter and base, then the groups whose member
+# is that person. (memberOf mode reads the person's memberOf attribute instead and ignores these.)
+ldap.smartLdap.personFilter=(uid={0})
+ldap.smartLdap.personBaseDn=ou=people
+
+# smartldap-groups.spec.ts signs a person in through the portal's own LDAP.
+org.apereo.portal.security.provider.SimpleLdapSecurityContextFactory.enabled=true
+org.apereo.portal.security.provider.SimpleLdapSecurityContextFactory.principalToken=userName
+org.apereo.portal.security.provider.SimpleLdapSecurityContextFactory.credentialToken=password
+P
+fi

@@ -38,6 +38,13 @@
                 <entry key="sn"><value>sn</value></entry>
                 <entry key="mail"><value>mail</value></entry>
                 <entry key="employeeType"><value>employeeType</value></entry>
+                <!--
+                 | smartldap-groups.spec.ts, personGroupsFrom=memberOf: SmartLdapGroupStore reads a
+                 | person's groups from this attribute, so the source has to ask the directory for it
+                 | and keep it. A real directory returns memberOf only when a search names it (it is
+                 | operational there), which mapping it here does.
+                 +-->
+                <entry key="memberOf"><value>memberOf</value></entry>
             </map>
         </property>
     </bean>

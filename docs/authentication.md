@@ -146,6 +146,30 @@ The specs in `tests/directory` need an LDAP directory next to CAS, and one worke
 and CAS: hsqldb" of the Integration workflow sets both up and runs them at night. Its steps work on
 your own machine too.
 
+`tests/directory/smartldap-groups.spec.ts` is the exception: it runs against a real OpenLDAP, not
+CAS, and signs a person in through the portal's own LDAP. It checks that a SmartLDAP group gives the
+person a tab and a portlet, directly (`cn=chemists`) and through a group in a group
+(`cn=scientists`), and that a wrong password is refused. `tests/directory/openldap/start.sh` runs
+slapd with the memberof overlay, so the person's `memberOf` is computed by the server rather than
+written into the LDIF. The job "SmartLDAP groups: hsqldb" runs the spec in the core set, once for
+each way SmartLDAP reads a person's groups. To run it against a deployed portal yourself (needs
+`slapd` and `ldap-utils`, e.g. `apt-get install slapd ldap-utils`):
+
+```console
+    $ tests/directory/openldap/start.sh /tmp/slapd 1390 portal           # a real slapd on 1390
+    $ LDAP_USER="cn=portal,dc=example,dc=edu" \
+          tests/directory/configure.sh .gradle/tomcat memberOf           # point the portal at it
+    $ ./gradlew tomcatStop tomcatStart                                   # apply the configuration
+    $ SMARTLDAP_DIRECTORY=1 \
+          npx playwright test --config=tests/uportal-pw.config.ts \
+          tests/directory/smartldap-groups.spec.ts
+```
+
+Run `configure.sh .gradle/tomcat members` and restart to check the other way. To watch a seeded
+fault turn the first test red, take the person out of the group: delete the memberOf mapping from
+`directoryContext.xml`, or in the directory delete the person's `member` line from `cn=chemists`;
+with `personGroupsFrom=memberOf` both the direct and the group-in-group tab go together.
+
 `playwrightRun` passes `authMode` on as `AUTH_MODE`. CI runs the whole suite with local login. The
 Integration workflow also runs the auth and proxy ticket specs against the CAS container, then
 stops CAS and requires the auth spec to fail.
