@@ -354,6 +354,8 @@ What the tool does, in order (exit status 0 only when everything matched):
 2. **Copy** as a Spring Batch job: one chunk-oriented step per table (a JDBC cursor reader with a
    fetch size, a batched JDBC writer, one target transaction per chunk), the tables of one
    foreign-key level in parallel (`--threads`), level after level, with constraints left on.
+   On PostgreSQL, a superuser's copy leaves out the foreign key check for each row and checks each key
+   once afterwards.
    A table with more than 250,000 rows (`--part-rows`) is split by its numeric primary key, and its
    parts are copied, and later verified, in parallel.
    Self-references and cycles are broken at nullable foreign keys, loaded in a second pass. Timestamps are read and written as wall-clock values, so the JVM
