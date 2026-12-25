@@ -170,6 +170,12 @@ fault turn the first test red, take the person out of the group: delete the memb
 `directoryContext.xml`, or in the directory delete the person's `member` line from `cn=chemists`;
 with `personGroupsFrom=memberOf` both the direct and the group-in-group tab go together.
 
+`tests/grouper` checks that a Grouper group gives its members a tab, that people who are removed lose
+it, and that people can still sign in while Grouper hangs. The portal talks to
+`tests/grouper/grouper-ws.mjs`, a small program that answers like Grouper's web services, so this
+says nothing about a real Grouper server. The job "Grouper: hsqldb" runs it at night. The comment at
+the top of `tests/grouper/grouper-group.spec.ts` says how to run it on your own machine.
+
 `playwrightRun` passes `authMode` on as `AUTH_MODE`. CI runs the whole suite with local login. The
 Integration workflow also runs the auth and proxy ticket specs against the CAS container, then
 stops CAS and requires the auth spec to fail.
