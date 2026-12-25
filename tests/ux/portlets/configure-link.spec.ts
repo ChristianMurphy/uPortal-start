@@ -32,6 +32,16 @@ async function isSeen(link: Locator): Promise<boolean> {
   });
 }
 
+/**
+ * The same, after scrolling to the link. The browser scrolls to it when it gets the focus, but a
+ * portlet above it that loads later moves it off the screen again.
+ */
+async function isSeenWithFocus(link: Locator): Promise<boolean> {
+  await expect(link).toBeFocused();
+  await link.scrollIntoViewIfNeeded();
+  return isSeen(link);
+}
+
 /** Press Tab until the link has the focus. */
 async function tabTo(page: Page, link: Locator): Promise<void> {
   for (let presses = 0; presses < 200; presses += 1) {
@@ -65,7 +75,7 @@ for (const { name, ...screen } of SCREENS) {
         expect(await isSeen(link)).toBe(false);
 
         await tabTo(page, link);
-        await expect.poll(async () => isSeen(link)).toBe(true);
+        await expect.poll(async () => isSeenWithFocus(link)).toBe(true);
         await page.keyboard.press("Enter");
         await expect(
           page.locator("#config-lightbox form").first(),
@@ -89,5 +99,5 @@ test("the Configure link shows under the pointer and goes away again", async ({
   }
   // It can still be reached after the script of the page has hidden it
   await tabTo(page, link);
-  await expect.poll(async () => isSeen(link)).toBe(true);
+  await expect.poll(async () => isSeenWithFocus(link)).toBe(true);
 });
