@@ -12,7 +12,9 @@ name: G-index
 #             (a dropped index the workload needs, a duplicate index), which must fail the audit
 #   nightly   PostgreSQL 18 and MariaDB 12.3 at 1/20 (5,000 users, 250,000 raw events a day), on
 #             the schedule or a manual run with "nightly"; workstream branches run only the push
-#             job (Prototype only, MOD-D30: CI capacity is shared by the workstreams)
+#             job (Prototype only, MOD-D30: CI capacity is shared by the workstreams). A third job
+#             loads the people and groups of the full campus, without the events, and checks how
+#             many statements a sign-in runs
 #
 # Prototype only: a push to a workstream branch (<type>/<topic>) doesn't start this workflow; a
 # manual run does, and runs the push job in full. A staging branch always runs it in full, so
@@ -190,12 +192,12 @@ jobs:
             exit 1
           fi
           if [ "$NIGHTLY" = true ]; then
-            runs='[{"vendor":"postgres-18","scale":"0.05","duration":"600","faults":false,"suite":true},{"vendor":"mariadb-12.3","scale":"0.05","duration":"600","faults":false,"suite":true}]'
+            runs='[{"vendor":"postgres-18","scale":"0.05","duration":"600","faults":false,"suite":true},{"vendor":"mariadb-12.3","scale":"0.05","duration":"600","faults":false,"suite":true},{"vendor":"postgres-18","scale":"1","duration":"0","faults":false,"suite":true,"signIn":true}]'
           else
             runs='[{"vendor":"postgres-18","scale":"0.01","duration":"240","faults":true,"suite":true}]'
           fi
           if [ -n "$SCALE" ]; then
-            runs=$(jq -c --arg s "$SCALE" 'map(.scale = $s)' <<< "$runs")
+            runs=$(jq -c --arg s "$SCALE" 'map(if .signIn then . else .scale = $s end)' <<< "$runs")
           fi
           if [ "$FULL" = false ]; then
             runs=$(jq -c 'map(.faults = false | .suite = false)' <<< "$runs")
@@ -353,7 +355,7 @@ jobs:
           echo "G-index runs: $RUNS"
 
   g-index:
-    name: "G-index: ${{ matrix.vendor }} at ${{ matrix.scale }}${{ !matrix.suite && ', light' || '' }}"
+    name: "G-index: ${{ matrix.vendor }} at ${{ matrix.scale }}${{ matrix.signIn && ', sign-in' || !matrix.suite && ', light' || '' }}"
     needs: uportal
     if: ${{ needs.uportal.outputs.runs != '[]' }}
     runs-on: ubuntu-latest
@@ -424,12 +426,17 @@ jobs:
           SCALE: ${{ matrix.scale }}
           DURATION: ${{ matrix.duration }}
           SUITE: ${{ matrix.suite }}
+          SIGN_IN: ${{ matrix.signIn }}
         run: |
           # The light form of a topic push leaves the Playwright suite out of the workload
           suite=()
           if [ "$SUITE" = false ]; then
             suite=(--no-suite)
             echo "::notice title=G-index light run::no Playwright suite and no seeded faults; the staging branch runs them before a landing"
+          fi
+          # Only people, groups and layouts, so scale 1 fits a runner
+          if [ "$SIGN_IN" = true ]; then
+            suite=(--sign-in)
           fi
           tests/db/gindex/gindex.sh --keep "${suite[@]}" --scale "$SCALE" --duration "$DURATION" "$VENDOR" -- -PdbWaitSeconds=600
       # The audit must fail when an index the workload uses is gone or a duplicate appears
@@ -471,7 +478,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: g-index-${{ matrix.vendor }}-${{ matrix.scale }}
+          name: g-index-${{ matrix.vendor }}-${{ matrix.scale }}${{ matrix.signIn && '-sign-in' || '' }}
           path: |
             build/g-index/*/*.md
             build/g-index/*/*.json

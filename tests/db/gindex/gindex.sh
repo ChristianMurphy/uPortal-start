@@ -28,6 +28,8 @@
 #                     faults, run the workload and audit (implies --external and --no-deploy); the
 #                     way to compare the workload before and after an index change
 #   --ddl FILE        run this SQL file before the workload (an index change to try)
+#   --sign-in         PostgreSQL only: instead of the workload and the audit, load the campus with
+#                     next to no events and check how many statements a sign-in runs
 #
 # Everything a run produces is in build/g-index/<vendor>/: load.md, workload.md, findings.json,
 # summary.md, plans (PostgreSQL), the driver and Playwright logs. On GitHub Actions the load,
@@ -53,6 +55,10 @@ KEEP=false
 DEPLOY=true
 REUSE=false
 DDL=""
+SIGN_IN=false
+# Statements of a sign-in with warm caches. At scale 1 it took about 100 when this was written, and
+# about 10,000 when an audience read all groups below its group
+SIGN_IN_LIMIT=500
 VENDOR=""
 GRADLE_EXTRA=()
 
@@ -71,8 +77,9 @@ while [ $# -gt 0 ]; do
         --no-deploy) DEPLOY=false ;;
         --reuse) REUSE=true; EXTERNAL=true; DEPLOY=false ;;
         --ddl) DDL="$2"; shift ;;
+        --sign-in) SIGN_IN=true; export GINDEX_HISTORY=false ;;
         --) shift; GRADLE_EXTRA=("$@"); break ;;
-        -h|--help) sed -n '2,41p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,43p' "$0"; exit 0 ;;
         -*) echo "Unknown option: $1" >&2; exit 2 ;;
         *) VENDOR="$1" ;;
     esac
@@ -84,6 +91,9 @@ case "$VENDOR" in
     mariadb-*) FAMILY=mariadb ;;
     *) echo "Usage: $0 [options] postgres-18|mariadb-12.3 [-- <gradle args>]" >&2; exit 2 ;;
 esac
+if [ "$SIGN_IN" = true ] && [ "$FAMILY" != postgres ]; then
+    echo "--sign-in counts statements with pg_stat_statements, so it needs PostgreSQL" >&2; exit 2
+fi
 NOW=${NOW:-$(date -u +%Y-%m-%dT%H:%M:00)}
 
 HTTP_PORT=8080
@@ -323,7 +333,7 @@ run() {
         echo "Index change from $DDL:"; cat "$DDL"
         dbsql < "$DDL" || return 1
     fi
-    workload
+    if [ "$SIGN_IN" = true ]; then sign_in; else workload; fi
 }
 
 prepare() {
@@ -417,6 +427,72 @@ workload() {
     python3 -I tests/db/gindex/audit.py --vendor "$FAMILY" --container "$audit_container" \
         --user "$audit_user" --password "$audit_password" "${plans[@]+"${plans[@]}"}" \
         --min-rows "$MIN_ROWS" --label "$VENDOR (scale $SCALE)" --out "$OUT" || status=1
+    return $status
+}
+
+statements() {  # statements: how many statements the portal's database has run so far
+    echo "SELECT coalesce(sum(calls), 0) FROM gindex.pg_stat_statements s JOIN pg_database d ON d.oid = s.dbid
+        WHERE d.datname = current_database();" | dbsql
+}
+
+sign_in() {
+    # A shared tab and a PAGS group whose answers depend on the groups at the top of the tree
+    step "import the shared tab"
+    gradle -PdbVendor="$VENDOR" :overlays:uPortal:dataImport "-Ddir=$ROOT/tests/db/gindex/sign-in" > "$OUT/import.log" 2>&1 ||
+        { tail -n 30 "$OUT/import.log" >&2; return 1; }
+    # The import skips a file it can't read, and then a sign-in would have nothing to ask
+    if grep 'will be ignored' "$OUT/import.log" >&2; then return 1; fi
+    local found
+    found=$(echo "SELECT (SELECT count(DISTINCT fragment_name) FROM up_dlm_evaluator WHERE fragment_name = 'Sign-in colleges')
+        + (SELECT count(*) FROM up_pags_group WHERE name = 'Sign-in College')
+        + (SELECT count(DISTINCT group_name) FROM up_group WHERE group_name IN ('College 1', 'College 2', 'College 3', 'College 4', 'College 5'));" | dbsql)
+    if [ "$found" != 7 ]; then
+        echo "The shared tab, its PAGS group or the five generated colleges are missing (found ${found:-none} of 7)" >&2
+        return 1
+    fi
+    echo "CREATE SCHEMA IF NOT EXISTS gindex; CREATE EXTENSION IF NOT EXISTS pg_stat_statements SCHEMA gindex;" | dbsql || return 1
+    # The portal's jobs start two minutes after it, and their statements would count for a sign-in.
+    # Their first run has no property, so the portal starts once with a changed copy of the file
+    local jobs=.gradle/tomcat/webapps/uPortal/WEB-INF/classes/properties/contexts/schedulerContext.xml started
+    cp "$jobs" "$OUT/schedulerContext.xml" || return 1
+    sed 's/ initial-delay="[0-9]*"/ initial-delay="86400000"/' "$OUT/schedulerContext.xml" > "$jobs"
+    if cmp -s "$OUT/schedulerContext.xml" "$jobs"; then
+        echo "$jobs has no initial-delay to change, so the portal's jobs would run during the sign-ins" >&2
+        return 1
+    fi
+    step "sign-in: start the portal"
+    start_portal "$VENDOR"
+    started=$?
+    cp "$OUT/schedulerContext.xml" "$jobs"
+    [ "$started" -eq 0 ] || return 1
+
+    # The first people fill the caches; the last one is new to the portal
+    step "sign-in"
+    local status=0 user before after count page
+    for user in gx000001 gx000002 gx000004 gx000005; do
+        before=$(statements)
+        page=$(curl -s -L -c "$OUT/$user.cookies" -b "$OUT/$user.cookies" -w '\n%{time_total} s' "${URL}Login?userName=$user&password=student")
+        after=$(statements)
+        count=$((after - before))
+        if [[ "$page" != *Logout* ]]; then
+            echo "$user could not sign in" >&2
+            status=1
+        fi
+        # No sign-in runs without a statement, so then the count itself failed
+        if [ -z "$before" ] || [ -z "$after" ] || [ "$count" -le 0 ]; then
+            echo "Could not count the statements of $user" >&2
+            github_annotation error "G-index sign-in" "Could not count the statements of $user"
+            status=1
+        fi
+        echo "$user: $count statements, ${page##*$'\n'}" | tee -a "$OUT/sign-in.md"
+    done
+    stop_own_tomcat "$VENDOR"
+    summary "$OUT/sign-in.md"
+    if [ "$count" -gt "$SIGN_IN_LIMIT" ]; then
+        echo "A sign-in with warm caches ran $count statements at scale $SCALE, more than $SIGN_IN_LIMIT" >&2
+        github_annotation error "G-index sign-in" "A sign-in with warm caches ran $count statements at scale $SCALE, more than $SIGN_IN_LIMIT"
+        status=1
+    fi
     return $status
 }
 

@@ -25,6 +25,7 @@ import datetime as dt
 import hashlib
 import json
 import math
+import os
 import random
 import subprocess
 import sys
@@ -51,6 +52,12 @@ GROUP_KEY_BASE = 100_000       # local group keys (UP_SEQUENCE counter)
 PROFILE_ID_BASE = 1_000_000
 PREFIX = "gx"                  # user names: gx000001 ...
 SERVER_IDS = ["node1", "node2", "node3", "node4"]
+# gindex.sh --sign-in: people, groups and layouts at the scale, and next to no events. "emit" runs in
+# processes of its own, so this comes from the environment
+if os.environ.get("GINDEX_HISTORY") == "false":
+    FULL["events_per_day"] = 1
+    RAW_EVENT_DAYS = 2
+    AGGREGATION_DAYS = 3
 EPOCH = dt.datetime(2026, 10, 1, 0, 0, 0)  # "now" of the dataset; --now overrides
 
 AFFILIATIONS = [("student", 0.80), ("faculty", 0.08), ("staff", 0.12)]
