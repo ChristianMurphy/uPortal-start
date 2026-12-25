@@ -408,7 +408,7 @@ database"), with a practice run and times by size.
 
 ### Copy migration in CI (G-migrate)
 
-`tests/db/migrate.sh [--playwright] <source> <target>` checks one pair the way an adopter
+`tests/db/migrate.sh [--playwright] [--raw-events] <source> <target>` checks one pair the way an adopter
 upgrades:
 
 1. It starts both databases.
@@ -421,7 +421,12 @@ upgrades:
    -PdbMigrateTargetProfile=6.0 -PdbMigrateSourceZone=UTC` must exit with 0: every table copied
    and verified, every generator positioned. The zone is UTC because the build under test filled
    the source, and it stores the converted timestamps in UTC already (MOD-I141).
+   With `--raw-events` this takes three runs, as on a large site: `--raw-events recent`, then
+   `older` with a target that has just purged (nothing is left to copy), and `older` again with one
+   that keeps its events for longer. The script counts the raw events after each.
 5. With `--playwright`, the whole Playwright suite then runs on the migrated portal.
+
+In every set, MariaDB → PostgreSQL 18 copies its raw events that way.
 
 The script prints how long each step took and, on GitHub Actions, annotates the first failure.
 The pairs live in `tests/db/migrate/matrix.json`, and `tests/db/migrate/matrix.mjs` turns them into

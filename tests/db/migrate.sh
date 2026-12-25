@@ -16,7 +16,12 @@
 #   5. with --playwright: start the portal on the migrated target and run the whole Playwright suite
 #      (needs `npx playwright install chromium`).
 #
-#   tests/db/migrate.sh [--playwright] [--keep] <source> <target> [-- <extra Gradle arguments>]
+# With --raw-events, step 4 copies the raw events in two runs, as a large site does (PostgreSQL and
+# MariaDB only): `recent` with everything else, then `older` twice, first as if the target's portal
+# had purged up to an hour ago (a short purgeDelay, so nothing is left to copy) and then as if it
+# keeps events for longer.
+#
+#   tests/db/migrate.sh [--playwright] [--raw-events] [--keep] <source> <target> [-- <extra Gradle arguments>]
 #
 # Needs Docker, `npm ci`, and the uPortal build (uPortalVersion) including uPortal-db-migrate.
 # Everything a run produces is in build/db-migrate/ (the tool's JSON report) and
@@ -29,22 +34,24 @@ cd "$(dirname "$0")/../.." || exit 1
 ROOT=$(pwd)
 
 PLAYWRIGHT=false
+RAW_EVENTS=false
 KEEP=false
 VENDORS=()
 GRADLE_EXTRA=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --playwright) PLAYWRIGHT=true ;;
+        --raw-events) RAW_EVENTS=true ;;
         --keep) KEEP=true ;;
         --) shift; GRADLE_EXTRA=("$@"); break ;;
-        -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
         -*) echo "Unknown option: $1" >&2; exit 2 ;;
         *) VENDORS+=("$1") ;;
     esac
     shift
 done
 if [ ${#VENDORS[@]} -ne 2 ]; then
-    echo "Usage: $0 [--playwright] [--keep] <source> <target> [-- <gradle args>]" >&2
+    echo "Usage: $0 [--playwright] [--raw-events] [--keep] <source> <target> [-- <gradle args>]" >&2
     exit 2
 fi
 SOURCE=${VENDORS[0]}
@@ -58,6 +65,15 @@ done
 if [ "$SOURCE" = "$TARGET" ]; then
     echo "Source and target must be different databases" >&2
     exit 2
+fi
+
+if [ "$RAW_EVENTS" = true ]; then
+    for v in "$SOURCE" "$TARGET"; do
+        case "$v" in
+            postgres-*|mariadb-*) ;;
+            *) echo "--raw-events needs PostgreSQL or MariaDB on both sides, not $v" >&2; exit 2 ;;
+        esac
+    done
 fi
 
 HTTP_PORT=8080
@@ -106,15 +122,63 @@ run_specs() {  # run_specs <vendor> <output dir> [spec paths]: Playwright agains
     return $status
 }
 
-migrate() {
+migrate() {  # migrate <gradle arguments>
     # Only the two vendor files matter here: the source's gradle.args (e.g. its HSQLDB port) must
     # not leak into the target's settings
     use_vendor ''
     # A copy into 6.0 converts the timestamps 5.17 stored as the JVM's clock time to UTC, from the
     # source portal's zone (MOD-I141). The build under test filled the source, and it stores those
     # columns in UTC already, so the zone is UTC whatever this machine's zone is.
-    gradle dbMigrate -PsourceDbVendor="$SOURCE" -PtargetDbVendor="$TARGET" -PdbMigrateClearTarget \
-        -PdbMigrateTargetProfile=6.0 -PdbMigrateSourceZone=UTC
+    gradle dbMigrate -PsourceDbVendor="$SOURCE" -PtargetDbVendor="$TARGET" \
+        -PdbMigrateTargetProfile=6.0 -PdbMigrateSourceZone=UTC "$@"
+}
+
+dbsql() {  # dbsql <vendor> <sql>: run it in the vendor's container and print the values
+    case "$1" in
+        postgres-*) docker exec -e PGPASSWORD=uportal "$(container_name "$1")" \
+            psql -U uportal -d uportal -AtqX -v ON_ERROR_STOP=1 -c "$2" ;;
+        *) docker exec -e MYSQL_PWD=uportal "$(container_name "$1")" mariadb -u uportal -D uportal -N -B -e "$2" ;;
+    esac
+}
+
+raw_events_status() {  # raw_events_status <vendor> <type> <date>: how far the aggregator or the purge got
+    dbsql "$1" "DELETE FROM up_event_aggr_status WHERE processing_type = '$2'" &&
+        dbsql "$1" "INSERT INTO up_event_aggr_status (id, entity_version, processing_type, last_event_date)
+            VALUES ($([ "$2" = PURGING ] && echo 900001 || echo 900002), 0, '$2', '$3')"
+}
+
+expect_raw_events() {  # expect_raw_events <count> <when>: how many the target holds
+    local n
+    n=$(dbsql "$TARGET" "SELECT COUNT(*) FROM up_raw_events") || return 1
+    echo "Raw events in the target $2: $n, expected $1"
+    [ "$n" = "$1" ]
+}
+
+migrate_raw_events_apart() {
+    # The aggregator's position in the middle of the events that the API specs left, so that both
+    # runs have some, whatever the portal had counted when it stopped
+    local all recent middle purged long_ago
+    all=$(dbsql "$SOURCE" "SELECT COUNT(*) FROM up_raw_events") || return 1
+    middle=$(dbsql "$SOURCE" "SELECT timestamp FROM up_raw_events ORDER BY timestamp LIMIT 1 OFFSET $((all / 2))") || return 1
+    middle=${middle:0:19}
+    purged=$(date -u -d "$middle UTC - 1 hour" '+%Y-%m-%d %H:%M:%S') || return 1
+    long_ago=$(date -u -d "$middle UTC - 10 days" '+%Y-%m-%d %H:%M:%S') || return 1
+    raw_events_status "$SOURCE" AGGREGATION "$middle" || return 1
+    recent=$(dbsql "$SOURCE" "SELECT COUNT(*) FROM up_raw_events WHERE timestamp >= '$middle'") || return 1
+    echo "$all raw events in the source, $recent of them from $middle on"
+    if [ "$recent" -eq 0 ] || [ "$recent" -ge "$all" ]; then
+        echo "The source has no raw events for one of the two runs" >&2
+        return 1
+    fi
+    migrate -PdbMigrateClearTarget '-PdbMigrateArgs=--raw-events recent' || return 1
+    expect_raw_events "$recent" "after the first run" || return 1
+    # A purgeDelay of an hour: the portal is about to delete the older events
+    raw_events_status "$TARGET" PURGING "$purged" || return 1
+    migrate '-PdbMigrateArgs=--raw-events older' || return 1
+    expect_raw_events "$recent" "after the second run with a short purgeDelay" || return 1
+    raw_events_status "$TARGET" PURGING "$long_ago" || return 1
+    migrate '-PdbMigrateArgs=--raw-events older' || return 1
+    expect_raw_events "$all" "after the second run"
 }
 
 copy_summary() {  # the copy tool's own summary of this pair (build/db-migrate/<pair>.txt), if any
@@ -144,7 +208,11 @@ step "source: deploy, dataInit" source-init.log deploy_and_init "$SOURCE" &&
         run_specs "$SOURCE" "$OUT/source-playwright" tests/api &&
     step "target: deploy, dataInit" target-init.log deploy_and_init "$TARGET" &&
     step "target: first start (portlet tables)" target-first-start.log start_and_stop_portal "$TARGET" &&
-    step "dbMigrate (copy, generators, verify)" db-migrate.log migrate &&
+    if [ "$RAW_EVENTS" = true ]; then
+        step "dbMigrate (raw events in two runs)" db-migrate.log migrate_raw_events_apart
+    else
+        step "dbMigrate (copy, generators, verify)" db-migrate.log migrate -PdbMigrateClearTarget
+    fi &&
     if [ "$PLAYWRIGHT" = true ]; then
         step "target: whole Playwright suite" target-playwright.log \
             run_specs "$TARGET" "$OUT/target-playwright"

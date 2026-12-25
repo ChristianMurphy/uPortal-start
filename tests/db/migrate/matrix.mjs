@@ -14,6 +14,7 @@
 //            a vendor taking turns, so every source version appears at least once and every target
 //            once per source vendor; the whole Playwright suite runs once per target, after a
 //            cross-vendor copy
+// In every set, one pair copies the raw events in two runs (rawEvents).
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +39,7 @@ function nightly() {
                 source: candidates[j % candidates.length],
                 target,
                 playwright: sourceFamily === families[(j + 1) % families.length],
+                rawEvents: sourceFamily === 'mariadb' && targetFamily === 'postgres',
             });
         });
     }
@@ -76,9 +78,10 @@ function check(set, pairs) {
             }
         }
     }
+    if (pairs.filter((p) => p.rawEvents).length !== 1) errors.push('one pair has to copy the raw events in two runs');
     console.error(`G-migrate ${set}: ${pairs.length} pairs, ${cross} cross-vendor, ` +
         `${pairs.filter((p) => p.playwright).length} with the Playwright suite`);
-    for (const p of pairs) console.error(`  ${p.source} -> ${p.target}${p.playwright ? ' (Playwright)' : ''}`);
+    for (const p of pairs) console.error(`  ${p.source} -> ${p.target}${p.playwright ? ' (Playwright)' : ''}${p.rawEvents ? ' (raw events in two runs)' : ''}`);
     return errors;
 }
 
@@ -87,7 +90,7 @@ if (!['push', 'nightly', 'workstream'].includes(set)) {
     console.error('Usage: node tests/db/migrate/matrix.mjs push|nightly|workstream');
     process.exit(2);
 }
-const pairs = (set === 'nightly' ? nightly() : config[set]).map((p) => ({ ...p, playwright: Boolean(p.playwright) }));
+const pairs = (set === 'nightly' ? nightly() : config[set]).map((p) => ({ ...p, playwright: Boolean(p.playwright), rawEvents: Boolean(p.rawEvents) }));
 const errors = check(set, pairs);
 if (errors.length > 0) {
     for (const error of errors) console.error(`ERROR: ${error}`);
