@@ -26,6 +26,8 @@ export interface PublishedPortlet {
   category?: string;
   /** When it is published, such as 2199-01-01T00:00:00Z. Default: now. */
   published?: string;
+  /** Milliseconds the portal waits for it. Default: 20000. */
+  timeout?: number;
 }
 
 /**
@@ -86,7 +88,7 @@ export async function publishPortlet(
     <fname>${portlet.fname}</fname>
     <desc>${portlet.description ?? "Published by a Playwright spec"}</desc>
     <type>Portlet</type>
-    <timeout>20000</timeout>
+    <timeout>${portlet.timeout ?? 20_000}</timeout>
     <portlet-descriptor>
         ${webapp}
         <up:portletName>${portlet.portletName}</up:portletName>

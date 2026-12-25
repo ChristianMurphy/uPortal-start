@@ -433,6 +433,15 @@ portal's data:
 RUN_RED_SPECS=1 npx playwright test --config=tests/uportal-pw.config.ts tenant-manager-changes
 ```
 
+The specs in `tests/failing-portlet` need a portlet that is slow, fails or gets stuck on request. No build
+deploys it, and without it these specs are skipped. Put it into a portal of your own, never into one that
+others use, because anybody can make it fail:
+
+```console
+tests/failing-portlet/deploy.sh .gradle/tomcat
+npx playwright test --config=tests/uportal-pw.config.ts tests/failing-portlet
+```
+
 [Apereo uPortal]: https://www.apereo.org/projects/uportal
 [uPortal 5.0 Manual]: https://uPortal-Project.github.io/uPortal
 [Oracle JDK 21]: https://www.oracle.com/java/technologies/downloads/#java21
