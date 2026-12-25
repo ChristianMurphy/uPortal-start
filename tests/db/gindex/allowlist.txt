@@ -19,6 +19,7 @@ seq-scan up_person_attr@ad4df2a9 vendor=postgres -- 6.0: R1 adds an index on UP_
 seq-scan up_person_dir@c9496142 vendor=postgres -- 6.0: R1; with tens of thousands of accounts and no index on UP_PERSON_ATTR (USER_DIR_ID) the planner hashes both tables for the login lookup
 seq-scan up_person_attr@42a6cbcc vendor=postgres -- 6.0: R1 adds an index on UP_PERSON_ATTR (USER_DIR_ID); lazy load of a local account's attributes
 seq-scan up_person_attr@4cacea15 vendor=postgres -- 6.0: R1 adds an index on UP_PERSON_ATTR (USER_DIR_ID); a local account loaded by id with its attributes (first seen in run 38183012200)
+seq-scan up_person_attr@ab76da34 vendor=postgres -- 6.0: R1 adds an index on UP_PERSON_ATTR (USER_DIR_ID); another form of the login query of c9496142
 # People search (search portlet, /api/v5-0/portal/search?type=people) matches lower(value) LIKE '%term%'
 seq-scan up_person_attr@5762a361 vendor=postgres -- 6.0: R6, the same people search; with hundreds of thousands of attribute rows the planner scans UP_PERSON_ATTR for the ATTR_NAME condition as well
 seq-scan up_person_attr_values@5762a361 vendor=postgres -- 6.0: R6, a leading-wildcard LIKE cannot use a btree; PostgreSQL gets a pg_trgm GIN index on lower(ATTR_VALUE), the other vendors keep the scan (search over local accounts only)
