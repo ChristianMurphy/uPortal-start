@@ -122,6 +122,8 @@ run_specs() {  # run_specs <vendor> <output dir> [spec paths]: Playwright agains
     return $status
 }
 
+# The target's portal starts after the source's has stopped here, the other way round than at a site.
+# To the copy tool that looks like a target in use, so its first run has --discard-target-changes
 migrate() {  # migrate <gradle arguments>
     # Only the two vendor files matter here: the source's gradle.args (e.g. its HSQLDB port) must
     # not leak into the target's settings
@@ -172,7 +174,7 @@ migrate_raw_events_apart() {
         echo "The source has no raw events for one of the two runs" >&2
         return 1
     fi
-    migrate -PdbMigrateClearTarget '-PdbMigrateArgs=--raw-events recent' || return 1
+    migrate -PdbMigrateClearTarget '-PdbMigrateArgs=--raw-events recent --discard-target-changes' || return 1
     expect_raw_events "$recent" "after the first run" || return 1
     older="--raw-events older --raw-events-before ${middle/ /T}"
     # A purgeDelay of an hour: the portal is about to delete the older events
@@ -214,7 +216,8 @@ step "source: deploy, dataInit" source-init.log deploy_and_init "$SOURCE" &&
     if [ "$RAW_EVENTS" = true ]; then
         step "dbMigrate (raw events in two runs)" db-migrate.log migrate_raw_events_apart
     else
-        step "dbMigrate (copy, generators, verify)" db-migrate.log migrate -PdbMigrateClearTarget
+        step "dbMigrate (copy, generators, verify)" db-migrate.log \
+            migrate -PdbMigrateClearTarget '-PdbMigrateArgs=--discard-target-changes'
     fi &&
     if [ "$PLAYWRIGHT" = true ]; then
         step "target: whole Playwright suite" target-playwright.log \

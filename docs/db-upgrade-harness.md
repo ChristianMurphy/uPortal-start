@@ -353,6 +353,7 @@ the credentials to the tool in files under `build/db-migrate/`, never on the com
 | Property | Tool option | Effect |
 | --- | --- | --- |
 | `-PdbMigrateClearTarget` | `--clear-target` | Delete the rows of every target table the copy loads (needed after `dataInit`) |
+| `-PdbMigrateArgs='--discard-target-changes'` | `--discard-target-changes` | With `-PdbMigrateClearTarget`, also delete the rows of a target whose portal has run after the source's. Only for a target with nothing to keep, such as in a rehearsal |
 | `-PskipRawEvents` | `--skip-raw-events` | Do not copy `UP_RAW_EVENTS` (raw event history) |
 | `-PdbMigrateDryRun` | `--dry-run` | Plan, check and count rows only; don't write anything |
 | `-PdbMigrateVerifyOnly` | `--verify-only` | Compare a copied target with its source again |
