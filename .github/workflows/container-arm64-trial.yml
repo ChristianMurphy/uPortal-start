@@ -1,0 +1,41 @@
+name: Container trial on arm64
+# A trial on a scratch branch, not to be merged: the images of docker/ and start times on arm64
+on:
+  push:
+    branches: ['test/container-arm64']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download uPortal's build of 6a0b416977
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: uportal-m2-6a0b416977f154e2914b9c079c5b8a6dcbaec439
+          path: ~/.m2/repository/org/jasig/portal
+          run-id: 51906407788
+          github-token: ${{ github.token }}
+      - run: |
+          cp gradle.properties.example gradle.properties
+          sed -i 's/^uPortalVersion=.*/uPortalVersion=5.17.10-SNAPSHOT/' gradle.properties
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: .github/scripts/central-mirror.sh
+      - name: Point Gradle at the JDK 21 for its daemon
+        run: mkdir -p ~/.gradle && echo "org.gradle.java.installations.fromEnv=JAVA_HOME" >> ~/.gradle/gradle.properties
+      - run: ./gradlew portalInit
+      - run: ./gradlew dockerBuildImages
+      - run: docker image inspect --format '{{index .RepoTags 0}} {{.Architecture}} {{.Size}}' apereo/uportal apereo/uportal-cli apereo/uportal-demo
+      - name: Start times
+        run: BENCH_DIR="$RUNNER_TEMP/bench" tests/docker/trial/rounds.sh
+      - name: Check the images
+        if: ${{ !cancelled() }}
+        run: tests/docker/check-images.sh
