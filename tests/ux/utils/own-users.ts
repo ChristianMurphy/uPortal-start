@@ -31,6 +31,7 @@ const OWN_USERS = {
   bystander: "Bea",
   layouterror: "Ella",
   columns: "Cleo",
+  customize: "Cam",
   background: "Nina",
   news: "Ned",
   // The two-session races (two-sessions.ts), one user each
