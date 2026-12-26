@@ -96,8 +96,8 @@ s. It works only with `bindOnInit="false"` on the `Connector`, so set that on a 
 * A connection that is open and idle counts as running. Tomcat closes it 20 s after its last request.
   So a stop behind a load balancer, or with the portal open in a browser, can take the whole 20 s.
   Without open connections it takes about 2 s.
-* Kubernetes can send a server requests for a moment after SIGTERM. A `preStop` hook that sleeps for 5 s
-  covers that. Add its time to `terminationGracePeriodSeconds`.
+* A load balancer can send a server requests for a moment after SIGTERM. Tell it first:
+  `docs/several-instances.md`, "Stopping an instance".
 * A user who isn't signed in on the other servers has to sign in again, unless the sessions are in
   Redis.
 * `./gradlew tomcatStop` waits until Tomcat has ended, for up to 60 s.
