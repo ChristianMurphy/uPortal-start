@@ -204,6 +204,10 @@ test.describe("Tenant Manager changes", () => {
     ).toBeVisible();
     await tenants.done();
     await expect(row).toHaveCount(0);
+    // The contact is a person, and the fragment needs its owner
+    for (const username of [contact, `${fname}-lo`]) {
+      expect(await exportedAccount(admin, username)).toContain("<attribute>");
+    }
     expect(await exportedPortlet(logo)).not.toContain(
       `<title>${name} Logo</title>`,
     );

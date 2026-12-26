@@ -182,16 +182,9 @@ test.describe("Import/Export portlet", () => {
     // Delete view: the portlet sends DELETE /api/entity/{type}/{id}
     await openPortlet(page, IMPORT_EXPORT_FNAME);
     await clickToNavigate(page, content.getByRole("link", { name: "Delete" }));
-    // Known defect: delete.jsp closes its <nav> and <header> with
-    // </div></div>, so the browser moves the form out of the portlet
-    // content, where #portalPageBody covers it and it cannot be clicked.
-    // Scope to the whole portlet and submit the form from the keyboard.
-    const deleteView = page.locator(
-      `.up-portlet-wrapper.${IMPORT_EXPORT_FNAME}`
-    );
-    await deleteView.getByLabel("Type:").selectOption(PORTLET_DEFINITION);
-    const idInput = deleteView.getByLabel("id:");
-    await idInput.fill(fname);
+    await content.getByLabel("Type:").selectOption(PORTLET_DEFINITION);
+    await content.getByLabel("id:").fill(fname);
+    page.once("dialog", (question) => void question.accept());
     const [deleted] = await Promise.all([
       page.waitForResponse(
         (candidate) =>
@@ -200,7 +193,7 @@ test.describe("Import/Export portlet", () => {
             .endsWith(`/api/entity/${PORTLET_DEFINITION}/${fname}`) &&
           candidate.request().method() === "DELETE"
       ),
-      idInput.press("Enter"),
+      content.getByRole("button", { name: "Delete" }).click(),
     ]);
     expect(deleted.status()).toEqual(204);
     const afterDelete = await page.request.get<unknown>(

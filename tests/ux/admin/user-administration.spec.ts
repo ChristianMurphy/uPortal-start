@@ -127,8 +127,7 @@ test.describe("User Administration", () => {
   const editedDepartment = "Playwright Department (edited)";
 
   test.afterEach(async ({ page }) => {
-    // Local accounts have no REST delete (/api/entity/user only removes
-    // portal user records), so a failed run is cleaned up through the UI.
+    // A failed run is cleaned up through the UI.
     if (!(await accountExists(page, username))) return;
     await flushUserInfoCache(page);
     await deleteAccount(page, username);
