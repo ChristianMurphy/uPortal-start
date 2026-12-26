@@ -248,7 +248,7 @@ task dbSnapshot {
 task dbVerify {
     group 'Database harness'
     description 'Compares build/db-harness/<vendor> with tests/db/snapshots/<dbBaseline>/<vendor> (-PdbBaseline, default 5.17), ' +
-            'plus the row-count deltas and removed generator definitions in tests/db/snapshots/<dbBaseline>/intended-changes.txt; ' +
+            'plus the row-count deltas, removed generator definitions and added indexes in tests/db/snapshots/<dbBaseline>/intended-changes.txt; ' +
             'fails on any drift'
     mustRunAfter dbSnapshot
 
@@ -264,7 +264,8 @@ task dbVerify {
             throw new GradleException(e.message)
         }
         List<SnapshotComparison.DeclarationChange> declarations = SnapshotComparison.readDeclarationChanges(intendedFile)
-        SnapshotComparison result = SnapshotComparison.compare(baseline, current, h.sequenceValues, intended, declarations)
+        List<SnapshotComparison.IndexChange> indexes = SnapshotComparison.readIndexChanges(intendedFile, h.vendor)
+        SnapshotComparison result = SnapshotComparison.compare(baseline, current, h.sequenceValues, intended, declarations, indexes)
         List<String> report = result.report("Database harness: ${h.vendor} (${current}) compared with ${baseline}")
         File reportFile = new File(current, 'drift-report.txt')
         reportFile.setText(report.join('\n') + '\n', 'UTF-8')

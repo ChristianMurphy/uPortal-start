@@ -2534,6 +2534,57 @@
             "log": "uPortal feat/tomcat-11-servlet-6-1",
             "visible": true,
             "upgrading": "The REST API answers 4xx to a request it can't use"
+        },
+        {
+            "id": "desktop-device-access-groups",
+            "path": "/uPortal/api/groups*",
+            "method": "GET",
+            "set": "crawl",
+            "status": 200,
+            "field": "body",
+            "detail": "^\\$\\.groups\\.length: \\d+ -> \\d+$",
+            "reason": "The desktop browser of the run is now in the PAGS group \"Desktop Device Access\", which had the phones on 5.17 (uPortal \"fix(pags): put desktop browsers in Desktop Device Access\"). So the list of the person's groups has one more.",
+            "log": "MOD-I820",
+            "visible": true,
+            "upgrading": "Desktop Device Access has the desktop browsers"
+        },
+        {
+            "id": "desktop-device-access-groups-encoding",
+            "path": "/uPortal/api/groups*",
+            "roles": [
+                "student",
+                "staff",
+                "faculty",
+                "admin"
+            ],
+            "method": "GET",
+            "set": "crawl",
+            "status": 200,
+            "field": "header:content-encoding",
+            "from": null,
+            "to": "gzip",
+            "reason": "The desktop browser of the run is now in the PAGS group \"Desktop Device Access\", which had the phones on 5.17 (uPortal \"fix(pags): put desktop browsers in Desktop Device Access\"). So the list of the person's groups has one more. With it, the answer for a person who is signed in is longer than the connector's compressionMinSize of 1024 bytes, and Tomcat compresses it.",
+            "log": "MOD-I820",
+            "visible": false
+        },
+        {
+            "id": "desktop-device-access-groups-vary",
+            "path": "/uPortal/api/groups*",
+            "roles": [
+                "student",
+                "staff",
+                "faculty",
+                "admin"
+            ],
+            "method": "GET",
+            "set": "crawl",
+            "status": 200,
+            "field": "header:vary",
+            "from": null,
+            "to": "accept-encoding",
+            "reason": "The desktop browser of the run is now in the PAGS group \"Desktop Device Access\", which had the phones on 5.17 (uPortal \"fix(pags): put desktop browsers in Desktop Device Access\"). So the list of the person's groups has one more. With it, the answer for a person who is signed in is longer than the connector's compressionMinSize of 1024 bytes, and Tomcat compresses it.",
+            "log": "MOD-I820",
+            "visible": false
         }
     ]
 }

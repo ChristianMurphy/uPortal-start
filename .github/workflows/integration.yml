@@ -424,6 +424,11 @@ jobs:
         env:
           FAILING_PORTLET: required
         run: npx playwright test --config=tests/uportal-pw.config.ts
+      # Last, because a removed tenant leaves its fragments and groups in the database
+      - name: Add, change and remove a tenant
+        env:
+          RUN_RED_SPECS: 1
+        run: npx playwright test --config=tests/uportal-pw.config.ts tenant-manager-changes
       - name: Show Tomcat startup errors
         if: failure()
         run: .github/scripts/tomcat-log-summary.sh
@@ -1731,6 +1736,8 @@ jobs:
         run: ./gradlew -S portalInit
       - name: Count the statements of each key request
         run: tests/query-budget/run.sh
+      - name: Check that key requests don't grow with the data
+        run: tests/query-budget/growth.sh
       - name: Summary
         if: always()
         run: |
@@ -1738,6 +1745,10 @@ jobs:
             echo "### Query budgets"
             echo '```'
             cat build/query-budget/results.txt 2> /dev/null || echo "no results"
+            echo '```'
+            echo "### Growth with the data"
+            echo '```'
+            cat build/query-budget/growth.txt 2> /dev/null || echo "no results"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       # The statements themselves, to compare with a run that passed
@@ -1749,6 +1760,8 @@ jobs:
           path: |
             build/query-budget/results.txt
             build/query-budget/sql.log
+            build/query-budget/growth.txt
+            build/query-budget/growth-*.log
 
   # Prototype only: a push run on the integration branch, a staging branch or a topic branch
   # records that the slow jobs passed for this tree. The marker is an artifact that staged.sh looks

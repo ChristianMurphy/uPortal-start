@@ -176,8 +176,8 @@ The others are for `test/admin-portlet-specs`:
   MariaDB, the query budgets, the cluster and the CAS job passed. Playwright on HSQLDB and on
   PostgreSQL 18 passed 591 tests each. One test failed in both, "adds a portlet to the user's page and
   to the favorites": the page also showed a related portlet called Welcome. `fa627b997` fixes it.
-* `tenant-manager-changes.red.spec.ts` passed alone, before the last reset of the local database. No CI
-  run covers it.
+* `tenant-manager-changes.red.spec.ts` passed alone, before the last reset of the local database. The
+  integration workflow runs it last in the HSQLDB job.
 
 ## Defects in today's portlets
 
@@ -185,13 +185,10 @@ The fixes removed the defects of Statistics, the Translator and the Marketplace,
 and "Go" without a choice. The note `admin-portlet-regressions.md` in uPortal has their causes. These
 are left:
 
-* Tenant Manager: no tenant can be added in the quickstart. The templates refer to the group "Respondr
-  Theme Users" and the portlet `weather`, which the quickstart data lacks. The import then aborts and
-  leaves about 35 entities behind, and the tenant isn't in the list. The spec imports both first.
 * Tenant Manager: removing a tenant leaves its fragments, layouts and groups behind, because the
   portal has no `IDataDeleter` for those types. The report lists them. A spec that adds tenants
   can't share a portal with other specs, so that part is a `*.red.spec.ts` file, which normal runs
-  leave out. Run it with `RUN_RED_SPECS=1` against a portal of your own.
+  leave out and CI runs last. Run it with `RUN_RED_SPECS=1` against a portal of your own.
 * Directory: the label says "* supported", but a search with `*` finds nobody.
 * SQL Query: the labels of the config form aren't tied to its fields. The page object finds the
   fields by their `name`.

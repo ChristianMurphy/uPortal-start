@@ -2,6 +2,7 @@
 # delta to every vendor's baseline before comparing; see "Intended data changes" in
 # docs/db-upgrade-harness.md. One line per table: <TABLE> rows <+n|-n> <MOD reference>
 # A generator definition removed from the mappings: generators declared -table(<TABLE>) <MOD reference>
+# An index added to the schema: index <NAME> on <TABLE>(<COLUMN>,...) <MOD reference>
 #
 # Favorites, Popular Portlets, Background Preference, Password Management, Reset My Layout, the
 # user locale selector, Session Timeout, Search and the search launcher as Web Component
@@ -25,3 +26,9 @@ UP_PERSON_DIR rows +1 MOD-I363
 UP_PERSON_ATTR rows +4 MOD-I363
 UP_PERSON_ATTR_VALUES rows +4 MOD-I363
 UP_GROUP_MEMBERSHIP rows +1 MOD-I363
+# The groups of a person or a group, the attributes of a local account and the layout nodes of a
+# user are read through these indexes (R12 and R1 in docs/developer/modernization/notes/g-index.md,
+# and R16).
+index IDX_UP_GROUP_MEMBERSHIP__KEY on UP_GROUP_MEMBERSHIP(MEMBER_KEY,MEMBER_SERVICE,MEMBER_IS_GROUP) MOD-D12
+index IDX_UP_PERSON_ATTR__USER_DIR on UP_PERSON_ATTR(USER_DIR_ID) MOD-D12
+index IDX_UP_LAYOUT_STRUCT__USER on UP_LAYOUT_STRUCT(USER_ID) MOD-D12
