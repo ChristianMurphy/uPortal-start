@@ -239,6 +239,26 @@ the rest of each line exactly: the backing object, its increment and value, the 
 and fails the run, when this run still declares such definitions or when the baseline backs any ID
 with that table, because removing a definition that allocated IDs is a real change.
 
+### Added indexes
+
+The same file lists an index that uPortal added since 5.17:
+
+```text
+# index <NAME> on <TABLE>(<COLUMN>,...) <MOD reference>
+index IDX_UP_LAYOUT_STRUCT__USER on UP_LAYOUT_STRUCT(USER_ID) MOD-D12
+```
+
+`dbVerify` takes the index out of the run's snapshot and compares the rest as before. A listed index
+that the run doesn't have, or has on other columns, reads `NOT FOUND` and fails the run. So does one
+that the baseline already has, so remove the line when a new baseline is recorded. An index that
+isn't listed is still drift.
+
+MySQL and MariaDB create an index for each foreign key, and drop it when a declared index has the
+same columns. The report then says which index of the baseline the new one replaces. HSQLDB keeps both.
+
+A database that is upgraded in place has these indexes only after someone creates them (see
+"Create the new indexes on an existing database" in uPortal's `docs/UPGRADING-6.0.md`).
+
 ## Choosing the baseline
 
 Without `--baseline` (or `-PdbBaseline` for the Gradle tasks), the harness compares with
@@ -279,6 +299,7 @@ results").
 
 * **Fresh-install check, every persistence change (P1 to P7).** Point `uPortalVersion` at the
   new build, run the harness for every vendor, and treat any drift against `5.17` as a failure. A
+  new index goes in `intended-changes.txt` (see "Added indexes"). Any other
   change that is meant to change the schema records a new baseline in its own directory (e.g.
   `--record --baseline 6.0-p2`) in the same PR, with the drift report in the PR description.
   Never re-record `5.17`.

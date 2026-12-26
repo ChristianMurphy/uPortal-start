@@ -242,7 +242,7 @@ test.describe("the directory changes while the portal runs", () => {
     }
   });
 
-  test("nobody gets a wrong tab while the directory is away, and the groups come back", async ({
+  test("people keep their tabs while the directory is away, and changes show again afterwards", async ({
     playwright,
   }) => {
     const chemist = await playwright.request.newContext();
@@ -257,38 +257,44 @@ test.describe("the directory changes while the portal runs", () => {
         .poll(async () => tabNames(other), { timeout: WITHIN })
         .not.toContain("SmartChem");
 
-      // The page has the tab until the caches expire, and then goes on without the directory's
-      // groups. That it goes shows that the portal has asked the directory that is away.
+      // SmartLDAP remembers whom it has found in the last 24 hours, and these people keep their
+      // groups (ldap.smartLdap.personFailurePauseSeconds). The caches expire several times meanwhile.
       await control(chemist, "stop");
+      const stopped = Date.now();
+      const pages: string[][] = [];
       let slowest = 0;
       await expect
         .poll(
           async () => {
             const start = Date.now();
-            const names = await tabNames(chemist);
+            pages.push(await tabNames(chemist));
             slowest = Math.max(slowest, Date.now() - start);
-            return names;
+            return Date.now() - stopped;
           },
-          { timeout: WITHIN },
+          { timeout: 2 * WITHIN, intervals: [1000] },
         )
-        .not.toContain("SmartChem");
+        .toBeGreaterThan(WITHIN);
+      for (const names of pages) {
+        expect(names, "a known person keeps the tab").toContain("SmartChem");
+      }
       expect(slowest, "no page waits for the directory").toBeLessThan(NO_HANG);
       // The first pages can still be from the caches, so ask until the portal has made new ones
       const without = await tabNamesFor(other, ALL_EXPIRED);
       expect(without, "the page still works").toContain("Welcome");
       expect(without, "no tab for a non-member").not.toContain("SmartChem");
 
-      // No restart of the portal, and no new sign-in
+      // No restart of the portal, and no new sign-in. The new member shows that the portal reads the
+      // directory again.
       await control(chemist, "start");
+      await control(chemist, "member/add");
       await expect
-        .poll(async () => tabNames(chemist), { timeout: WITHIN })
+        .poll(async () => tabNames(other), { timeout: WITHIN })
         .toContain("SmartChem");
-      expect(
-        await tabNames(other),
-        "still no tab for a non-member",
-      ).not.toContain("SmartChem");
+      expect(await tabNames(chemist)).toContain("SmartChem");
     } finally {
       await control(chemist, "start");
+      // The other tests expect ldapstaff in no group
+      await control(chemist, "member/remove");
       await chemist.dispose();
       await other.dispose();
     }

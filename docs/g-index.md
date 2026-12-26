@@ -109,7 +109,11 @@ the same name, else the integration branch `feat/uportal-6`, else `master`) and 
   the driver, then, on the same database, the seeded faults (`idx_upp_prefs_id` dropped, a second
   index on `UP_USER (USER_NAME)`), which must fail the audit with those findings;
 * **nightly** (and on a manual run with `nightly`): PostgreSQL 18 and MariaDB 12.3 at scale 0.05,
-  ten minutes of the driver. A manual run can set any scale.
+  ten minutes of the driver. A manual run can set any scale;
+* **nightly, sign-in:** `gindex.sh --sign-in` on PostgreSQL 18 at scale 1, with next to no events. It
+  imports a shared tab for four colleges and a PAGS group of the members of a college
+  (`tests/db/gindex/sign-in/`), signs four students in and fails when the last one runs more
+  than 500 statements. That is the number that must not grow with the number of groups.
 
 A push to a topic branch (`<type>/<topic>`) runs the first set only when it changes
 persistence, SQL, schema, data files or G-index itself. The first job of the workflow compares the
