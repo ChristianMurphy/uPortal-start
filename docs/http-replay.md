@@ -168,7 +168,8 @@ answers now. It matches one kind of difference by `field`:
 `fromMatch` and `toMatch` are regular expressions for long values, and `detail` is a regular
 expression that every changed line of a JSON or HTML body must match. A body that changed for more
 than one reason, such as a guest page with the CSRF meta tags and the new Sign In link, is
-explained when every changed line matches the `detail` of some entry. An entry with `security`
+explained when every changed line matches the `detail` of some entry. The report shows at most 40 lines
+of a body without an entry, but all changed lines are judged. An entry with `security`
 instead of `path` matches a change in the security checks by its path, such as
 `logins.admin.cas.password` or `csrf.guest POST /uPortal/api/layout`.
 

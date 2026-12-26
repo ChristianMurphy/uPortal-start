@@ -167,6 +167,26 @@ test('a body that changed for two registered reasons needs an entry for every ch
     );
 });
 
+test('a line after many explained ones still needs an entry', () => {
+    const path = '/uPortal/f/welcome/normal/render.uP';
+    const known = Array.from({ length: 200 }, (_, index) => `a#known${String(index).padStart(3, '0')}`);
+    const entries = [entry({ id: 'known', path, field: 'body', detail: 'known' })];
+    const outline = (lines) => [{ ...exchange('guest', path, 200), response: response(200, null, { kind: 'html', outline: lines }) }];
+    const value = (keys) => [{ ...exchange('guest', path, 200), response: response(200, null, { kind: 'json', value: Object.fromEntries(keys.map((key) => [key, 1])) }) }];
+    for (const [body, added] of [
+        [outline, '+ z#new'],
+        [value, '$.z#new: added (1)'],
+    ]) {
+        const explained = run(body([]), body(known), entries);
+        assert.equal(explained.failed, false);
+        assert.equal(explained.bodyLines, 200);
+        const result = run(body([]), body([...known, 'z#new']), entries);
+        assert.equal(result.failed, true);
+        assert.equal(result.bodyLines, 201);
+        assert.deepEqual(result.failures[0].differences[0].unexplained, [added]);
+    }
+});
+
 test('"methods" and "status" limit an entry to the requests that answer that status now', () => {
     const recorded = [exchange('guest', '/uPortal/api/layout', 401), exchange('guest', '/uPortal/api/session.json', 401)];
     const actual = [exchange('guest', '/uPortal/api/layout', 403), exchange('guest', '/uPortal/api/session.json', 500)];

@@ -708,7 +708,6 @@ function compareBody(expected, actual, add) {
 }
 
 function jsonDiff(a, b, path, out) {
-    if (out.length >= 40) return;
     if (stable(a) === stable(b)) return;
     const bothObjects = a && b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b);
     if (!bothObjects) {
@@ -727,7 +726,7 @@ function jsonDiff(a, b, path, out) {
     }
 }
 
-/** A unified-style diff of two outlines (LCS), limited to 40 changed lines. */
+/** A unified-style diff of two outlines (LCS), with every changed line. */
 export function outlineDiff(a, b) {
     if (stable(a) === stable(b)) return [];
     const n = a.length;
@@ -742,7 +741,7 @@ export function outlineDiff(a, b) {
     const out = [];
     let i = 0;
     let j = 0;
-    while ((i < n || j < m) && out.length < 40) {
+    while (i < n || j < m) {
         if (i < n && j < m && a[i] === b[j]) {
             i++;
             j++;

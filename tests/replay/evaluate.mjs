@@ -116,6 +116,7 @@ export function evaluate({ recorded, actual, keyOf, recordedMatrix, actualMatrix
     const privilegeGains = [];
     const lostAccess = [];
     let compared = 0;
+    let bodyLines = 0;
     for (const exchange of actual) {
         const key = keyOf(exchange);
         const before = expectedByKey.get(key);
@@ -131,6 +132,7 @@ export function evaluate({ recorded, actual, keyOf, recordedMatrix, actualMatrix
         const to = outcome(exchange.response);
         const unexplained = [];
         for (const difference of compare(expectedResponse, exchange.response)) {
+            bodyLines += difference.detail?.length ?? 0;
             const entry = registry.entries.find((r) => r.matches(exchange, difference));
             // A body that changed for more than one registered reason: each changed line needs an
             // entry, and every entry that explains a line counts as used
@@ -144,7 +146,9 @@ export function evaluate({ recorded, actual, keyOf, recordedMatrix, actualMatrix
                     intended.push({ exchange, difference, entry: lineEntry });
                 }
             } else {
-                unexplained.push(difference);
+                // The lines without an entry, for the report
+                const without = byLine.length > 0 ? difference.detail.filter((_, index) => !byLine[index]) : difference.detail;
+                unexplained.push(without ? { ...difference, unexplained: without } : difference);
             }
         }
         // Rule 1: no registry entry excuses a request that is served now and was not before
@@ -211,6 +215,7 @@ export function evaluate({ recorded, actual, keyOf, recordedMatrix, actualMatrix
     return {
         failed,
         compared,
+        bodyLines,
         failures,
         intended,
         privilegeGains,
