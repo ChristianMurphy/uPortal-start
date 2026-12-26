@@ -8,6 +8,7 @@
 #   specs    the specs of the suite that depend on the session
 #   restart  the portal restarts, and people are still signed in
 #   outage   the server goes away and comes back
+#   tls      core again, with a server that takes only TLS, a client certificate and a user
 #   nodes    a second portal on port 8180 shares the sessions
 #   cas      sign-in with CAS, and the attributes that it sends. Starts CAS
 #
@@ -20,11 +21,12 @@ cd "$(dirname "$0")/../.."
 
 server="${1:-}"
 image=$(sed -n "s/^$server\.image=//p" tests/redis/servers.properties)
-[ -n "$server" ] && [ -n "$image" ] || { sed -n '2,18p' "$0"; exit 2; }
+[ -n "$server" ] && [ -n "$image" ] || { sed -n '2,19p' "$0"; exit 2; }
 shift
-[ $# -gt 0 ] || set -- core nightly specs restart outage nodes cas
+[ $# -gt 0 ] || set -- core nightly specs restart outage tls nodes cas
 
 container=uportal-sessions
+tls_container=uportal-sessions-tls
 tomcat=.gradle/tomcat
 node_b=.gradle/tomcat-b
 export REDIS_PORT="${REDIS_PORT:-6399}"
@@ -93,6 +95,16 @@ cas() {  # cas <compose arguments...>
 }
 
 control=
+start_control() {  # start_control <container>: control.mjs for this server, in place of the last one
+    if [ -n "$control" ]; then
+        kill "$control"
+        wait "$control" || true
+    fi
+    node tests/redis/control.mjs "$1" >> "$out/control.log" 2>&1 &
+    control=$!
+    curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null -X POST "${REDIS_CONTROL_URL}start"
+}
+
 cas_started=
 cleanup() {
     status=$?
@@ -105,21 +117,21 @@ cleanup() {
     fi
     tests/redis/configure.sh "$tomcat" off || true
     [ -z "$control" ] || kill "$control" 2> /dev/null || true
-    docker logs "$container" > "$out/server.log" 2>&1 || true
-    docker rm -f -v "$container" > /dev/null 2>&1 || true
+    for name in "$container" "$tls_container"; do
+        docker logs "$name" > "$out/$name.log" 2>&1 || true
+        docker rm -f -v "$name" > /dev/null 2>&1 || true
+    done
     exit "$status"
 }
 
-if [ -n "$(docker ps -aq --filter "name=^$container\$")" ]; then
-    echo "The container $container of another run exists. Remove it first" >&2
+if [ -n "$(docker ps -aq --filter "name=^$container")" ]; then
+    echo "A container $container* of another run exists. Remove it first" >&2
     exit 1
 fi
 trap cleanup EXIT
 log "Starting $image"
 docker run -d --name "$container" -p "127.0.0.1:$REDIS_PORT:6379" "$image" > /dev/null
-node tests/redis/control.mjs "$container" > "$out/control.log" 2>&1 &
-control=$!
-curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null -X POST "${REDIS_CONTROL_URL}start"
+start_control "$container"
 tests/redis/configure.sh "$tomcat"
 start_portal
 
@@ -136,6 +148,26 @@ for part in "$@"; do
             REDIS_RESTART=after playwright restart-after tests/redis/restart.spec.ts
             ;;
         outage) playwright outage tests/redis/outage.spec.ts ;;
+        tls)
+            rm -rf "$out/tls"
+            tests/redis/certificates.sh "$out/tls"
+            # --port 0 closes the port without TLS
+            docker run -d --name "$tls_container" -p 127.0.0.1:6398:6379 -v "$PWD/$out/tls:/tls:ro" \
+                "$image" "$server-server" --port 0 --tls-port 6379 --tls-auth-clients yes \
+                --tls-cert-file /tls/server.crt --tls-key-file /tls/server.key \
+                --tls-ca-cert-file /tls/ca.crt \
+                --user default off --user portal on '>test-only' '~*' '&*' +@all > /dev/null
+            REDIS_CLI_ARGS="--tls --cacert /tls/ca.crt --cert /tls/portal.crt --key /tls/portal.key --user portal --pass test-only --no-auth-warning" \
+                start_control "$tls_container"
+            ./gradlew -q tomcatStop
+            REDIS_PORT=6398 REDIS_TLS="$PWD/$out/tls" tests/redis/configure.sh "$tomcat"
+            start_portal
+            playwright tls tests/redis/sessions.spec.ts
+            ./gradlew -q tomcatStop
+            start_control "$container"
+            tests/redis/configure.sh "$tomcat"
+            start_portal
+            ;;
         nodes)
             # A copy of the first portal, with the same database and other ports
             rm -rf "$node_b"
