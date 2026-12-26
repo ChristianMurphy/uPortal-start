@@ -28,6 +28,7 @@ on:
       - 'staging/landing-*'
       - 'ccr-43ba0785-hzlrj5'
       - 'ccr-43ba0785-hzlrj5-landing-*'
+      - 'test/publish-demo-image'
     paths:
       - '.dockerignore'
       - 'docker/Dockerfile-cli'
