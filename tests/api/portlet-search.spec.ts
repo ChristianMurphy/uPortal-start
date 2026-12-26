@@ -4,7 +4,6 @@ import { loginViaApi } from "../ux/utils/ux-general-utils";
 import {
   deletePortlet,
   publishPortlet,
-  TEXT_PORTLET,
   uniqueFname,
 } from "../ux/utils/published-portlets";
 
@@ -13,9 +12,13 @@ import {
  * time, words that aren't in the query syntax, and a match on a portlet that
  * was deleted. The portal updates its search index about every minute, and
  * for the first time two minutes after it started.
+ *
+ * A search leaves out a portlet whose webapp isn't deployed. All portlets here
+ * are uPortal's own, as the database harness deploys no other webapp.
  */
 const INDEXED = { timeout: 210_000, intervals: [2000] };
 const CARTOON = "daily-business-cartoon";
+const IMAGE_PORTLET = { portletName: "Image" };
 
 async function search(
   request: APIRequestContext,
@@ -39,7 +42,7 @@ test.describe("Portlet search", () => {
     const queries = Array.from({ length: 200 }, (_, index) =>
       index % 2 === 0
         ? { query: "cartoon", fname: CARTOON }
-        : { query: "bookmarks", fname: "bookmarks" },
+        : { query: "faculty", fname: "faculty-feature" },
     );
     const missing: string[] = [];
     await Promise.all(
@@ -73,14 +76,14 @@ test.describe("Portlet search", () => {
     const kept = uniqueFname("kept");
     const deleted = uniqueFname("deleted");
     await publishPortlet(request, {
-      ...TEXT_PORTLET,
+      ...IMAGE_PORTLET,
       fname: kept,
-      title: "Kept",
+      title: kept,
       description: `A longer text with ${word} in it`,
     });
     try {
       await publishPortlet(request, {
-        ...TEXT_PORTLET,
+        ...IMAGE_PORTLET,
         fname: deleted,
         title: `${word} ${word}`,
       });
