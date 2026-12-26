@@ -170,10 +170,11 @@ replaces that one.
 | Run | Requests | Failed | First sign-in on the new instances |
 | --- | ---: | ---: | --- |
 | As in the file | 5,792 | 0 | 0.8 s, 0.9 s |
+| As in the file, on a CI runner | 6,572 | 0 | 2.2 s, 3.8 s |
 | Without the warm-up | 4,976 | 0 | 8.2 s, 8.7 s |
 | Without the hook before the stop | 3,616 | 42 | 1.0 s, 0.8 s |
 
-Going to 3 instances took 88 to 111 s, because both started at once on the processors that also
+Going to 3 instances took 88 to 111 s, and 188 s on the CI runner, because both started at once on the processors that also
 served the users. The last run in the table was before the test replaced an instance too. The same people
 on Docker Compose had no failed request in 3,668.
 

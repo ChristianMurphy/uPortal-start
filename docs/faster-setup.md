@@ -51,9 +51,9 @@ database first (`tomcatInstall tomcatDeploy`).
 | MySQL 9.7 | 48 s | 1 s | 59 KB |
 | Oracle 23 | 61 s | 20 s | 4.8 MB |
 | HSQLDB | 47 s | 1 s | 44 KB |
+| SQL Server 2025, in CI | 69 s | 6 s, with the start of the database | 1.0 MB |
 
-`tests/db/dump-check.sh` compares the tables, rows and generators of both ways. SQL Server works the
-same way with a backup of the database.
+`tests/db/dump-check.sh` compares the tables, rows and generators of both ways.
 
 **An old dump is never loaded.** The name of a dump has a checksum of what decides the result of
 `dataInit`: `data/`, the overlays, `gradle.properties`, the build's tasks, uPortal's jars, the settings in
