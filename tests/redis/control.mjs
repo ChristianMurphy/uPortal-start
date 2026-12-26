@@ -8,7 +8,8 @@
 //   POST /stop     stops the server. It writes its data to disk first, as Redis does by default
 //   POST /start    starts it again with that data
 //
-// A spec reads the address from REDIS_CONTROL_URL. Stop it with Ctrl-C.
+// A spec reads the address from REDIS_CONTROL_URL. Stop it with Ctrl-C. REDIS_CLI_ARGS has more
+// arguments for redis-cli, such as those for a server with TLS.
 
 /* global console, process, setTimeout */
 
@@ -22,6 +23,9 @@ if (!container) {
   process.exit(2);
 }
 const controlPort = Number(process.argv[3] ?? "6400");
+const cliArguments = (process.env.REDIS_CLI_ARGS ?? "")
+  .split(" ")
+  .filter((argument) => argument !== "");
 const run = promisify(execFile);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -29,6 +33,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function command(words) {
   const { stdout } = await run("docker", [
     ...["exec", container, "redis-cli", "-e", "--raw"],
+    ...cliArguments,
     ...words,
   ]);
   return stdout.split("\n").filter((line) => line !== "");

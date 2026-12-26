@@ -36,6 +36,7 @@ The times are estimates from local runs of 2 and 22 minutes. The jobs haven't ru
 | `specs` | The specs of the suite that depend on the session: the API, sign-in, everyday use, and the portlets that had a fault with Redis. |
 | `restart` | People are still signed in after the portal restarts. |
 | `outage` | See below. |
+| `tls` | The tests of `core` again, with a server that takes only TLS and asks for a certificate, and with a user of its ACL. `tests/redis/certificates.sh` makes the certificates. |
 | `nodes` | A second portal shares the database and Redis with the first. Somebody who signed in on the first goes on with the second and can sign out there. |
 | `cas` | The CAS specs of the suite (`cas-sign-in.spec.ts`). The attributes that CAS sent at the sign-in are there on every page. The sign-out ends the session in Redis. |
 
@@ -53,7 +54,7 @@ Within 30 seconds the portal also hears of ended sessions again.
 
 ## What isn't covered
 
-- Redis as a cluster or with Sentinel, a password, and hosted services. The unit tests of
+- Redis as a cluster or with Sentinel, and hosted services. The unit tests of
   `uPortal-session` check these settings without a server.
 - A server that refuses the command `CONFIG`.
 - The sessions of portlets from other web applications. They stay in the memory of each Tomcat, so a
