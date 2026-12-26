@@ -85,4 +85,6 @@ tasks.named('test') {
     useJUnitPlatform()
     // Read by ExamplePropertiesTest
     inputs.file('../gradle.properties.example')
+    // Read by JarScanSkipsTest
+    inputs.file('../etc/tomcat/conf/catalina.properties')
 }
