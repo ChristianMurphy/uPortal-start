@@ -245,6 +245,9 @@ function matrixMarkdown(matrix, label) {
 // Commands
 // ---------------------------------------------------------------------------------------------
 
+/** How many lines of a body the report shows. The rules judge all of them. */
+const SHOWN_LINES = 40;
+
 async function record() {
     const routes = readJson(join(here, 'routes.json'));
     const suite = options.suite
@@ -328,6 +331,7 @@ async function replay() {
     const {
         failed,
         compared,
+        bodyLines,
         failures,
         intended,
         privilegeGains,
@@ -353,6 +357,7 @@ async function replay() {
     lines.push(
         `* Compared with the recording: ${compared}; unexplained differences in ${failures.length} exchanges; intended differences applied: ${intended.length}`,
     );
+    lines.push(`* Changed lines of JSON and HTML bodies: ${bodyLines}, and each was judged`);
     lines.push(
         `* Security matrix: ${Object.keys(recordedMatrix).length} routes x ${ROLES.length} roles; changed cells: ${matrixChanges.length} (${matrixChanges.filter((c) => !c.registered).length} unexplained)`,
     );
@@ -394,12 +399,15 @@ async function replay() {
         for (const { exchange, differences } of failures.slice(0, 150)) {
             lines.push(`<details><summary><code>${escapeCell(itemKey(exchange))}</code>: ${differences.map((d) => d.field).join(', ')}</summary>`, '', '```');
             for (const difference of differences) {
-                if (difference.detail) lines.push(`${difference.field}:`, ...difference.detail.map((d) => `  ${d}`));
-                else lines.push(`${difference.field}: ${show(difference.from)} -> ${show(difference.to)}`);
+                if (difference.detail) {
+                    const { detail, unexplained } = difference;
+                    lines.push(`${difference.field}, ${unexplained.length} of ${detail.length} changed lines without an entry:`, ...unexplained.slice(0, SHOWN_LINES).map((d) => `  ${d}`));
+                    if (unexplained.length > SHOWN_LINES) lines.push(`  ... and ${unexplained.length - SHOWN_LINES} more`);
+                } else lines.push(`${difference.field}: ${show(difference.from)} -> ${show(difference.to)}`);
             }
             lines.push('```', '</details>');
             annotate(
-                `${itemKey(exchange)}: ${differences.map((d) => (d.detail ? `${d.field} (${d.detail.length} changes)` : `${d.field}: ${show(d.from)} -> ${show(d.to)}`)).join('; ')}`,
+                `${itemKey(exchange)}: ${differences.map((d) => (d.detail ? `${d.field} (${d.unexplained.length} of ${d.detail.length} changes)` : `${d.field}: ${show(d.from)} -> ${show(d.to)}`)).join('; ')}`,
             );
         }
         if (failures.length > 150) lines.push('', `... and ${failures.length - 150} more`);
