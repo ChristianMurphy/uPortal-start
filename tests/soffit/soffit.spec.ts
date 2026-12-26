@@ -31,7 +31,8 @@ test.describe("Soffit", () => {
   test.beforeEach(async ({ playwright }) => {
     admin = await playwright.request.newContext();
     // Without tokens the soffit has no user to greet, and answers with an error
-    const deployed = (await admin.get<unknown>(SOFFIT)).status() !== 404;
+    const answer = await admin.get<unknown>(SOFFIT);
+    const deployed = answer.status() !== 404;
     // eslint-disable-next-line playwright/no-skipped-test -- see above
     test.skip(!deployed && process.env.SOFFIT !== "required", "No soffit");
     expect(deployed, `${SOFFIT} (tests/soffit/deploy.sh)`).toBe(true);
