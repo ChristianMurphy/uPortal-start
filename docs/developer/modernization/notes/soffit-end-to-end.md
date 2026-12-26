@@ -36,4 +36,4 @@ The Integration workflow deploys the soffit in its job for the full Playwright s
 
 | ID | Area | Finding | Resolution |
 | --- | --- | --- | --- |
-| MOD-I? | Soffit | No test had a soffit in a running portal. | **Done** (`test/soffit-end-to-end-3`): one smoke test in Integration. |
+| MOD-I890 | Soffit | No test had a soffit in a running portal. | **Done** (`test/soffit-end-to-end-3`): one smoke test in Integration. |
