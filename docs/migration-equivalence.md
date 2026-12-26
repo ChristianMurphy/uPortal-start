@@ -5,6 +5,9 @@ row counts, and the copy tool compares row hashes. Neither shows whether the new
 rows back as the same data. MOD-I120 passed both: under Hibernate 5.2, map keys lost their `_`
 prefix, and upgraded portals lost their tab external IDs.
 
+[Export and import keep the data](export-import-round-trip.md) describes the check that an export of the
+build under test keeps the data that it covers.
+
 The migration-equivalence check (`tests/db/equivalence.sh`, MOD-D29 item 1) compares data. uPortal
 5.17 writes the data, the build under test reads it, and both export everything with
 `dataExport`. The export of the build under test must be identical to 5.17's.

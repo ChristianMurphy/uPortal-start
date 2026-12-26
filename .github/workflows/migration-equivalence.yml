@@ -14,7 +14,9 @@ name: Migration equivalence
 #      test) copies it into a current server of another vendor, converting the timestamps 5.17
 #      stored in the JVM's zone to UTC (MOD-I141), and the build under test, started on the copy,
 #      must export exactly what 5.17.9 exported from the original. A copy may run in another zone
-#      than UTC (matrix.json).
+#      than UTC (matrix.json);
+#   4. round trip: the build under test exports a database and imports the files into an empty one,
+#      and the contents of both must be the same (tests/db/round-trip.sh).
 #
 # The vendors come from tests/db/equivalence/matrix.json: on the integration branch HSQLDB,
 # PostgreSQL 18 and MariaDB 12.3 in place and two cross-vendor copies; on a manual run on a
@@ -389,6 +391,63 @@ jobs:
             build/db-equivalence/
             .gradle/tomcat/logs/
 
+  round-trip:
+    name: Export and import
+    needs: uportal
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the uPortal build
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ${{ needs.uportal.outputs.artifact }}
+          path: ~/.m2/repository/org/jasig/portal
+      - name: Bootstrap gradle.properties for the uPortal build
+        env:
+          UPORTAL_VERSION: ${{ needs.uportal.outputs.version }}
+        run: |
+          cp gradle.properties.example gradle.properties
+          sed -i "s/^uPortalVersion=.*/uPortalVersion=$UPORTAL_VERSION/" gradle.properties
+          grep '^uPortalVersion=' gradle.properties
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          # Runs the portal (JAVA_HOME) and the Gradle daemon
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY_SHARED }}
+      # Google's mirror of Maven Central in front of Maven Central, for every Gradle build of the
+      # job (prototype only); the repository variable CENTRAL_MIRROR=off turns it off
+      - name: Use the Maven Central mirror
+        shell: bash
+        env:
+          CENTRAL_MIRROR: ${{ vars.CENTRAL_MIRROR }}
+        run: .github/scripts/central-mirror.sh
+      # Topic and staging branches read the integration branch's Gradle home and save no cache
+      - name: Seed the Gradle home
+        uses: ./.github/actions/gradle-seed # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - name: Point Gradle at the JDK 21 for its daemon
+        run: |
+          gradle_user_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$gradle_user_home"
+          echo "org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64" >> "$gradle_user_home/gradle.properties"
+      - name: Export the database and import it into an empty one
+        run: tests/db/round-trip.sh
+      - name: Upload the exports, reports and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: export-import-round-trip
+          path: build/db-round-trip/
+
   copy:
     name: "Copy: ${{ matrix.source }} to ${{ matrix.target }}${{ matrix.zone && format(' in {0}', matrix.zone) || '' }}"
     needs: uportal
@@ -464,7 +523,7 @@ jobs:
   # it needs passed.
   staged-mark:
     name: Record the pass for this tree
-    needs: [staged, uportal, in-place, copy]
+    needs: [staged, uportal, in-place, round-trip, copy]
     # The default condition, so without !cancelled(): it also refuses a job that got no runner,
     # whose result is neither 'failure' nor 'cancelled'
     if: ${{ needs.staged.outputs.mark == 'true' }}
