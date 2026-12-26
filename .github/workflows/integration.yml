@@ -345,7 +345,7 @@ jobs:
         include:
           - suite: webkit
             browser: webkit
-            args: --config=tests/browsers-pw.config.ts --project=webkit --workers=1 --retries=0 --repeat-each=5 zz-probe
+            args: --config=tests/browsers-pw.config.ts --project=webkit --workers=1 --retries=0 --repeat-each=5 customize-layout
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
