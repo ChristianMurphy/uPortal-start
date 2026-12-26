@@ -5,9 +5,8 @@ import { sessionCsrfHeaders } from "./ux-general-utils";
 /*
  * Local accounts for the account and password specs. Each test imports its
  * own account through /api/import as admin, so no test changes a shared
- * account's password and no test depends on another. Local accounts have no
- * REST delete (/api/entity/user removes only portal user records), so the
- * accounts stay; CI starts from a fresh database.
+ * account's password and no test depends on another. The accounts stay; CI
+ * starts from a fresh database.
  */
 
 // Provided by Node at run time; declared here so tsc does not need @types/node.
