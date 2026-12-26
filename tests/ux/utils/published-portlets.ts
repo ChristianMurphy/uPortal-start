@@ -115,8 +115,9 @@ export async function exportedPortlet(
 }
 
 /**
- * Delete the portlet as admin. uPortal answers 500 for a portlet that has a
- * rating. Portlet Administration can remove such a portlet.
+ * Delete the portlet as admin, unless a test did or never published it.
+ * uPortal answers 500 for a portlet that has a rating. Portlet Administration
+ * can remove such a portlet.
  */
 export async function deletePortlet(
   admin: APIRequestContext,
@@ -126,5 +127,5 @@ export async function deletePortlet(
     `${config.url}api/entity/portlet-definition/${fname}`,
     { headers: await sessionCsrfHeaders(admin) },
   );
-  expect(response.status(), `delete ${fname}`).toBe(204);
+  expect([204, 404], `delete ${fname}`).toContain(response.status());
 }
