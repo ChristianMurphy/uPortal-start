@@ -441,3 +441,6 @@ playwright-report/
 .github/vale/styles/ai-tells/
 .github/vale/styles/ai-tells-commits/
 .github/vale/styles/.version
+
+### Database dumps (etc/db/dump.sh) ###
+/db-dumps/
