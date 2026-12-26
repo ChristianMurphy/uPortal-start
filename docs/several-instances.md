@@ -58,6 +58,21 @@ org.apereo.portal.session.redis.port=6379
 The examples do the first two steps in a hook. Without them, the load balancer sends requests to a port
 that is closed: in the test below 42 of 3,616 requests failed.
 
+## Writable paths
+
+The portal also runs as a user without rights and with a read-only root file system. It was tested with
+`docker run --user 1000 --read-only` and these paths writable:
+
+| Path in the image | What is written there |
+| --- | --- |
+| `/tomcat/temp` | temporary files, and the stop file |
+| `/tomcat/work` | compiled pages |
+| `/tomcat/logs` | the logs |
+| `/tomcat/webapps/uPortal/WEB-INF/index` | the search index |
+
+The user has to be able to read all of `/tomcat`. `portal.home` can be read-only. The demo image also
+writes its database to `.gradle/hsqldb`, from a dump that it only reads.
+
 ## Kubernetes
 
 [scaling/kubernetes.yaml](scaling/kubernetes.yaml) has everything but the database and Valkey: the
