@@ -776,7 +776,7 @@ jobs:
     name: "Playwright: hsqldb, CAS"
     needs: uportal
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       AUTH_MODE: cas
     steps:
@@ -863,7 +863,11 @@ jobs:
       - name: Run the core specs with sessions in Valkey
         run: |
           ./gradlew -i tomcatStop
-          tests/redis/run.sh valkey core
+          bad=0
+          for round in 1 2 3 4 5 6 7 8; do
+            if tests/redis/run.sh valkey core; then echo "ROUND $round passed"; else echo "ROUND $round failed"; bad=1; fi
+          done
+          exit $bad
       # The portal checks tickets through cas-validation.mjs from here on. Without that server the job
       # fails here, and the spec doesn't skip.
       - name: Send the ticket checks through cas-validation.mjs
