@@ -43,7 +43,7 @@ task perfGenTestData() {
             // Generate password
             String pw = UUID.randomUUID().toString()
             // The format that uPortal 5 and 6 both read: a salt of 8 bytes, and the MD5 of the salt and the
-            // password. uPortal 6 stores a stronger hash at the first sign-in.
+            // password. uPortal 6 replaces it with a PBKDF2 hash at the first sign-in.
             byte[] salt = new byte[8]
             random.nextBytes(salt)
             byte[] digest = MessageDigest.getInstance('MD5').digest([salt, pw.getBytes('UTF-8')].collectMany { it as List } as byte[])
