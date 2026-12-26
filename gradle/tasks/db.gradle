@@ -246,20 +246,19 @@ task dbSnapshot {
     }
 }
 
-task dbExecute {
+task dbClearDescriptions {
     group 'Database harness'
-    description 'Runs the SQL statements of -Psql, with semicolons between them'
+    description 'Test helper of tests/db/round-trip.sh: some of the generated groups and a profile lose their description'
 
     doLast {
-        if (!findProperty('sql')) {
-            throw new GradleException('dbExecute needs -Psql=<statements>')
-        }
         harnessConnector().connect().withCloseable { Connection c ->
             c.autoCommit = true
             c.createStatement().withCloseable { statement ->
-                findProperty('sql').split(';').each {
-                    logger.lifecycle("${statement.executeUpdate(it.trim())} rows:  ${it.trim()}")
-                }
+                int groups = statement.executeUpdate(
+                        "UPDATE UP_GROUP SET DESCRIPTION = NULL WHERE GROUP_NAME LIKE 'RT Group 0000%'")
+                int profiles = statement.executeUpdate(
+                        "UPDATE UP_USER_PROFILE SET DESCRIPTION = NULL WHERE PROFILE_FNAME = 'respondr'")
+                logger.lifecycle("${groups} groups and ${profiles} profiles have no description now")
             }
         }
     }

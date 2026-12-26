@@ -5,7 +5,7 @@ Usage: generate.py <directory> <people> <groups>
 
 * Every person has a local account. Everybody but one in ten is in one large group.
 * The groups form a tree with ten branches at each level. Each holds up to ten people.
-* Every tenth group has four permissions, and one of them is a denial.
+* Every tenth group has four permissions.
 """
 
 import sys

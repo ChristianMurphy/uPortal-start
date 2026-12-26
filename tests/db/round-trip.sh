@@ -93,8 +93,7 @@ step "generate $PEOPLE people and $GROUPS_WANTED groups" generate.log \
 step "import the fixture" fixture.log uportal :overlays:uPortal:dataImport -Ddir="$ROOT/tests/db/equivalence/fixture/uportal"
 step "import the generated data" generated.log uportal :overlays:uPortal:dataImport -Ddir="$OUT/generated"
 # A file can't have a missing description, only an empty one
-step "remove descriptions" null.log uportal dbExecute \
-    -Psql="UPDATE UP_GROUP SET DESCRIPTION = NULL WHERE GROUP_NAME LIKE 'RT Group 0000%'; UPDATE UP_USER_PROFILE SET DESCRIPTION = NULL WHERE PROFILE_FNAME = 'respondr'"
+step "remove descriptions" null.log uportal dbClearDescriptions
 contents source
 
 # What the comparison would miss if the import had dropped it already

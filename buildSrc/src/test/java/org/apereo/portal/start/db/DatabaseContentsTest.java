@@ -62,6 +62,27 @@ class DatabaseContentsTest {
     }
 
     @Test
+    void aLostRowAndAMovedMemberAreDifferences() throws Exception {
+        execute(
+                "CREATE TABLE UP_GROUP (GROUP_ID VARCHAR(9), GROUP_NAME VARCHAR(9))",
+                "CREATE TABLE UP_GROUP_MEMBERSHIP (GROUP_ID VARCHAR(9), MEMBER_SERVICE VARCHAR(9),"
+                        + " MEMBER_KEY VARCHAR(9), MEMBER_IS_GROUP VARCHAR(1))",
+                "INSERT INTO UP_GROUP VALUES ('1', 'Staff'), ('2', 'News')",
+                "INSERT INTO UP_GROUP_MEMBERSHIP VALUES ('1', 'local', 'amy', 'F'),"
+                        + " ('1', 'local', 'bob', 'F'), ('1', 'local', '2', 'T')");
+        List<String> before = contents("UP_GROUP_MEMBERSHIP");
+        assertEquals(3, before.size());
+
+        execute("UPDATE UP_GROUP_MEMBERSHIP SET GROUP_ID = '2' WHERE MEMBER_KEY = 'bob'");
+        List<String> moved = contents("UP_GROUP_MEMBERSHIP");
+        assertEquals(3, moved.size());
+        assertNotEquals(before, moved);
+
+        execute("DELETE FROM UP_GROUP_MEMBERSHIP WHERE MEMBER_KEY = 'bob'");
+        assertEquals(2, contents("UP_GROUP_MEMBERSHIP").size());
+    }
+
+    @Test
     void aTableWithoutAnEntryIsWrittenAsItIs() throws Exception {
         execute("CREATE TABLE UP_NEW (NEW_ID INTEGER)", "INSERT INTO UP_NEW VALUES (3)");
         assertEquals(List.of("NEW_ID=3"), contents("UP_NEW"));

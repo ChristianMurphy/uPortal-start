@@ -44,7 +44,8 @@ These columns aren't compared:
 | `UP_USER_LAYOUT.INIT_STRUCT_ID`, `UP_LAYOUT_STRUCT.NEXT_STRUCT_ID` and `CHLD_STRUCT_ID` | Ids of nodes. The place of each node in the layout is compared |
 | `UP_PERMISSION.EFFECTIVE` and `EXPIRES` | Permission dates aren't compared yet |
 
-A missing description is the same as an empty one.
+A missing description is the same as an empty one. The comparison can't tell groups apart that have the same type
+and name. If their members are exchanged, it finds no difference.
 
 ## What no export covers
 
