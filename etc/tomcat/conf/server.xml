@@ -99,13 +99,14 @@
          library and the useOpenSSL attribute of the AprLifecycleListener.
          Either JSSE or OpenSSL style configuration may be used regardless of
          the SSLImplementation selected. JSSE style configuration is used below.
+         docs/sysadmin/tls.md in uPortal says what Java 21 and 25 do with it.
     -->
     <!--
     <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
                maxThreads="150" SSLEnabled="true"
                maxParameterCount="1000"
                >
-        <SSLHostConfig>
+        <SSLHostConfig protocols="TLSv1.2+TLSv1.3">
             <Certificate certificateKeystoreFile="conf/localhost-rsa.jks"
                          certificateKeystorePassword="changeit" type="RSA" />
         </SSLHostConfig>
@@ -121,7 +122,7 @@
                maxParameterCount="1000"
                >
         <UpgradeProtocol className="org.apache.coyote.http2.Http2Protocol" />
-        <SSLHostConfig>
+        <SSLHostConfig protocols="TLSv1.2+TLSv1.3">
             <Certificate certificateKeyFile="conf/localhost-rsa-key.pem"
                          certificateFile="conf/localhost-rsa-cert.pem"
                          certificateChainFile="conf/localhost-rsa-chain.pem"
