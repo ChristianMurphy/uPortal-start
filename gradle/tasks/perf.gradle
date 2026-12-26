@@ -1,16 +1,5 @@
-import org.jasypt.digest.config.SimpleDigesterConfig
-import org.jasypt.util.password.ConfigurablePasswordEncryptor
-
-buildscript {
-    repositories {
-        mavenLocal()
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath "org.jasypt:jasypt:${jasyptVersion}"
-    }
-}
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 task perfGenTestData() {
     group = 'Perf'
@@ -49,16 +38,16 @@ task perfGenTestData() {
         }
 
         // Build user files and summarize in the population file (as an input to JMeter)
+        SecureRandom random = new SecureRandom()
         for (int i = 0; i < maxUsers; i++) {
             // Generate password
-            ConfigurablePasswordEncryptor md5Encryptor = new ConfigurablePasswordEncryptor()
-            SimpleDigesterConfig md5Config = new SimpleDigesterConfig()
-            md5Config.setIterations(1)
-            md5Config.setAlgorithm("MD5")
-            md5Config.setSaltSizeBytes(8)
-            md5Encryptor.setConfig(md5Config)
             String pw = UUID.randomUUID().toString()
-            String hashedPw = "(MD5)" + md5Encryptor.encryptPassword(pw)
+            // The format that uPortal 5 and 6 both read: a salt of 8 bytes, and the MD5 of the salt and the
+            // password. uPortal 6 stores a stronger hash at the first sign-in.
+            byte[] salt = new byte[8]
+            random.nextBytes(salt)
+            byte[] digest = MessageDigest.getInstance('MD5').digest([salt, pw.getBytes('UTF-8')].collectMany { it as List } as byte[])
+            String hashedPw = "(MD5)" + ([salt, digest].collectMany { it as List } as byte[]).encodeBase64()
 
             // Copy template file and customize the username and password
             copy {
