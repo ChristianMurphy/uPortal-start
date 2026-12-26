@@ -2585,6 +2585,20 @@
             "reason": "The desktop browser of the run is now in the PAGS group \"Desktop Device Access\", which had the phones on 5.17 (uPortal \"fix(pags): put desktop browsers in Desktop Device Access\"). So the list of the person's groups has one more. With it, the answer for a person who is signed in is longer than the connector's compressionMinSize of 1024 bytes, and Tomcat compresses it.",
             "log": "MOD-I820",
             "visible": false
+        },
+        {
+            "id": "import-export-delete-page",
+            "path": "/uPortal/p/ImportExportPortlet.ctf3/max/render.uP?pP_action=delete",
+            "roles": ["admin"],
+            "method": "GET",
+            "set": "suite",
+            "status": 200,
+            "field": "body",
+            "detail": "^(\\+ +p#result\\.mt-3\\[role=status\\]|[+-] +(button\\.btn\\.button\\.primary\\[type=submit\\] \"Delete\"|input#sysid\\.form-control\\[name=sysid\\]\\[type=text\\]|label\\.portlet-form-label|select#entityType\\.form-control\\[name=entityType\\]|form#form\\.align-items-center\\.d-flex\\.gap-2\\[method=POST\\]|h3\\.title \"Warning\"|div\\.alert\\.alert-danger\\.error\\.portlet-msg\\.portlet-msg-error\\[role=alert\\]|div\\.portlet-form|div\\.card-body\\.content\\.portlet-content|div#Pluto_\\{id\\}_u\\{id\\}l1n710_\\{id\\}_file-uploader|input#Pluto_\\{id\\}_u\\{id\\}l1n710_\\{id\\}_cancelUpload\\.btn\\.btn-primary\\.lb_close\\[type=button\\]|input#Pluto_\\{id\\}_u\\{id\\}l1n710_\\{id\\}_triggerUpload\\.btn\\.btn-primary\\[type=button\\]|div\\.portlet-section\\[role=region\\]|h2\\[role=heading\\] \"Attachments\"|div\\.fl-widget-content\\.portlet-body\\[role=main\\]|div\\.fl-widget-titlebar\\.portlet-title\\[role=sectionhead\\]|div\\.fl-widget\\.portlet\\[role=section\\]|h4 \"\"|div\\.col-md-3\\.up-sitemap-tab-header))$",
+            "reason": "The Delete page of the Import/Export portlet closed its nav and header with two div end tags. The browser then ended the portlet's section and the page's containers too early, and the form was outside of the portlet. With the right end tags (uPortal \"fix(import-export): ask before a delete and show the answer\") the form is in the portlet, and everything after it, such as the attachments portlet and the sitemap, is two levels deeper. The only new element is p#result, which shows the answer. The comparison stops at 40 changed lines and this page has 134. All of them were read once: the others are these moves too, or belong to other entries.",
+            "log": "MOD-I873",
+            "visible": true,
+            "upgrading": "The REST API deletes users"
         }
     ]
 }
