@@ -8,7 +8,7 @@ name: Integration
 #      with the JDK its .sdkmanrc names and its own Gradle wrapper, and installs it into
 #      ~/.m2, which is uploaded as an artifact;
 #   2. runs the full Playwright suite on HSQLDB against that build, with local login and the
-#      portlet of tests/failing-portlet, and the auth and proxy ticket specs with CAS
+#      portlet of tests/failing-portlet, the soffit of tests/soffit, and the auth and proxy ticket specs with CAS
 #      (-PauthMode=cas, docs/authentication.md), also while CAS can't check tickets
 #      (tests/cas-away), with sessions in Valkey (tests/redis), and the main specs with
 #      Shibboleth (tests/shibboleth). Nightly it also runs the specs with CAS and an LDAP
@@ -407,6 +407,8 @@ jobs:
       # forgot-password.spec.ts checks what a user sees then
       - name: Point the portal's mail at the test mail server
         run: tests/mail/configure.sh .gradle/tomcat
+      - name: Set keys for the soffit's tokens and deploy the soffit
+        run: tests/soffit/deploy.sh .gradle/tomcat
       - name: Start Tomcat
         run: ./gradlew -i tomcatStart
       - name: Wait for portal
@@ -429,6 +431,7 @@ jobs:
       - name: Run Playwright tests
         env:
           FAILING_PORTLET: required
+          SOFFIT: required
         run: npx playwright test --config=tests/uportal-pw.config.ts
       # After the main suite, because a removed tenant leaves its fragments and groups in the database
       - name: Add, change and remove a tenant
