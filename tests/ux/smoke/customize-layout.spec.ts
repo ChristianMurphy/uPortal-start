@@ -100,12 +100,15 @@ async function dragFromPanel(
   portlet: Locator,
   target: Locator,
 ): Promise<void> {
-  const box = await portlet.locator(".portlet-thumb-gripper").boundingBox();
+  const gripper = portlet.locator(".portlet-thumb-gripper");
+  // The panel draws its list twice after a search. This waits for the second.
+  await gripper.hover();
+  const box = await gripper.boundingBox();
   if (!box) throw new Error("The panel doesn't show the portlet");
-  await page.mouse.move(box.x + 5, box.y + 5);
   await page.mouse.down();
-  // The columns offer a place once the drag has started
-  await page.mouse.move(box.x + 25, box.y + 25, { steps: 5 });
+  // The columns offer a place once the drag has started. The gripper is a link,
+  // and WebKit starts to drag a link only after a longer way than other elements.
+  await page.mouse.move(box.x + 60, box.y + 60, { steps: 5 });
   await target.locator(".layout-draggable-drop-target").hover();
   await page.mouse.up();
 }
