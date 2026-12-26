@@ -456,6 +456,15 @@ MAIL_API=http://127.0.0.1:3080 npx playwright test --config=tests/uportal-pw.con
 kill "$(cat build/mail/greenmail.pid)"
 ```
 
+The spec in `tests/soffit` opens a page with a soffit, and needs the small soffit beside it. It's skipped
+without that soffit. `deploy.sh` also writes new random keys for the tokens into the settings of the deployed
+portal. `./gradlew tomcatConfig` takes them out:
+
+```console
+tests/soffit/deploy.sh .gradle/tomcat   # then start Tomcat again
+SOFFIT=required npx playwright test --config=tests/uportal-pw.config.ts tests/soffit
+```
+
 [Apereo uPortal]: https://www.apereo.org/projects/uportal
 [uPortal 5.0 Manual]: https://uPortal-Project.github.io/uPortal
 [Oracle JDK 21]: https://www.oracle.com/java/technologies/downloads/#java21
