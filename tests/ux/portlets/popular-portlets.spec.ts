@@ -114,7 +114,7 @@ async function openPopularPortlets(page: Page): Promise<Locator> {
   // A /p/ page renders a transient portlet: no portal request of the previous
   // page may still be running (see trackPortalRequests)
   await waitForPortalRequestsToSettle(page);
-  await page.goto(POPULAR_URL);
+  await page.goto(POPULAR_URL, { timeout: 30_000 });
   const table = page.getByRole("table");
   await expect(table.getByRole("row").nth(1)).toBeVisible({ timeout: 15_000 });
   return table;
@@ -192,8 +192,11 @@ test.describe("Popular Portlets", () => {
       await addToLayout(page, ADMIN_ONLY.fname, ADMIN_TAB);
       await expect(async () => {
         const table = await openPopularPortlets(page);
+        // Disabled while the list is empty. A click or a choice waits for that
+        // without a limit of its own, and the page would never load again.
+        await expect(pageSize(page)).toBeEnabled({ timeout: 1000 });
         // Portlets that other specs added can push these past the first ten
-        await pageSize(page).selectOption("50");
+        await pageSize(page).selectOption("50", { timeout: 5000 });
         for (const portlet of [...SEEDED, ADMIN_ONLY]) {
           await expect(linkTo(table, portlet.title)).toHaveCount(1, {
             timeout: 1000,
