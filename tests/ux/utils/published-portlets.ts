@@ -115,8 +115,9 @@ export async function exportedPortlet(
 }
 
 /**
- * Delete the portlet as admin, unless a test did or never published it. uPortal answers 500 for a portlet that has a
- * rating. Portlet Administration can remove such a portlet.
+ * Delete the portlet as admin, unless a test did or never published it.
+ * uPortal answers 500 for a portlet that has a rating. Portlet Administration
+ * can remove such a portlet.
  */
 export async function deletePortlet(
   admin: APIRequestContext,
