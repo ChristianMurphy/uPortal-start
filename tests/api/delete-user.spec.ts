@@ -131,9 +131,21 @@ test.describe("DELETE /api/entity/user", () => {
       [config.users.admin.username, 403],
       ["guest", 400],
       ["system", 400],
+      // The owner of a layout fragment
+      ["staff-lo", 400],
     ] as const) {
       expect(await deleteUser(admin, name), name).toBe(status);
     }
+  });
+
+  test("permission owners can't be deleted", async () => {
+    const owner = `${config.url}api/entity/permission-owner/UP_USERS`;
+    const response = await admin.delete<unknown>(owner, {
+      headers: await sessionCsrfHeaders(admin),
+    });
+    expect(response.status()).toBe(400);
+    const exported = await admin.get<unknown>(owner);
+    expect(await exported.text()).toContain("<fname>UP_USERS</fname>");
   });
 
   test("needs the right to delete users", async () => {
