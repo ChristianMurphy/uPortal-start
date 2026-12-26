@@ -8,8 +8,8 @@ name: Integration
 #      with the JDK its .sdkmanrc names and its own Gradle wrapper, and installs it into
 #      ~/.m2, which is uploaded as an artifact;
 #   2. runs the full Playwright suite on HSQLDB against that build, with local login and the
-#      portlet of tests/failing-portlet, and the auth and proxy ticket specs with CAS
-#      (-PauthMode=cas, docs/authentication.md), also while CAS can't check tickets
+#      portlet of tests/failing-portlet and the soffit of tests/soffit, and the auth and proxy
+#      ticket specs with CAS (-PauthMode=cas, docs/authentication.md), also while CAS can't check tickets
 #      (tests/cas-away), and nightly the specs with CAS and an LDAP directory (tests/directory)
 #      and the spec with a stand-in for Grouper (tests/grouper);
 #   3. runs the database upgrade harness (tests/db/harness.sh --portal) on every 6.0 runtime
@@ -401,6 +401,8 @@ jobs:
       # For tests/failing-portlet. No other job has it. "Wait for portal" waits for it too
       - name: Deploy the failing portlet
         run: tests/failing-portlet/deploy.sh .gradle/tomcat
+      - name: Deploy the soffit of tests/soffit
+        run: tests/soffit/deploy.sh .gradle/tomcat
       - name: Start Tomcat
         run: ./gradlew -i tomcatStart
       - name: Wait for portal
@@ -423,6 +425,7 @@ jobs:
       - name: Run Playwright tests
         env:
           FAILING_PORTLET: required
+          SOFFIT: required
         run: npx playwright test --config=tests/uportal-pw.config.ts
       # Last, because a removed tenant leaves its fragments and groups in the database
       - name: Add, change and remove a tenant

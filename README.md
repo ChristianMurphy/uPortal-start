@@ -442,6 +442,14 @@ tests/failing-portlet/deploy.sh .gradle/tomcat
 FAILING_PORTLET=required npx playwright test --config=tests/uportal-pw.config.ts tests/failing-portlet
 ```
 
+The spec in `tests/soffit` opens a page with a soffit, and needs the small soffit beside it. It's skipped
+without that soffit:
+
+```console
+tests/soffit/deploy.sh .gradle/tomcat
+SOFFIT=required npx playwright test --config=tests/uportal-pw.config.ts tests/soffit
+```
+
 [Apereo uPortal]: https://www.apereo.org/projects/uportal
 [uPortal 5.0 Manual]: https://uPortal-Project.github.io/uPortal
 [Oracle JDK 21]: https://www.oracle.com/java/technologies/downloads/#java21
