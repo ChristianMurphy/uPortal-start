@@ -75,11 +75,10 @@ from its `gradle.args`). Everything a run produces is in `build/db-harness/<vend
 installs into `~/.m2`. [CI](developer/ci-jobs.md) says which uPortal that is and when the workflow
 runs. A full run has the harness with `--portal` on the six runtime databases, the harness with
 `--full-suite` on PostgreSQL 18 and MariaDB 12.3 (nightly on MySQL 9.7 as well), and the G-migrate
-pairs. A manual run on a topic branch without `full` has the harness and `--full-suite` on
-PostgreSQL 18 and one G-migrate pair. The scripts start every database themselves from its vendor
-file, because MySQL and MariaDB need a server option (`lower_case_table_names=1`) that a service
-container cannot be given. On GitHub Actions the harness also shows a failed vendor's drift report
-and failed specs as annotations on the run.
+pairs. The scripts start every database themselves from its vendor file, because MySQL and MariaDB
+need a server option (`lower_case_table_names=1`) that a service container cannot be given. On GitHub
+Actions the harness also shows a failed vendor's drift report and failed specs as annotations on the
+run.
 
 `.github/workflows/db-harness.yml` checks the released `uPortalVersion` on master, on the servers
 the 5.17 baselines were first recorded on (PostgreSQL 16, MySQL 8.4, MariaDB 10.6 and 11.4, SQL
@@ -439,13 +438,11 @@ The script prints how long each step took and, on GitHub Actions, annotates the 
 The pairs live in `tests/db/migrate/matrix.json`, and `tests/db/migrate/matrix.mjs` turns them into
 the `integration.yml` job matrix, failing when a set misses its rules:
 
-* **Push set** (each push that starts the workflow): the six pairs listed in `matrix.json`: four
-  upgrades within a vendor from its newest source (PostgreSQL 16 → 18, MySQL 8.4 → 9.7, SQL Server
-  2022 → 2025, Oracle XE 21 → Free 23.26) and two across vendors (MariaDB 11.4 → PostgreSQL 18,
-  PostgreSQL 15 → MariaDB 12.3). The whole Playwright suite runs after PostgreSQL 16 → 18 and
+* **Push set** (each push to `master`, and a manual run without `nightly`): the six pairs listed in
+  `matrix.json`: four upgrades within a vendor from its newest source (PostgreSQL 16 → 18, MySQL 8.4 →
+  9.7, SQL Server 2022 → 2025, Oracle XE 21 → Free 23.26) and two across vendors (MariaDB 11.4 →
+  PostgreSQL 18, PostgreSQL 15 → MariaDB 12.3). The whole Playwright suite runs after PostgreSQL 16 → 18 and
   PostgreSQL 15 → MariaDB 12.3.
-* **The short set** (`workstream` in `matrix.json`, for a manual run on a topic branch without `full`):
-  the pair MariaDB 11.4 → PostgreSQL 18.
 * **Nightly** (the schedule, or a manual run with `nightly`): every (source vendor, target vendor)
   pair once, 36 in all. The versions of each source vendor alternate, so every source version is
   read at least once, and every target is written six times. The whole Playwright suite runs on
