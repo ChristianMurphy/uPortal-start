@@ -12,7 +12,7 @@ serve a request (MOD-I190).
 described below.
 
 Why so many: each page keeps a database connection open while its portlets render, and a portlet
-that reads the database takes another. uPortal no longer takes one to read a portlet definition that
+that reads the database takes another. uPortal takes none to read a portlet definition that
 is in its cache, but the page seems to keep its own, which isn't confirmed (MOD-I243 and MOD-I244).
 uPortal-start leaves the pool sizes at their defaults for that reason. With a smaller `PortalDb`,
 requests fail (see "Measured use").
