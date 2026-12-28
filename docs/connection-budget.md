@@ -11,9 +11,11 @@ serve a request (MOD-I190).
 `max_connections` to at least 150 for a portal on PostgreSQL, or size it from your own peak as
 described below.
 
-Why so many: each page keeps a database connection open while its portlets render, and each
-portlet render takes another. uPortal can keep fewer connections open per page (MOD-I240 to MOD-I249);
-uPortal-start will set a connection budget once it does.
+Why so many: each page keeps a database connection open while its portlets render, and a portlet
+that reads the database takes another. uPortal no longer takes one to read a portlet definition that
+is in its cache, but the page seems to keep its own, which isn't confirmed (MOD-I243 and MOD-I244).
+uPortal-start leaves the pool sizes at their defaults for that reason. With a smaller `PortalDb`,
+requests fail (see "Measured use").
 
 ## What uses connections
 
@@ -56,10 +58,10 @@ steady load holds close to its peak.
 
 ## Measured use
 
-Under load, measured with the G-index driver (`tests/db/gindex`, docs/g-index.md): 16 people
-browsing and signing in at once for four minutes, on PostgreSQL 18 with `max_connections=300` so
-that the database's limit didn't cut the measurement short. The rows below 100 set only `PortalDb`
-smaller.
+Under load, measured with the driver of [G-index](g-index.md) before cached portlet definitions
+stopped taking a connection: 16 people browsing and signing in at once for four minutes, on
+PostgreSQL 18 with `max_connections=300` so that the database's limit didn't cut the measurement
+short. The rows below 100 set only `PortalDb` smaller.
 
 | `PortalDb` `maxActive` | Requests that waited 5 s and failed ("Pool empty") | Median response (ms) | 95th percentile (ms) | Most connections at once |
 | --- | ---: | ---: | ---: | ---: |
