@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - master
+      - ci/upstream-rules-2-harness
   pull_request:
     branches:
       - master
