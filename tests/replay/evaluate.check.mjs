@@ -1,4 +1,4 @@
-/* global Buffer, Headers */
+/* global Buffer, Headers, URL */
 // Seeded violations of the replay's rules (tests/replay/evaluate.mjs), so each rule is shown to
 // fail a run. Run with: node --test tests/replay/evaluate.check.mjs
 import assert from 'node:assert/strict';
