@@ -2155,7 +2155,8 @@
    "headers": {
     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
    },
-   "tests": 1
+   "tests": 1,
+   "redirects": 2
   },
   {
    "role": "admin",
@@ -2164,7 +2165,8 @@
    "headers": {
     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
    },
-   "tests": 1
+   "tests": 1,
+   "redirects": 4
   },
   {
    "role": "admin",
@@ -2342,7 +2344,8 @@
    "headers": {
     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
    },
-   "tests": 1
+   "tests": 1,
+   "redirects": 1
   },
   {
    "role": "admin",
@@ -2360,7 +2363,8 @@
    "headers": {
     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
    },
-   "tests": 1
+   "tests": 1,
+   "redirects": 4
   },
   {
    "role": "admin",
@@ -2378,7 +2382,8 @@
    "headers": {
     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
    },
-   "tests": 1
+   "tests": 1,
+   "redirects": 1
   },
   {
    "role": "admin",
@@ -2567,7 +2572,8 @@
    "headers": {
     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
    },
-   "tests": 1
+   "tests": 1,
+   "redirects": 5
   },
   {
    "role": "admin",
@@ -2783,7 +2789,8 @@
    "headers": {
     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
    },
-   "tests": 1
+   "tests": 1,
+   "redirects": 0
   },
   {
    "role": "admin",

@@ -101,6 +101,11 @@ async function execute(items) {
             csrfMeta = {};
         }
         const { route } = item;
+        // UrlCanonicalizingFilter counts redirects in a cookie and answers with the page after 5 in a
+        // row. A request that followed one that was taken out of the list has the count it had then.
+        if (route.redirects !== undefined) {
+            session.store([`UrlCanonicalizingFilter.REDIRECT_COUNT=${route.redirects}; Path=/uPortal; Max-Age=${route.redirects ? 30 : 0}`], '/uPortal');
+        }
         const headers = { ...route.headers };
         if (route.contentType) headers['content-type'] = route.contentType;
         // Recorded paths carry the recording portal's layout node ids

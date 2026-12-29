@@ -58,6 +58,10 @@ The requests come from two sources.
    `/permissions/13/`, `pP_portletId=97`) are in the list, but they aren't replayed. The report counts
    them.
 
+   The answer to a request can depend on the ones before it: the portal redirects to the canonical URL at
+   most 5 times in a row, and counts in a cookie. `redirects` in `suite-requests.json` sets that count for
+   a request whose predecessor was taken out of the list after the recording.
+
 ## What is compared
 
 For each request:
