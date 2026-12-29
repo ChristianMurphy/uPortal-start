@@ -46,12 +46,10 @@ const writeJson = (path, value) => writeFileSync(path, `${JSON.stringify(value, 
 // The plan: what is requested, as whom, in which order
 // ---------------------------------------------------------------------------------------------
 
-// Suite requests that are not replayed on another portal: /api/updatePermission takes POST only in
-// 6.0, and the others name something by a generated id, which differs from machine to machine (see the
-// generated ids in lib.mjs): a typed principal key (14.admin), a group or category key
+// Suite requests that are not replayed on another portal: they name something by a generated id, which
+// differs from machine to machine (see the generated ids in lib.mjs): a typed principal key (14.admin), a group or category key
 // (local.22), a permission activity (/permissions/13/) or a portlet id (pP_portletId=97).
 const replayable = (path) =>
-    !path.startsWith('/uPortal/api/updatePermission') &&
     !/[?&](principal|principals%5B%5D|principals\[\]|pP_principalKey)=\d+\./.test(path) &&
     !/\blocal\.\d+|\/permissions\/\d+\/|[?&]pP_portletId=\d+|PORTLET_ID\.\d+/.test(path);
 
@@ -338,7 +336,7 @@ async function replay() {
         `* Requests: ${actual.length} (${actual.filter((e) => e.set === 'crawl').length} crawl, ${actual.filter((e) => e.set === 'suite').length} from the Playwright suite), roles: ${[...new Set(actual.map((e) => e.role))].join(', ')}`,
     );
     const skipped = (suiteRequests?.requests ?? []).filter((r) => !replayable(r.path)).length;
-    if (skipped > 0) lines.push(`* Suite requests not replayed because they write or name a generated id: ${skipped}`);
+    if (skipped > 0) lines.push(`* Suite requests not replayed because they name a generated id: ${skipped}`);
     lines.push(
         `* Compared with the recording: ${compared}; unexplained differences in ${failures.length} exchanges; intended differences applied: ${intended.length}`,
     );

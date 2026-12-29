@@ -51,13 +51,12 @@ The requests come from two sources.
    network trace (`tests/replay/suite-pw.config.mjs`). `tests/replay/harvest.mjs` then lists every
    request it made to the portal's host, with the role that was logged in at the time, the
    `Accept`, `X-Requested-With` and `Content-Type` headers, and the number of tests that made it.
-   The GET and HEAD requests are replayed. The others are listed under `mutations` in
-   `suite-requests.json` as the suite's state-changing endpoints; they are not replayed, because
-   what they do depends on the state the suite built up. Login and logout requests and requests
-   with a CAS ticket in them are left out, because the security checks cover login. GET requests of
-   an address that takes POST only in 6.0 (`/api/updatePermission`), and those that name something by a
-   generated id (`local.22`, `14.admin`, `/permissions/13/`, `pP_portletId=97`), are not replayed
-   either. The report counts them.
+   Requests that change data are left out, because a replay must not change the portal: the methods
+   other than GET and HEAD, and the GETs that `CHANGES` in `harvest.mjs` names. Login and logout
+   requests and requests with a CAS ticket in them are left out too, because the security checks cover
+   login. GET requests that name something by a generated id (`local.22`, `14.admin`,
+   `/permissions/13/`, `pP_portletId=97`) are in the list, but they aren't replayed. The report counts
+   them.
 
 ## What is compared
 
@@ -156,16 +155,17 @@ self-check must pass. When it fails, a value needs a mask.
 A request with `expect` in `routes.json` has to get exactly that answer from 6.0, such as `403 forbidden`.
 It isn't compared with 5.17, and no recording has it. These are:
 
-* the writes without the session's CSRF token, for every role. 6.0 needs the token on every unsafe request,
+* the writes without the session's CSRF token, for every role: 403. 6.0 needs the token on every unsafe request,
   under `/api` as well as for portal POSTs such as portlet actions (MOD-I130).
   `PortalCsrfSecurityRequestMatcher` has the exceptions: `/Login`, `/Logout`, the OIDC endpoints and
   `/api` requests with a Bearer token;
-* a GET of `/api/updatePermission`, which takes POST only;
-* a guest's GET of a portlet's ratings;
+* a GET of `/api/updatePermission`, which takes POST only: 404;
+* a guest's GET of the ratings of a portlet that a guest may not see: 404;
 * the POST that creates a portlet list for the later requests. It sends the session's CSRF header like the
-  portal's own scripts (`"csrfHeader": true`), with the token from the last page the session loaded.
+  portal's own scripts (`"csrfHeader": true`), with the token from the last page the session loaded: 201.
 
-A write with a valid token, and the HEAD, OPTIONS and TRACE probes, are compared with 5.17.
+The recording of 5.17 has one kind of write, a portlet action with a valid token. It and the HEAD, OPTIONS
+and TRACE probes are compared with 5.17.
 
 ## Intended differences
 
