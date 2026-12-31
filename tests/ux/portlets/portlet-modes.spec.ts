@@ -72,10 +72,9 @@ const EXCEPTIONS: Record<string, Exception> = {
       "portlet WAR, not in uPortal",
   },
   // MOD-I159: a portlet that is also in a region of admin's layout renders
-  // twice on its /p/ page, with the same window namespace. Both copies load
-  // the portlet's script, which defines its custom element, and in config
-  // mode both start CKEditor on the same element. Each browser words the
-  // second define differently: Chromium, WebKit, Firefox.
+  // twice on its /p/ page. Both copies load the portlet's script, which
+  // defines its custom element. Each browser words the second define
+  // differently: Chromium, WebKit, Firefox.
   ...Object.fromEntries(
     [
       "feedback-navigation",
@@ -87,11 +86,10 @@ const EXCEPTIONS: Record<string, Exception> = {
       fname,
       {
         consoleErrors:
-          /\[CKEDITOR].*editor-element-conflict|has already been used with this registry|Cannot define multiple custom elements with the same tag name|has already been defined as a custom element/,
+          /has already been used with this registry|Cannot define multiple custom elements with the same tag name|has already been defined as a custom element/,
         reason:
-          "MOD-I159: the portlet is also in a region of the layout and renders twice with " +
-          "one namespace: the second CKEditor finds its element taken, and the second " +
-          "customElements.define fails",
+          "MOD-I159: the portlet is also in a region of the layout and renders twice, and " +
+          "the second customElements.define fails",
       },
     ]),
   ),
@@ -111,25 +109,13 @@ const EXCEPTIONS: Record<string, Exception> = {
   },
 };
 
-/*
- * Console errors expected on any page, each with its reason.
- */
-const EXPECTED_ON_ANY_PAGE: { pattern: RegExp; reason: string }[] = [
-  {
-    pattern: /This CKEditor 4\.22\.1 \(Standard\) version is not secure/,
-    reason:
-      "MOD-I159: the resource server ships CKEditor 4.22.1, and CKEditor's online version " +
-      "check reports it as not secure wherever an editor loads (only with internet access)",
-  },
-];
-
 const PORTAL_ORIGIN = new URL(config.url).origin;
 
 /*
  * A console message from another host: a resource of another host that
  * failed to load, or a frame of another host that the browser replaced by
  * its error page. Portlet content and scripts load from other hosts (a
- * comic's image, CKEditor 4's version check, Google's retired image chart
+ * comic's image, Google's retired image chart
  * API, a framed web site). Whether those load depends on the hosts and the
  * network, not on the portal, so they are reported as annotations. Every
  * message from the portal's own pages and resources counts.
@@ -274,12 +260,9 @@ function collectErrors(page: Page): string[] {
   page.on("console", (message: ConsoleMessage) => {
     if (message.type() !== "error") return;
     const text = `console: ${message.text()} (${message.location().url})`;
-    const expected = EXPECTED_ON_ANY_PAGE.find(({ pattern }) =>
-      pattern.test(text),
-    );
-    if (isOtherHostMessage(message) || expected) {
+    if (isOtherHostMessage(message)) {
       test.info().annotations.push({
-        type: expected ? "expected" : "other host",
+        type: "other host",
         description: text,
       });
     } else {
