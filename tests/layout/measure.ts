@@ -243,6 +243,15 @@ function cutOffDetail(
   return `${parts.join(", ")} than its box`;
 }
 
+/*
+ * Cut on purpose after some lines, where the browser puts an ellipsis. The
+ * ellipsis itself can make the last line a few pixels wider.
+ */
+function isClamped(style: CSSStyleDeclaration): boolean {
+  const lines = style.getPropertyValue("-webkit-line-clamp");
+  return lines !== "" && lines !== "none";
+}
+
 /* 2 (and 6): a box that hides overflow has more content than it shows */
 function cutOffProblems(visible: Element[], check: Check): Problem[] {
   const problems: Problem[] = [];
@@ -255,6 +264,7 @@ function cutOffProblems(visible: Element[], check: Check): Problem[] {
       hides(style.overflowY) && element.scrollHeight > element.clientHeight + 1;
     if (!overX && !overY) continue;
     if (overX && !overY && isTitledEllipsis(element, style)) continue;
+    if (overY && isClamped(style)) continue;
     problems.push(problem(check, element, cutOffDetail(element, overX, overY)));
   }
   return problems;
@@ -686,6 +696,7 @@ export function layoutScript(): string {
     scrollsItself,
     hides,
     isTitledEllipsis,
+    isClamped,
     cutOffDetail,
     cutOffProblems,
     scrollProblems,
