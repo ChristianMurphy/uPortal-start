@@ -82,7 +82,6 @@ const EXCEPTIONS: Record<string, Exception> = {
       "legal-footer",
       "notification-icon",
       "portal-logo",
-      "waffle-menu",
     ].map((fname) => [
       fname,
       {
