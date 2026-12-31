@@ -28,8 +28,8 @@ export const BUNDLED_PORTLETS: BundledPortlet[] = [
   },
   {
     fname: "admin-dashboard",
-    webapp: "/SimpleContentPortlet",
-    modes: ["config", "view"],
+    webapp: "/uPortal",
+    modes: ["view"],
     groups: ["Everyone"],
   },
   {
@@ -177,8 +177,8 @@ export const BUNDLED_PORTLETS: BundledPortlet[] = [
   },
   {
     fname: "favorites-carousel",
-    webapp: "/SimpleContentPortlet",
-    modes: ["config", "view"],
+    webapp: "/uPortal",
+    modes: ["view"],
     groups: ["Everyone"],
   },
   {
@@ -540,8 +540,8 @@ export const BUNDLED_PORTLETS: BundledPortlet[] = [
   },
   {
     fname: "waffle-menu",
-    webapp: "/SimpleContentPortlet",
-    modes: ["config", "view"],
+    webapp: "/uPortal",
+    modes: ["view"],
     groups: ["Everyone"],
   },
   {

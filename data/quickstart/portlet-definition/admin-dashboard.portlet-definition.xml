@@ -19,16 +19,16 @@
     under the License.
 
 -->
-<portlet-definition xmlns="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:ns2="https://source.jasig.org/schemas/uportal" xmlns:ns3="https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor" xmlns:ns4="https://source.jasig.org/schemas/uportal/io/permission-owner" xmlns:ns5="https://source.jasig.org/schemas/uportal/io/subscribed-fragment" xmlns:ns6="https://source.jasig.org/schemas/uportal/io/event-aggregation" xmlns:ns7="https://source.jasig.org/schemas/uportal/io/user" xmlns:ns8="https://source.jasig.org/schemas/uportal/io/portlet-type" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="4.0" xsi:schemaLocation="https://source.jasig.org/schemas/uportal/io/portlet-definition https://source.jasig.org/schemas/uportal/io/portlet-definition/portlet-definition-4.0.xsd">
+<portlet-definition xmlns="https://source.jasig.org/schemas/uportal/io/portlet-definition" xmlns:ns2="https://source.jasig.org/schemas/uportal" xmlns:ns3="https://source.jasig.org/schemas/uportal/io/portlet-type" xmlns:ns4="https://source.jasig.org/schemas/uportal/io/event-aggregation" xmlns:ns5="https://source.jasig.org/schemas/uportal/io/stylesheet-descriptor" xmlns:ns6="https://source.jasig.org/schemas/uportal/io/subscribed-fragment" xmlns:ns7="https://source.jasig.org/schemas/uportal/io/permission-owner" xmlns:ns8="https://source.jasig.org/schemas/uportal/io/user" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="4.0" xsi:schemaLocation="https://source.jasig.org/schemas/uportal/io/portlet-definition https://source.jasig.org/schemas/uportal/io/portlet-definition/portlet-definition-4.0.xsd">
     <title>Admin Dashboard</title>
     <name>Admin Dashboard</name>
     <fname>admin-dashboard</fname>
     <desc>Collection of administrative tools displayed in the ESCO Content Grid</desc>
-    <type>Advanced CMS</type>
+    <type>Web Component</type>
     <timeout>5000</timeout>
     <portlet-descriptor>
-        <ns2:webAppName>/SimpleContentPortlet</ns2:webAppName>
-        <ns2:portletName>cms</ns2:portletName>
+        <ns2:isFramework>true</ns2:isFramework>
+        <ns2:portletName>WebComponent</ns2:portletName>
     </portlet-descriptor>
     <group>Everyone</group>
     <parameter>
@@ -75,20 +75,17 @@
         <name>mobileIconUrl</name>
         <value>/uPortal/media/skins/icons/mobile/bullhorn.png</value>
     </parameter>
-<portlet-preference>
-    <name>content</name>
-    <readOnly>false</readOnly>
-    <value>
-        <![CDATA[
-            <script src="/resource-server/webjars/vue/dist/vue.min.js"></script>
-            <script type="text/javascript" src="/resource-server/webjars/uportal__esco-content-menu/dist/esco.min.js" defer></script>
-
-            <esco-content-grid
-              portlet-api-url="/uPortal/api/v4-3/dlm/portletRegistry.json?category=Administration"
-            >
-              <h1 slot="header-left">Administrator Dashboard</h1>
-            </esco-content-grid>
-        ]]>
-    </value>
-</portlet-preference>
+    <parameter>
+        <name>webComponent.attributes</name>
+        <value>portlet-api-url=/uPortal/api/v4-3/dlm/portletRegistry.json?category=Administration
+heading=Administrator Dashboard</value>
+    </parameter>
+    <parameter>
+        <name>webComponent.moduleUrl</name>
+        <value>/resource-server/webjars/uportal__esco-content-menu/dist/esco.js</value>
+    </parameter>
+    <parameter>
+        <name>webComponent.tagName</name>
+        <value>esco-content-grid</value>
+    </parameter>
 </portlet-definition>

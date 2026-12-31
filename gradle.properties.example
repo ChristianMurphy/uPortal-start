@@ -20,7 +20,7 @@ webProxyPortletVersion=2.4.1
 
 # Versions of WebJars included with resource-server
 vueVersion=2.7.16
-uPortalWebComponentsVersion=1.40.1
+uPortalWebComponentsVersion=2.0.0-alpha.1
 notificationWebComponentsVersion=1.0.4
 # 4.22.1 is the last truly free CKEditor 4 (4.23+ are LTS requiring a
 # paid license key — they self-destruct on init without one). Latest CVE
