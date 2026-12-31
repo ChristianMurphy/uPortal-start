@@ -412,6 +412,16 @@ test.describe("Simple Content's HTML editor", () => {
     expect(await stored(page)).toBe('<div class="lead"><p>word</p></div>');
   });
 
+  test("saves content that has styles", async ({ page }) => {
+    await store(
+      '<style>p { color: red; }</style><p style="text-align: center" class="lead">word</p>',
+    );
+    await openEditor(page);
+    await saveChanges(page);
+    await expect(page.locator("p.lead")).toHaveText("word");
+    expect(await stored(page)).toBe('<p class="lead">word</p>');
+  });
+
   test("goes on with what was typed after the browser's Back", async ({
     page,
   }) => {
