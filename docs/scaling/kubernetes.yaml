@@ -20,7 +20,8 @@ spec:
     matchLabels: {app: uportal}
   strategy:
     rollingUpdate:
-      # A new version starts before an old instance goes
+      # At a restart, a new instance starts before an old one goes. For a new image, scale to 0
+      # first, because different builds must not run together.
       maxUnavailable: 0
       maxSurge: 1
   template:

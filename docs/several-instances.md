@@ -108,6 +108,10 @@ ports, a disruption budget and an autoscaler. Before you apply it:
 2. `kubectl create secret generic uportal-settings --from-file=<your portal.home>`
 3. Another ingress controller than Traefik has its own setting for sticky sessions.
 
+To change the image, scale the deployment to 0 first, and scale it up again with the new image. The
+deployment replaces instances one at a time, and instances of different builds must not run together.
+A restart with the same image needs no stop.
+
 * The instances run as a user without rights, with a read-only root file system.
 * The numbers for processors, memory and the autoscaler are a start. The test ran with less, and
   without the autoscaler.
@@ -154,7 +158,7 @@ It needs Docker Compose 2.30 for the hook before the stop, and Traefik 3.6 with 
 Each instance has its own pools. Before you raise the number of instances, make sure that the database
 allows their connections:
 
-> `max_connections` ≥ (most instances + the extra one of an update) × (connections of one instance at its
+> `max_connections` ≥ (most instances + one more during a restart) × (connections of one instance at its
 > peak) × 1.5
 
 **These numbers are from before a change that lowers them.** A page of uPortal 6.0 now gives its
@@ -174,7 +178,7 @@ connection back between reads, and the measurements here weren't repeated with i
   instances, such as `tomcat.jdbc.pool.PortalDb.maxActive=60` in
   `global.properties`. Before that change, 60 was enough for the 16 people
   above, and 50 wasn't.
-* With 6 instances at 60 connections and one more for updates, `PortalDb` alone can take 420. A pooler
+* With 6 instances at 60 connections and one more during a restart, `PortalDb` alone can take 420. A pooler
   such as PgBouncer helps from there on. It wasn't tested.
 * Let the autoscaler stop at the number that the database allows. Beyond that, another instance makes
   the portal slower.
