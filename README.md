@@ -50,6 +50,26 @@ GitHUb Pages.
 As far as possible, **the examples in this `README` are presented in the order in which you will
 want to perform them** when you set up a local uPortal dev environment.
 
+## Upgrading from uPortal 5
+
+uPortal 6 needs Java 21, Tomcat 11 and a new database, into which you copy the one of uPortal 5.
+[Upgrading to uPortal 6.0][] describes the steps and what changes for your own code.  These points are
+easy to miss:
+
+  - uPortal-start fills Tomcat's `shared/lib`.  If you fill it yourself, such as in your own container
+    image, add `javax.annotation:javax.annotation-api` 1.3.2.  Without it, `@Resource` and
+    `@PostConstruct` stop working in portlets, and no error says so.
+  - Your own portlets still compile against `javax.servlet`.  uPortal-start converts the WARs in
+    `overlays/`, and `./gradlew deployPortletApp -Dwarpath=/path/to/MyPortlet.war` converts the WAR that
+    it deploys.
+  - Tomcat 11 no longer has the methods `encodeUrl`, `encodeRedirectUrl`, `setStatus(int, String)`,
+    `isRequestedSessionIdFromUrl` and, on a request, `getRealPath`.  A portlet that calls one of them
+    fails with a `NoSuchMethodError`.  The guide names the replacements.
+
+The major version in `uPortalVersion` (`gradle.properties`) decides which Tomcat you get.  With uPortal 5,
+uPortal-start keeps Tomcat 9 and doesn't convert the WARs.  That is also so for a snapshot of
+uPortal 5, such as 5.17.10-SNAPSHOT, and for your own build of it.  You don't have to set anything else.
+
 ## Using uPortal-start
 
 uPortal-start provides a build system and several CLI tools through Gradle, and it even comes with a
@@ -496,6 +516,7 @@ SOFFIT=required npx playwright test --config=tests/uportal-pw.config.ts tests/so
 [Eclipse Temurin 21]: https://adoptium.net/temurin/releases/?version=21
 [Azul Zulu 21]: https://www.azul.com/downloads/?version=java-21-lts&package=jdk
 [Git Client]: https://git-scm.com/downloads
+[Upgrading to uPortal 6.0]: https://github.com/uPortal-Project/uPortal/blob/master/docs/UPGRADING-6.0.md
 [Apache Tomcat Servlet Container]: https://tomcat.apache.org/
 [Maven Central]: https://search.maven.org/
 [HSQLDB]: http://hsqldb.org/
