@@ -449,6 +449,32 @@ test.describe("Simple Content's HTML editor", () => {
     await expect(boxes.filter({ visible: true })).toHaveCount(0);
   });
 
+  test("is in the window with a portlet's settings", async ({ page }) => {
+    await page.goto(config.url);
+    const link = page.locator(
+      "section.up-portlet-wrapper.legal-footer a.configure",
+    );
+    await link.focus();
+    await page.keyboard.press("Enter");
+    const window = page.locator("#config-lightbox");
+    const inWindow = window.locator("up-html-editor");
+    await inWindow.locator(".ProseMirror").click();
+    await expect(window.locator("textarea")).toBeHidden();
+
+    // Escape closes the editor's dialog, and not the window
+    await inWindow.locator('[data-tool="link"]').click();
+    await expect(inWindow.locator("form")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(inWindow.locator("form")).toHaveCount(0);
+    await expect(window).toBeVisible();
+
+    await page.keyboard.press("End");
+    await page.keyboard.type("typed");
+    await expect(window.locator("textarea")).toHaveValue(/typed/);
+    await window.getByRole("button", { name: "Return without saving" }).click();
+    await expect(window).toBeHidden();
+  });
+
   test.describe("the plain text box", () => {
     test("stays without a manifest", async ({ page }) => {
       await store("<p>word</p>");
