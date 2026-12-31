@@ -6,40 +6,11 @@ import type { Baseline } from "./layout-checks";
  * a fix removes its entries in the same commit. Keep it sorted.
  */
 export const baseline: Baseline = {
-  "admin tab admin-tools 320": {
-    "cut-off": [
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.portlet-card-title",
-    ],
-    spill: [
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.filter.custom-caret.closed",
-    ],
-    spacing: [
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.portlet-card-title",
-    ],
-  },
-  "admin tab admin-tools 390": {
-    "cut-off": [
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.portlet-card-title",
-    ],
-    spill: [
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.filter.custom-caret.closed",
-    ],
-    spacing: [
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.portlet-card-title",
-    ],
-  },
   "admin tab admin-tools 768": {
-    "cut-off": [
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.portlet-card-title",
-    ],
     spill: [
       "#portalNavigation_u#l#s#.portal-navigation.movable.editable a.nav-tab-controls.portal-navigation-delete",
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.filter.custom-caret.closed",
       "#tabLink_u#l#s#.portal-navigation-link",
       "#tabLink_u#l#s#.portal-navigation-link.flc-inlineEditable",
-    ],
-    spacing: [
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.portlet-card-title",
     ],
   },
   "admin tab admin-tools 1024": {
@@ -48,9 +19,6 @@ export const baseline: Baseline = {
       "#tabLink_u#l#s#.portal-navigation-link",
       "#tabLink_u#l#s#.portal-navigation-link.flc-inlineEditable",
     ],
-    spacing: [
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.portlet-card-title",
-    ],
   },
   "admin tab admin-tools 1366": {
     spill: [
@@ -58,18 +26,12 @@ export const baseline: Baseline = {
       "#tabLink_u#l#s#.portal-navigation-link",
       "#tabLink_u#l#s#.portal-navigation-link.flc-inlineEditable",
     ],
-    spacing: [
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.portlet-card-title",
-    ],
   },
   "admin tab admin-tools 1920": {
     spill: [
       "#portalNavigation_u#l#s#.portal-navigation.movable.editable a.nav-tab-controls.portal-navigation-delete",
       "#tabLink_u#l#s#.portal-navigation-link",
       "#tabLink_u#l#s#.portal-navigation-link.flc-inlineEditable",
-    ],
-    spacing: [
-      "#portletContent_u#l#n#.up-portlet-content-wrapper esco-content-grid >>> div.portlet-card-title",
     ],
   },
   "admin tab development 320": {
