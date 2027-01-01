@@ -12,11 +12,16 @@
 set -euo pipefail
 
 WEB_COMPONENTS=https://github.com/ChristianMurphy/uPortal-web-components
-WEB_COMPONENTS_SHA=a67219d71fee9702f7abcee301b6ceb0043c4f86
+WEB_COMPONENTS_SHA=2ec3196fc8628a4fdd0f72fb5bae8565d99d4785
 NOTIFICATION=https://github.com/ChristianMurphy/notification-web-components
 NOTIFICATION_SHA=5399e57e9b1e684439d3b8e61d778ff950d81ed9
 
-M2=${M2:-$HOME/.m2/repository}
+# On Windows, Java takes the home directory from USERPROFILE, and bash can have another one
+home=$HOME
+if [ -n "${USERPROFILE:-}" ] && command -v cygpath > /dev/null; then
+  home=$(cygpath -u "$USERPROFILE")
+fi
+M2=${M2:-$home/.m2/repository}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -51,7 +56,7 @@ install_webjar() {
   <version>$version</version>
 </project>
 POM
-  echo "Installed org.webjars.npm:$artifact:$version"
+  echo "Installed org.webjars.npm:$artifact:$version in $target"
 }
 
 checkout "$WEB_COMPONENTS" "$WEB_COMPONENTS_SHA" web-components
