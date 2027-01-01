@@ -388,11 +388,18 @@ jobs:
       - name: Stop Tomcat
         if: always()
         run: ./gradlew -i tomcatStop
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # SmartLDAP groups from a real OpenLDAP (slapd with the memberof overlay), with the portal's own
   # LDAP sign-in (tests/directory/smartldap-groups.spec.ts), run once for each way SmartLDAP reads a
   # person's groups (personGroupsFrom memberOf and members). Then person-attributes.spec.ts, with two
   # LDAP sources of attributes. No CAS, so this stays in the core set.
+
   smartldap:
     name: "SmartLDAP groups: hsqldb"
     needs: uportal
@@ -516,6 +523,12 @@ jobs:
       - name: Stop Tomcat
         if: always()
         run: ./gradlew -i tomcatStop
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # SmartLDAP with an OpenLDAP that openldap/control.mjs runs and changes, nightly:
   #   smartldap-groups.spec.ts   its basic tests, and those that change the directory meanwhile
@@ -524,6 +537,7 @@ jobs:
   #   person-attributes.spec.ts  attributes and searches, and a sign-in while slapd is down
   #   secure-ldap.spec.ts        ldaps and StartTLS
   #   large-directory.spec.ts    50,000 people, in another slapd
+
   smartldap-dynamic:
     name: "SmartLDAP groups, live changes: hsqldb"
     needs: uportal
@@ -704,10 +718,17 @@ jobs:
       - name: Stop Tomcat
         if: always()
         run: ./gradlew -i tomcatStop
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # The opt-in CAS mode (-PauthMode=cas, docs/authentication.md, MOD-Q3) on the uPortal build: the
   # auth and proxy ticket specs against the development CAS 8 container, then once more with CAS
   # stopped, which must fail. This is the one workflow that runs the CAS job (MOD-D30).
+
   playwright-cas:
     name: "Playwright: hsqldb, CAS"
     needs: uportal
@@ -901,9 +922,16 @@ jobs:
           ./gradlew -i tomcatStop
           ./gradlew -i casStop
           tests/shibboleth/stop.sh
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # Attributes from CAS and from an LDAP directory, and a sign-in while the directory is away
   # (tests/directory), nightly
+
   directory:
     name: "Directory and CAS: hsqldb"
     needs: uportal
@@ -1020,10 +1048,17 @@ jobs:
       - name: Stop Tomcat
         if: always()
         run: ./gradlew -i tomcatStop
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # Sessions in Valkey and in Redis (tests/redis, docs/redis-sessions.md), nightly: sign-in, what
   # the session keeps, its end, a restart of the portal, a server that goes away, a second portal
   # with the same sessions, and attributes from CAS. run.sh starts the server, CAS and Tomcat.
+
   redis:
     name: "Sessions in ${{ matrix.server }}: hsqldb"
     needs: uportal
@@ -1099,10 +1134,17 @@ jobs:
             test-results/
             .gradle/tomcat/logs/
             .gradle/tomcat-b/logs/
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # A Grouper group drives a DLM fragment's tab, with grouper-ws.mjs standing in for Grouper and no
   # network (tests/grouper). The stand-in has no CAS and no LDAP, so this is its own small job. The
   # hanging tests expect the GrouperEntityGroupStore pause (MOD-I792). Nightly, like the directory.
+
   grouper:
     name: "Grouper: hsqldb"
     needs: uportal
@@ -1207,10 +1249,17 @@ jobs:
       - name: Stop Tomcat
         if: always()
         run: ./gradlew -i tomcatStop
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # Sign-in with real Shibboleth: a service provider (Apache httpd with mod_shib) in front of Tomcat,
   # and an identity provider with made-up people (tests/shibboleth, docs/shibboleth-tests.md). Nightly.
   # The specs tagged @core also run on every push, in the CAS job.
+
   shibboleth:
     name: "Shibboleth: hsqldb"
     needs: uportal
@@ -1315,10 +1364,17 @@ jobs:
         run: |
           ./gradlew -i tomcatStop
           tests/shibboleth/stop.sh
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # The database harness (G-db) on every 6.0 runtime database (MOD-D25). The scripts
   # start each database themselves (MySQL and MariaDB need server options that a service container
   # cannot be given), from the pinned image in its vendor file.
+
   harness:
     name: "DB harness: ${{ matrix.vendor }}"
     needs: uportal
@@ -1388,9 +1444,16 @@ jobs:
           path: |
             build/db-harness/
             .gradle/tomcat/logs/
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # MOD-D16: the whole Playwright suite with uPortal and the bundled portlets on a real
   # database: PostgreSQL 18 and MariaDB 12.3 on every push, MySQL 9.7 nightly as well.
+
   playwright-database:
     name: "Playwright: ${{ matrix.vendor }}"
     needs: uportal
@@ -1480,10 +1543,17 @@ jobs:
       - name: Keep a failed job's Gradle home out of the cache
         if: ${{ !success() }}
         run: echo "GRADLE_CACHE_JOB_FAILED=true" >> "$GITHUB_ENV"
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # G-migrate (MOD-D11, MOD-D25): a used 5.17 portal's database on an old server, copied with
   # dbMigrate into a current server and verified; for some pairs the whole Playwright suite then
   # runs on the migrated portal. The pairs come from tests/db/migrate/matrix.json (the first steps of the uPortal job).
+
   migrate:
     name: "G-migrate: ${{ matrix.source }} to ${{ matrix.target }}"
     needs: uportal
@@ -1566,11 +1636,18 @@ jobs:
           path: |
             build/db-migrate/
             .gradle/tomcat/logs/
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # MOD-D29: two uPortal nodes on one PostgreSQL 18 database, with uPortal's default
   # cluster configuration (cache removals sent over JGroups, UP_MUTEX cluster locks). Checks cache
   # invalidation across the nodes, that clustered jobs run once, and lock failover when the node
   # holding a lock dies (tests/cluster/cluster.sh, docs/cluster-tests.md).
+
   cluster:
     name: "Cluster: two nodes${{ matrix.fault && format(', seeded fault {0}', matrix.fault) || '' }}"
     needs: [uportal]
@@ -1645,10 +1722,17 @@ jobs:
         with:
           name: integration-cluster${{ matrix.fault && format('-{0}', matrix.fault) || '' }}
           path: build/cluster/
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # MOD-D29: the UI specs on Firefox, WebKit and a phone viewport, the axe-core accessibility
   # ratchet and the visual snapshots of the key pages, nightly, on HSQLDB
   # (docs/browser-a11y-tests.md).
+
   browsers:
     name: "Browsers: ${{ matrix.suite }}"
     needs: [uportal]
@@ -1772,9 +1856,16 @@ jobs:
       - name: Stop Tomcat
         if: always()
         run: ./gradlew -S tomcatStop
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # MOD-D29: SQL statements per key request against tests/query-budget/budgets.json, with
   # p6spy in front of uPortal's JDBC driver in the deployed copy only (docs/query-budgets.md)
+
   query-budgets:
     name: "Query budgets: hsqldb"
     # On every run of this workflow, because a change to uPortal's dependencies alone can raise the
@@ -1852,9 +1943,16 @@ jobs:
             build/query-budget/sql.log
             build/query-budget/growth.txt
             build/query-budget/growth-*.log
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
 
   # MOD-D29: a k6 load baseline (guest browsing, login, portlet rendering) against the stored
   # baseline in tests/load/baseline.json, nightly, on PostgreSQL 18 (docs/load-tests.md)
+
   load:
     name: "Load baseline: postgres-18"
     needs: [uportal]
@@ -1936,3 +2034,10 @@ jobs:
       - name: Stop the portal
         if: always()
         run: ./gradlew -S tomcatStop -PdbVendor=postgres-18
+      - name: List what Gradle downloaded itself
+        if: always()
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          echo "OWN-DOWNLOADS $(find "$home/caches/modules-2/files-2.1" -type f 2> /dev/null | wc -l)"
+          find "$home/caches/modules-2/files-2.1" -type f -printf 'OWN %P\n' 2> /dev/null | head -60
+
