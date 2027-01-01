@@ -400,6 +400,16 @@
             "upgrading": "The type-ahead script and stylesheet are gone"
         },
         {
+            "id": "less-test-skin-removed",
+            "path": "/uPortal/media/skins/respondr/playwrightSkin.css",
+            "status": 404,
+            "field": "*",
+            "reason": "uPortal-start doesn't compile LESS skins for uPortal 6. Its LESS test skin playwrightSkin is gone, so its stylesheet answers 404. The test skin playwrightCssSkin has its place.",
+            "log": "uPortal-start \"feat(skin)!: convert LESS skins to plain CSS\"",
+            "visible": true,
+            "upgrading": "LESS skins have to be converted to plain CSS"
+        },
+        {
             "id": "web-components-admin-marketplace",
             "path": "/uPortal/api/marketplace/entries.json",
             "roles": [
