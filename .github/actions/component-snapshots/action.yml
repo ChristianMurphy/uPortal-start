@@ -1,0 +1,18 @@
+name: Web component snapshots
+description: >-
+  Builds the web components from fixed commits and installs them into ~/.m2 as -SNAPSHOT webjars
+  (.github/scripts/build-component-snapshots.sh). For a test branch only. Runs after setup-java,
+  whose jar command it uses.
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 24
+        package-manager-cache: false
+    - name: Build and install the webjars
+      shell: bash
+      env:
+        SCRIPTS: ${{ github.action_path }}/../../scripts
+      run: '"$SCRIPTS/build-component-snapshots.sh"'
