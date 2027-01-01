@@ -27,19 +27,6 @@ interface NetIssue {
 }
 
 /*
- * CKEditor 4 asks cke4.ckeditor.com whether a newer release exists once an
- * editor instance is ready. That request is not a portal resource: it fails
- * wherever the browser has no internet access, and the editor works either
- * way. Only this request is left out of the checks below.
- */
-const CKEDITOR_VERSION_CHECK =
-  "https://cke4.ckeditor.com/ckeditor4-secure-version/versions.json";
-
-function isCkeditorVersionCheck(url: string): boolean {
-  return url.startsWith(CKEDITOR_VERSION_CHECK);
-}
-
-/*
  * How each engine reports a request it cancelled because the page went away:
  * Chromium, WebKit, Firefox. The landing page after loginViaUrl starts
  * /api/portletList (the search launcher's autosuggest); loginViaUrl waits for
@@ -70,15 +57,12 @@ async function attachListeners(page: Page): Promise<Listeners> {
 
   page.on("console", (message) => {
     if (message.type() !== "error") return;
-    // "Failed to load resource" errors carry the URL of the failed request.
-    if (isCkeditorVersionCheck(message.location().url)) return;
     consoleErrors.push(message.text());
   });
 
   page.on("response", (resp) => {
     const url = resp.url();
     const status = resp.status();
-    if (isCkeditorVersionCheck(url)) return;
     if (url.includes("/ResourceServingWebapp/")) {
       legacyHits.push(url);
     }
@@ -94,7 +78,6 @@ async function attachListeners(page: Page): Promise<Listeners> {
     // A request the browser cancels because its page goes away (navigation
     // or teardown) is not a server issue. Ignore it, in each engine's words.
     if (CANCELLED_BY_BROWSER.has(reason)) return;
-    if (isCkeditorVersionCheck(request.url())) return;
     netIssues.push({ url: request.url(), reason });
   });
 
@@ -102,15 +85,13 @@ async function attachListeners(page: Page): Promise<Listeners> {
 }
 
 /*
- * CKEditor 4 loads its plugins, skin and language files after ckeditor.js
- * and marks each editor instance "ready" once they are in. Waiting for that
- * makes a broken editor resource show up in the checks reliably.
+ * Simple Content's configuration page loads the HTML editor after the page,
+ * and shows a plain text box if that fails.
  */
-async function waitForCkeditorReady(page: Page): Promise<void> {
-  await expect(page.locator(".cke").first()).toBeVisible({ timeout: 15_000 });
-  await page.waitForFunction(
-    "Object.values(window.CKEDITOR.instances).every((editor) => editor.status === 'ready')"
-  );
+async function waitForHtmlEditor(page: Page): Promise<void> {
+  await expect(page.locator("up-html-editor .ProseMirror").first()).toBeVisible({
+    timeout: 15_000,
+  });
 }
 
 async function smokePage(
@@ -136,13 +117,7 @@ async function smokePage(
 
   expect(listeners.legacyHits, `legacy /ResourceServingWebapp/ URLs requested at ${url}`).toEqual([]);
   expect(listeners.netIssues, `network failures at ${url}`).toEqual([]);
-  // CKEditor 4.22.1 emits one console error nagging about LTS upgrade on every
-  // page where it's instantiated (configLinks.jsp, SimpleContentPortlet config).
-  // It's marketing pressure, not a runtime defect — filter it out.
-  const realErrors = listeners.consoleErrors.filter(
-    (error) => !/CKEditor.*version is not secure/.test(error)
-  );
-  expect(realErrors, `console errors at ${url}`).toEqual([]);
+  expect(listeners.consoleErrors, `console errors at ${url}`).toEqual([]);
 }
 
 test.describe("Visual resource-server smoke", () => {
@@ -160,30 +135,14 @@ test.describe("Visual resource-server smoke", () => {
     await smokePage(page, config.url, "student-home");
   });
 
-  // SimpleContentPortlet's config page loads CKEditor 4 from the modern
-  // webjar path (org.webjars.npm:ckeditor4 4.22.1). If the upgrade broke
-  // anything, CKEditor.replace() throws or window.CKEDITOR is undefined.
-  test("CKEditor 4 webjar instantiates in SimpleContentPortlet config", async ({ page }) => {
+  test("Simple Content config shows the HTML editor", async ({ page }) => {
     await loginViaUrl(page, config.users.admin);
-    const listeners = await attachListeners(page);
-    await page.goto(config.url + "p/please-register/normal/render.uP?pCm=config", {
-      waitUntil: "load",
-    });
-    // CKEditor (~684 KB) async-loads its plugins/skin/lang after the bare
-    // ckeditor.js arrives. Wait for the toolbar chrome to appear.
-    await expect(page.locator(".cke").first()).toBeVisible({ timeout: 15_000 });
-    await page.screenshot({
-      path: "test-results/visual-smoke/ckeditor-config.png",
-      fullPage: true,
-    });
-    // CKEditor 4.22.1 emits one console error nagging about LTS upgrade
-    // (4.23+ are LTS-only requiring a paid license). It's marketing
-    // pressure, not a runtime defect — the editor works fine.
-    const realErrors = listeners.consoleErrors.filter(
-      (error) => !/CKEditor.*version is not secure/.test(error)
+    await smokePage(
+      page,
+      config.url + "p/please-register/normal/render.uP?pCm=config",
+      "simple-content-config",
+      waitForHtmlEditor
     );
-    expect(listeners.legacyHits, "legacy /ResourceServingWebapp/ URLs requested").toEqual([]);
-    expect(realErrors, "real console errors (excluding CKEditor LTS nag)").toEqual([]);
   });
 
   // NewsReader exercises the custom mini-template engine added to news.js
@@ -214,18 +173,15 @@ test.describe("Visual resource-server smoke", () => {
     expect(listeners.consoleErrors, "console errors").toEqual([]);
   });
 
-  // configLinks.jsp (uportal-links portlet config view) used to load
-  // /ResourceServingWebapp/rs/lodash/4.17.4/lodash.min.js and rs/template
-  // via the legacy context. JasigWidgetPortlets 2.4.3-SNAPSHOT drops lodash
-  // and switches the template tag to /resource-server/. The page only
-  // renders for admins.
+  // uportal-links is a Simple Content portlet. Its configuration page renders
+  // only for admins.
   test("uportal-links config loads no /ResourceServingWebapp/ resources", async ({ page }) => {
     await loginViaUrl(page, config.users.admin);
     await smokePage(
       page,
       config.url + "p/uportal-links/max/render.uP?pCm=config",
       "uportal-links-config",
-      waitForCkeditorReady
+      waitForHtmlEditor
     );
   });
 });
