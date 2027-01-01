@@ -7,7 +7,8 @@
 #
 # Needs git, Node.js 24 with npm, and the jar command of a JDK. Takes about a minute.
 # Usage: build-component-snapshots.sh
-# Environment: M2, the local Maven repository (default ~/.m2/repository).
+# Environment: MAVEN_REPOSITORY, the local Maven repository (default ~/.m2/repository). Not M2, which
+# the Windows runners set to the bin directory of Maven.
 #
 set -euo pipefail
 
@@ -16,12 +17,7 @@ WEB_COMPONENTS_SHA=2ec3196fc8628a4fdd0f72fb5bae8565d99d4785
 NOTIFICATION=https://github.com/ChristianMurphy/notification-web-components
 NOTIFICATION_SHA=5399e57e9b1e684439d3b8e61d778ff950d81ed9
 
-# On Windows, Java takes the home directory from USERPROFILE, and bash can have another one
-home=$HOME
-if [ -n "${USERPROFILE:-}" ] && command -v cygpath > /dev/null; then
-  home=$(cygpath -u "$USERPROFILE")
-fi
-M2=${M2:-$home/.m2/repository}
+repository=${MAVEN_REPOSITORY:-$HOME/.m2/repository}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -43,7 +39,7 @@ install_webjar() {
   version=$(node -p 'require(process.argv[1]).version' "$1/package.json")-SNAPSHOT
   artifact=uportal__${name#@uportal/}
   jar=$work/jar/$artifact
-  target=$M2/org/webjars/npm/$artifact/$version
+  target=$repository/org/webjars/npm/$artifact/$version
   mkdir -p "$jar/META-INF/resources/webjars/$artifact/$version" "$target"
   cp "$1/package.json" "$jar/META-INF/resources/webjars/$artifact/$version/"
   cp -r "$1/dist" "$jar/META-INF/resources/webjars/$artifact/$version/"
