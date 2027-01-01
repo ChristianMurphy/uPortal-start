@@ -30,14 +30,15 @@ to both nodes' `uPortal.properties`, shortens the clustered jobs' periods to abo
 aggregation delay to 5 s, so the test does not wait minutes for each run. The lock-abandonment age
 stays at the default 60 s. The harness also logs `ClusterLockServiceImpl` at `TRACE`, and starts the
 checks once both nodes have their row in `UP_CACHE_SERVER`. Over JGroups, it logs each view and waits
-until both nodes have logged one of two members. JGroups writes through java.util.logging, and the harness reads its lines from
-Tomcat's `catalina.*` logs and the portal log.
+until both nodes have logged one of two members. The nodes write the lines of
+JGroups to `logs/jgroups/portal.jgroups.log`, and the harness reads them there. It also makes the key that both nodes need for JGroups, in
+`build/cluster/cluster.p12`.
 
 ## The checks
 
 | Check | What it does | Bound |
 | --- | --- | --- |
-| `cluster-join` (JGroups only) | Node B joins node A's JGroups cluster when it starts. `tests/cluster/cluster-join.mjs` reads both nodes' Tomcat logs and finds when the two installed the same view of two members, counted from node B's first JGroups line | 30 s |
+| `cluster-join` (JGroups only) | Node B joins node A's JGroups cluster when it starts. `tests/cluster/cluster-join.mjs` reads both nodes' JGroups logs and finds when the two installed the same view of two members, counted from node B's first JGroups line | 30 s |
 | `invalidation-portlet` | Node B reads a portlet definition (`/api/portlet/what-is-uportal.json`), node A imports it with a new title (`/api/import`), node B must show the new title | 30 s |
 | `invalidation-layout` | Node B loads the student's layout, node A adds a tab to it (`/api/layout?action=addTab`), a new student session on node B must have the tab | 30 s |
 | `invalidation-permission` | Both nodes deny the student the Permissions Manager portlet; node A grants SUBSCRIBE on it, and a new student session on node A, then on node B must allow it; node A revokes it, and a new session on node B must be denied again | 330 s (see below) |
@@ -61,9 +62,8 @@ batch of removals they send and receive (`org.apereo.portal.cache.invalidation` 
 `DEBUG`, in `logs-a/portal/portal.log` and `logs-b/portal/portal.log`).
 
 With JGroups, a node that fails to join is split from the cluster. It forms a cluster of its own, and drops the
-other node's messages as coming from a non-member until `MERGE3` merges the two. In a local run that
-took 92 s. A JOIN times out when the other node doesn't have the address to answer yet. uPortal 6.0
-tries it 8 times (`join_timeout=1000`, `max_join_attempts=8` in `jgroups.xml`), and `cluster-join`
+other node's messages as coming from a non-member until `MERGE3` merges the two. A JOIN times out when the other node doesn't have the address to answer yet. uPortal 6.0
+gives up after about 8 seconds (`join_timeout` and `max_join_attempts` in `jgroups.xml`), and `cluster-join`
 checks the join itself. A network split
 has the same effect, and for that uPortal 6.0 empties the caches on each node when
 JGroups installs a MergeView, so an entry read during the split is read again from the
@@ -136,8 +136,8 @@ uPortal's default. `cluster-join` and `split-heal` need a JGroups cluster and ru
 `--permission-rounds` sets the number of rounds of `permission-rounds`, 10 by default. With
 `--fault` the default is 0, which skips the check. `--join-starts` skips the checks. It starts node A, then starts and stops node B N times, and writes
 each start's `cluster-join` outcome to `build/cluster/join-starts.txt`. `--lone-restarts` starts
-node A alone, then kills it with `kill -9` and starts it again N times. JDBC_PING returns the row
-the killed node left in `JGROUPSPING` as a coordinator. The restarted node sends JOINs to that dead
+node A alone, then kills it with `kill -9` and starts it again N times. The row that
+the killed node left in `UP_JGROUPS_SERVER` still names it as the coordinator. The restarted node sends JOINs to that dead
 address until it gives up after `join_timeout` × `max_join_attempts`.
 `build/cluster/lone-restarts.txt` has the wait of each restart, which a longer join setting adds to
 every single-server restart after a crash.

@@ -2,8 +2,8 @@
 //
 //   node tests/cluster/cluster-join.mjs a=<log>[,<log>...] b=<log>[,<log>...] [--since <ms>] [--bound <s>]
 //
-// The logs are each node's Tomcat logs (catalina.<date>.log), where JGroups 3 writes through
-// java.util.logging; the harness logs GMS at TRACE, so every view a node installs is there:
+// The logs are each node's log of JGroups (logs/jgroups/portal.jgroups.log). The harness logs GMS
+// at TRACE, so every view a node installs is there:
 // "installing view [vm-1|2] (2) [vm-1, vm-2]". Node B joined when both nodes installed the same
 // view of two members. A JOIN that times out makes node B form a cluster of its own, and the two
 // nodes are then split until MERGE3 merges them: node A counts node B as a member, node B drops
@@ -18,34 +18,20 @@
 //
 // A node started alone: prints how long it took from its channel starting to forming a cluster of
 // its own, and how many JOINs it sent to coordinators that never answered (rows that crashed
-// members left in JGROUPSPING). Exits 0, or 2 when the node has not formed its cluster yet.
+// members left in UP_JGROUPS_SERVER). Exits 0, or 2 when the node has not formed its cluster yet.
 
 import console from "node:console";
 import { readFileSync } from "node:fs";
 import process from "node:process";
 
-const MONTHS = {
-  Jan: 0,
-  Feb: 1,
-  Mar: 2,
-  Apr: 3,
-  May: 4,
-  Jun: 5,
-  Jul: 6,
-  Aug: 7,
-  Sep: 8,
-  Oct: 9,
-  Nov: 10,
-  Dec: 11,
-};
-// 11-Oct-2026 12:19:32.838 FINE [thread] org.jgroups.protocols.pbcast.GMS.installView vm-1: ...
+// TRACE [thread] o.j.protocols.pbcast.GMS 2026-10-11 12:19:32,838 - vm-1: installing view ...
 const LINE =
-  /^(\d{2})-([A-Z][a-z]{2})-(\d{4}) (\d{2}):(\d{2}):(\d{2})\.(\d{3}) \S+ \[[^\]]*\] (org\.jgroups\.\S+) (.*)$/;
+  /^[A-Z]+ +\[.*?\] \S+ (\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2}),(\d{3}) - (.*)$/;
 const VIEW = /installing view (?:MergeView::)?\[([^\]|]+\|\d+)\] \((\d+)\)/;
 
 function parseTime(m) {
   // The logs carry local time without a zone; only differences matter, so read it as UTC
-  return Date.UTC(m[3], MONTHS[m[2]], m[1], m[4], m[5], m[6], m[7]);
+  return Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6], m[7]);
 }
 
 function linesOf(files, since) {
@@ -61,7 +47,7 @@ function linesOf(files, since) {
       const m = LINE.exec(line);
       if (!m) continue;
       const at = parseTime(m);
-      if (at >= since) out.push({ at, logger: m[8], text: m[9] });
+      if (at >= since) out.push({ at, text: m[8] });
     }
   }
   return out.sort((x, y) => x.at - y.at);
