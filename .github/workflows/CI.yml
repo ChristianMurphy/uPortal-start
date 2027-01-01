@@ -43,6 +43,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Bootstrap gradle.properties
         run: cp gradle.properties.example gradle.properties
         shell: bash
@@ -128,6 +130,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Bootstrap gradle.properties
         run: cp gradle.properties.example gradle.properties
       - name: Setup Java

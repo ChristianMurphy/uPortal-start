@@ -1,0 +1,32 @@
+name: Simple Content snapshot
+description: >-
+  Builds SimpleContentPortlet 4.0.0-SNAPSHOT from a pinned commit and installs it into ~/.m2. Only
+  for branches that test the portlet before its release. Use it before the job's own setup-java,
+  because it leaves JAVA_HOME at Java 11, which builds the portlet.
+runs:
+  using: composite
+  steps:
+    - name: Setup Java 11 for the portlet
+      uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+      with:
+        distribution: temurin
+        java-version: 11
+    - name: Build and install SimpleContentPortlet
+      shell: bash
+      env:
+        REPOSITORY: https://github.com/ChristianMurphy/SimpleContentPortlet.git
+        COMMIT: 3e695dcb6b78a20fc03464f4423d98079d62c35f
+        SNAPSHOT: 4.0.0-SNAPSHOT
+      run: |
+        # Outside the checkout, so that no check of this repository reads it
+        git init -q "$RUNNER_TEMP/simple-content"
+        cd "$RUNNER_TEMP/simple-content"
+        git fetch -q --depth 1 "$REPOSITORY" "$COMMIT"
+        # Git on Windows would give mvnw line ends that Bash can't read
+        git -c core.autocrlf=false checkout -q --detach FETCH_HEAD
+        test "$(git rev-parse HEAD)" = "$COMMIT"
+        # The commit has the version of the next 3.x release
+        sed -i.orig "s|<version>3\.4\.5-SNAPSHOT</version>|<version>$SNAPSHOT</version>|" pom.xml
+        # The portlet's own CI runs its tests
+        ./mvnw -B -ntp -DskipTests install
+        ls -l ~/.m2/repository/org/jasig/portlet/simplecontent/SimpleContentPortlet/"$SNAPSHOT"/*.war

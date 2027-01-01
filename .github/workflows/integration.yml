@@ -236,6 +236,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -363,6 +365,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -489,6 +493,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -650,6 +656,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -846,6 +854,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -965,6 +975,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1040,6 +1052,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1144,6 +1158,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1253,6 +1269,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1323,6 +1341,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1416,6 +1436,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1498,6 +1520,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1589,6 +1613,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1695,6 +1721,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1775,6 +1803,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the Simple Content snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
