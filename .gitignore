@@ -447,3 +447,6 @@ playwright-report/
 
 ### Database dumps (etc/db/dump.sh) ###
 /db-dumps/
+
+# Written by :overlays:uPortal:playwrightSkinFixture before each Playwright run
+overlays/uPortal/src/main/webapp/media/skins/respondr/playwrightCssSkin*
