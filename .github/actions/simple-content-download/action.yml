@@ -1,0 +1,12 @@
+name: Simple Content download
+description: >-
+  Puts the portlet that the job simple-content built into ~/.m2, where Gradle finds it. Only for
+  branches that test the portlet before its release.
+runs:
+  using: composite
+  steps:
+    - name: Download the Simple Content snapshot
+      uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      with:
+        name: simple-content-snapshot
+        path: ~/.m2/repository/org/jasig/portlet/simplecontent

@@ -22,7 +22,21 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Only on branches that test the portlet before its release
+  simple-content:
+    name: "Build the Simple Content snapshot"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+
   test:
+    needs: simple-content
     name: "${{ matrix.platform }} with Java ${{ matrix.java-distribution }} version ${{ matrix.java-version }}"
     strategy:
       fail-fast: false
@@ -43,6 +57,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Bootstrap gradle.properties
         run: cp gradle.properties.example gradle.properties
         shell: bash
@@ -118,7 +134,7 @@ jobs:
 
   playwright:
     name: "Playwright E2E tests"
-    needs: released-version
+    needs: [released-version, simple-content]
     # Runs also when the check fails. A skipped job counts as passed for a pull request
     if: ${{ !cancelled() && needs.released-version.outputs.e2e != 'false' }}
     runs-on: ubuntu-latest
@@ -128,6 +144,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Bootstrap gradle.properties
         run: cp gradle.properties.example gradle.properties
       - name: Setup Java

@@ -1,0 +1,37 @@
+name: Simple Content snapshot
+description: >-
+  Builds SimpleContentPortlet 4.0.0-SNAPSHOT from a pinned commit and uploads it as the artifact
+  simple-content-snapshot, which the other jobs put into ~/.m2. Only for branches that test the
+  portlet before its release.
+runs:
+  using: composite
+  steps:
+    - name: Setup Java 11 for the portlet
+      uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+      with:
+        distribution: temurin
+        java-version: 11
+    - name: Build and install SimpleContentPortlet
+      shell: bash
+      env:
+        REPOSITORY: https://github.com/ChristianMurphy/SimpleContentPortlet.git
+        COMMIT: 3e695dcb6b78a20fc03464f4423d98079d62c35f
+        SNAPSHOT: 4.0.0-SNAPSHOT
+      run: |
+        git init -q "$RUNNER_TEMP/simple-content"
+        cd "$RUNNER_TEMP/simple-content"
+        git fetch -q --depth 1 "$REPOSITORY" "$COMMIT"
+        git checkout -q --detach FETCH_HEAD
+        test "$(git rev-parse HEAD)" = "$COMMIT"
+        # The commit has the version of the next 3.x release
+        sed -i "s|<version>3\.4\.5-SNAPSHOT</version>|<version>$SNAPSHOT</version>|" pom.xml
+        # The runner's Maven, because the wrapper downloads one. The portlet's own CI runs its tests
+        mvn -B -ntp -DskipTests install
+        ls -l ~/.m2/repository/org/jasig/portlet/simplecontent/SimpleContentPortlet/"$SNAPSHOT"/*.war
+    - name: Upload the snapshot
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: simple-content-snapshot
+        path: ~/.m2/repository/org/jasig/portlet/simplecontent/
+        if-no-files-found: error
+        retention-days: 7

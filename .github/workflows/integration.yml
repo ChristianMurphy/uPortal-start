@@ -60,6 +60,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Only on branches that test the portlet before its release
+  simple-content:
+    name: "Build the Simple Content snapshot"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the snapshot
+        uses: ./.github/actions/simple-content-snapshot # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+
   uportal:
     name: "Build uPortal"
     runs-on: ubuntu-latest
@@ -228,7 +241,7 @@ jobs:
 
   playwright:
     name: "Playwright: hsqldb"
-    needs: uportal
+    needs: [uportal, simple-content]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -236,6 +249,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -352,7 +367,7 @@ jobs:
   # LDAP sources of attributes. No CAS, so this stays in the core set.
   smartldap:
     name: "SmartLDAP groups: hsqldb"
-    needs: uportal
+    needs: [uportal, simple-content]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -364,6 +379,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -481,7 +498,7 @@ jobs:
   #   large-directory.spec.ts    50,000 people, in another slapd
   smartldap-dynamic:
     name: "SmartLDAP groups, live changes: hsqldb"
-    needs: uportal
+    needs: [uportal, simple-content]
     if: ${{ needs.uportal.outputs.set == 'nightly' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -499,6 +516,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -663,7 +682,7 @@ jobs:
   # stopped, which must fail. This is the one workflow that runs the CAS job (MOD-D30).
   playwright-cas:
     name: "Playwright: hsqldb, CAS"
-    needs: uportal
+    needs: [uportal, simple-content]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -673,6 +692,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -857,7 +878,7 @@ jobs:
   # (tests/directory), nightly
   directory:
     name: "Directory and CAS: hsqldb"
-    needs: uportal
+    needs: [uportal, simple-content]
     if: ${{ needs.uportal.outputs.set == 'nightly' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -869,6 +890,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -975,7 +998,7 @@ jobs:
   # with the same sessions, and attributes from CAS. run.sh starts the server, CAS and Tomcat.
   redis:
     name: "Sessions in ${{ matrix.server }}: hsqldb"
-    needs: uportal
+    needs: [uportal, simple-content]
     if: ${{ needs.uportal.outputs.set == 'nightly' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -988,6 +1011,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1052,7 +1077,7 @@ jobs:
   # hanging tests expect the GrouperEntityGroupStore pause (MOD-I792). Nightly, like the directory.
   grouper:
     name: "Grouper: hsqldb"
-    needs: uportal
+    needs: [uportal, simple-content]
     if: ${{ needs.uportal.outputs.set == 'nightly' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1063,6 +1088,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1158,7 +1185,7 @@ jobs:
   # The specs tagged @core also run on every push, in the CAS job.
   shibboleth:
     name: "Shibboleth: hsqldb"
-    needs: uportal
+    needs: [uportal, simple-content]
     if: ${{ needs.uportal.outputs.set == 'nightly' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1167,6 +1194,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1264,7 +1293,7 @@ jobs:
   # cannot be given), from the pinned image in its vendor file.
   harness:
     name: "DB harness: ${{ matrix.vendor }}"
-    needs: uportal
+    needs: [uportal, simple-content]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -1276,6 +1305,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1334,7 +1365,7 @@ jobs:
   # database: PostgreSQL 18 and MariaDB 12.3 on every push, MySQL 9.7 nightly as well.
   playwright-database:
     name: "Playwright: ${{ matrix.vendor }}"
-    needs: uportal
+    needs: [uportal, simple-content]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -1346,6 +1377,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1423,7 +1456,7 @@ jobs:
   # runs on the migrated portal. The pairs come from tests/db/migrate/matrix.json (the first steps of the uPortal job).
   migrate:
     name: "G-migrate: ${{ matrix.source }} to ${{ matrix.target }}"
-    needs: uportal
+    needs: [uportal, simple-content]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -1439,6 +1472,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1508,7 +1543,7 @@ jobs:
   # holding a lock dies (tests/cluster/cluster.sh, docs/cluster-tests.md).
   cluster:
     name: "Cluster: two nodes${{ matrix.fault && format(', seeded fault {0}', matrix.fault) || '' }}"
-    needs: [uportal]
+    needs: [uportal, simple-content]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -1521,6 +1556,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1584,7 +1621,7 @@ jobs:
   # (docs/browser-a11y-tests.md).
   browsers:
     name: "Browsers: ${{ matrix.suite }}"
-    needs: [uportal]
+    needs: [uportal, simple-content]
     if: ${{ needs.uportal.outputs.set == 'nightly' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -1612,6 +1649,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1710,7 +1749,7 @@ jobs:
     name: "Query budgets: hsqldb"
     # On every run of this workflow, because a change to uPortal's dependencies alone can raise the
     # statement counts (MOD-D60).
-    needs: [uportal]
+    needs: [uportal, simple-content]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -1718,6 +1757,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -1786,7 +1827,7 @@ jobs:
   # baseline in tests/load/baseline.json, nightly, on PostgreSQL 18 (docs/load-tests.md)
   load:
     name: "Load baseline: postgres-18"
-    needs: [uportal]
+    needs: [uportal, simple-content]
     if: ${{ needs.uportal.outputs.set == 'nightly' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -1798,6 +1839,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the Simple Content snapshot
+        uses: ./.github/actions/simple-content-download # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Download the uPortal build
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
