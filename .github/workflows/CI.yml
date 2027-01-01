@@ -53,6 +53,8 @@ jobs:
           # Becomes JAVA_HOME, which runs Tomcat, HSQLDB and the data tools.  It also runs the
           # Gradle daemon, which needs a 21 (gradle/gradle-daemon-jvm.properties).
           java-version: ${{ matrix.java-version }}
+      - name: Build the web component snapshots
+        uses: ./.github/actions/component-snapshots # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
         with:
@@ -141,6 +143,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Build the web component snapshots
+        uses: ./.github/actions/component-snapshots # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
         with:
