@@ -1294,7 +1294,7 @@ up_portlet_cookies 0
 up_portlet_cookies_seq 1
 up_portlet_def 93
 up_portlet_def_mdata 0
-up_portlet_def_param 423
+up_portlet_def_param 432
 up_portlet_def_param_seq 1
 up_portlet_def_seq 1
 up_portlet_ent 0
@@ -1308,9 +1308,9 @@ up_portlet_lifecycle 93
 up_portlet_lifecycle_seq 1
 up_portlet_list 0
 up_portlet_list_item 0
-up_portlet_pref 113
+up_portlet_pref 110
 up_portlet_pref_seq 1
-up_portlet_pref_values 124
+up_portlet_pref_values 121
 up_portlet_prefs 93
 up_portlet_prefs_seq 1
 up_portlet_rating 0
@@ -1384,13 +1384,13 @@ up_person_attr_seq next_val=71
 up_person_dir_seq next_val=26
 up_portal_cookies_seq next_val=1
 up_portlet_cookies_seq next_val=1
-up_portlet_def_param_seq next_val=431
+up_portlet_def_param_seq next_val=441
 up_portlet_def_seq next_val=101
 up_portlet_ent_seq next_val=1
 up_portlet_exec_aggr_seq next_val=1
 up_portlet_layout_aggr_seq next_val=1
 up_portlet_lifecycle_seq next_val=101
-up_portlet_pref_seq next_val=131
+up_portlet_pref_seq next_val=121
 up_portlet_prefs_seq next_val=111
 up_portlet_type_seq next_val=11
 up_profile_selection_seq next_val=1
