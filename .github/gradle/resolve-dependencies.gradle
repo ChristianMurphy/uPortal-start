@@ -1,0 +1,37 @@
+/*
+ * For .github/scripts/gradle-downloads.sh: the task resolveDependencies downloads the files of every
+ * configuration of every project, and the JDBC drivers of tests/db/vendors.
+ */
+allprojects {
+    tasks.register('resolveDependencies') {
+        description = 'Downloads the files of every configuration'
+        notCompatibleWithConfigurationCache('It resolves configurations while it runs')
+        doLast {
+            configurations.findAll { it.canBeResolved }.each {
+                try {
+                    it.files
+                } catch (Exception e) {
+                    // Such as the copy tool, which 5.17 doesn't have
+                    println "Not resolved: ${project.path} ${it.name}"
+                }
+            }
+        }
+    }
+}
+gradle.projectsEvaluated {
+    rootProject.tasks.named('resolveDependencies') {
+        doLast {
+            Set<String> drivers = new TreeSet<>()
+            rootProject.fileTree('tests/db/vendors').matching { include '*.properties' }.each { file ->
+                Properties vendor = new Properties()
+                file.withInputStream { vendor.load(it) }
+                drivers << vendor.getProperty('jdbc.driver')
+                        .replace('@hsqldbVersion@', rootProject.property('hsqldbVersion'))
+            }
+            drivers.each {
+                rootProject.configurations
+                        .detachedConfiguration(rootProject.dependencies.create(it)).files
+            }
+        }
+    }
+}
