@@ -1005,13 +1005,13 @@ up_person_attr_seq start=1 increment=10 min=1 max=9223372036854775807 cycle=fals
 up_person_dir_seq start=1 increment=5 min=1 max=9223372036854775807 cycle=false cache=1 value=21
 up_portal_cookies_seq start=1 increment=100 min=1 max=9223372036854775807 cycle=false cache=1 value=null
 up_portlet_cookies_seq start=1 increment=5 min=1 max=9223372036854775807 cycle=false cache=1 value=null
-up_portlet_def_param_seq start=1 increment=5 min=1 max=9223372036854775807 cycle=false cache=1 value=426
+up_portlet_def_param_seq start=1 increment=5 min=1 max=9223372036854775807 cycle=false cache=1 value=436
 up_portlet_def_seq start=1 increment=5 min=1 max=9223372036854775807 cycle=false cache=1 value=96
 up_portlet_ent_seq start=1 increment=10 min=1 max=9223372036854775807 cycle=false cache=1 value=null
 up_portlet_exec_aggr_seq start=1 increment=10000 min=1 max=9223372036854775807 cycle=false cache=1 value=null
 up_portlet_layout_aggr_seq start=1 increment=1000 min=1 max=9223372036854775807 cycle=false cache=1 value=null
 up_portlet_lifecycle_seq start=1 increment=5 min=1 max=9223372036854775807 cycle=false cache=1 value=96
-up_portlet_pref_seq start=1 increment=10 min=1 max=9223372036854775807 cycle=false cache=1 value=121
+up_portlet_pref_seq start=1 increment=10 min=1 max=9223372036854775807 cycle=false cache=1 value=111
 up_portlet_prefs_seq start=1 increment=10 min=1 max=9223372036854775807 cycle=false cache=1 value=101
 up_portlet_type_seq start=1 increment=1 min=1 max=9223372036854775807 cycle=false cache=1 value=10
 up_profile_selection_seq start=1 increment=1 min=1 max=9223372036854775807 cycle=false cache=1 value=null
@@ -1077,7 +1077,7 @@ up_portal_cookies 0
 up_portlet_cookies 0
 up_portlet_def 93
 up_portlet_def_mdata 0
-up_portlet_def_param 423
+up_portlet_def_param 432
 up_portlet_ent 0
 up_portlet_ent__states 0
 up_portlet_exec_aggr 0
@@ -1085,8 +1085,8 @@ up_portlet_layout_aggr 0
 up_portlet_lifecycle 93
 up_portlet_list 0
 up_portlet_list_item 0
-up_portlet_pref 113
-up_portlet_pref_values 124
+up_portlet_pref 110
+up_portlet_pref_values 121
 up_portlet_prefs 93
 up_portlet_rating 0
 up_portlet_type 10
