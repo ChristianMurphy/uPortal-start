@@ -312,6 +312,9 @@ jobs:
           # (MOD-I141)
           EQUIVALENCE_ZONE: ${{ matrix.zone || 'UTC' }}
         run: tests/db/equivalence.sh copy "$SOURCE" "$TARGET" -- -PdbWaitSeconds=600
+      - name: Dump the threads at the job's time limit
+        if: cancelled()
+        run: .github/scripts/thread-dumps.sh
       - name: Upload the exports, reports and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
