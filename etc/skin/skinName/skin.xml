@@ -23,14 +23,8 @@
  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
  xsi:schemaLocation="http://www.jasig.org/uportal/web/skin https://source.jasig.org/schemas/resource-server/skin-configuration/skin-configuration-v1.2.xsd">
 
-  <css included="plain">/resource-server/rs/normalize/2.1.2/normalize-2.1.2.css</css>
-  <css included="aggregated">/resource-server/rs/normalize/2.1.2/normalize-2.1.2.min.css</css>
-
   <css included="plain">/resource-server/rs/fontawesome/4.7.0/css/font-awesome.css</css>
   <css included="aggregated">/resource-server/rs/fontawesome/4.7.0/css/font-awesome.min.css</css>
-
-  <css included="plain" resource="true">/rs/bootstrap-plugins/accessibility/1.0.2/css/bootstrap-accessibility.css</css>
-  <css included="aggregated" resource="true">/rs/bootstrap-plugins/accessibility/1.0.2/css/bootstrap-accessibility.min.css</css>
 
   <!-- Default jQuery UI theme.  Point this to a custom jQuery UI theme if desired. -->
   <css included="plain">/resource-server/webjars/jquery-ui/dist/themes/smoothness/jquery-ui.css</css>
@@ -47,5 +41,8 @@
   -->
 
   <js import="true">../common/common_skin.xml</js>
+
+  <!-- The list of portlets in the Customize panel -->
+  <css>../../common/css/modern-portlet-list.css</css>
 
 </resources>
