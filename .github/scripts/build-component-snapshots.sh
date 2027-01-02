@@ -13,7 +13,7 @@
 set -euo pipefail
 
 WEB_COMPONENTS=https://github.com/ChristianMurphy/uPortal-web-components
-WEB_COMPONENTS_SHA=2ec3196fc8628a4fdd0f72fb5bae8565d99d4785
+WEB_COMPONENTS_SHA=ce8ccbefe3536bb43244701e0089f3157c9219d4
 NOTIFICATION=https://github.com/ChristianMurphy/notification-web-components
 NOTIFICATION_SHA=5399e57e9b1e684439d3b8e61d778ff950d81ed9
 
